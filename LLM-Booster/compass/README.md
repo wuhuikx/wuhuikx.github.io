@@ -22,19 +22,20 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
   |---|---|---|---|---|
   | DeepSeek-V4.1-Flash | [Cell A v1 · TP4 DPA4 EP4，bf16 KV](https://wuhuikx.github.io/LLM-Booster/compass/dashboard.html#model=DeepSeek-V4.1-Flash&dep=aggregated&par=Cell+A+v1+%C2%B7+TP4+DPA4+EP4%EF%BC%8Cbf16+KV+%C2%B7+law+hkb&c=128) | `hkb`，3 个 seed | 1 / 8 / 32 / 64 / 128 / 256 / 512 | [详细页](https://wuhuikx.github.io/LLM-Booster/compass/cellA_dashboard.html) |
   | DeepSeek-V4.1-Flash | [Cell A v2 · D 配置：TP4 DPA4，MoE TP4](https://wuhuikx.github.io/LLM-Booster/compass/dashboard.html#model=DeepSeek-V4.1-Flash&dep=aggregated&par=Cell+A+v2+%C2%B7+D+%E9%85%8D%E7%BD%AE%EF%BC%9ATP4+DPA4%EF%BC%8CMoE+TP4+%C2%B7+law+hcT6PF_hkbc&c=128) | `hcT6PF_hkbc`，6 个 seed（c=1、8 为 3 个）；只用有效实测，c=8、64、512 对 real2 | 1 / 8 / 32 / 64 / 128 / 256 / 512 | [详细页](https://wuhuikx.github.io/LLM-Booster/compass/cellA_v2_dpa4_dashboard.html) |
-  | DeepSeek-V4.1-Flash | [Cell A v2 · D 配置：TP4 DPA4，MoE TP4（c32、c256 对 real2，c64、c512 对 real3）](https://wuhuikx.github.io/LLM-Booster/compass/dashboard.html#model=DeepSeek-V4.1-Flash&dep=aggregated&par=Cell+A+v2+%C2%B7+D+%E9%85%8D%E7%BD%AE%EF%BC%9ATP4+DPA4%EF%BC%8CMoE+TP4%EF%BC%88c32%E3%80%81c256+%E5%AF%B9+real2%EF%BC%8Cc64%E3%80%81c512+%E5%AF%B9+real3%EF%BC%89%C2%B7+law+hcT6PF_hkbc&c=256) | `hcT6PF_hkbc`，6 个 seed；c=32、256 对 real2，c=64、512 对 real3 | 32 / 64 / 256 / 512 | [详细页](https://wuhuikx.github.io/LLM-Booster/compass/cellA_v2_dpa4_dashboard.html) |
-  | DeepSeek-V4.1-Flash | [Cell A v2 · P 配置：TP2 DPA2 EP2 MoRI](https://wuhuikx.github.io/LLM-Booster/compass/dashboard.html#model=DeepSeek-V4.1-Flash&dep=aggregated&par=Cell+A+v2+%C2%B7+P+%E9%85%8D%E7%BD%AE%EF%BC%9ATP2+DPA2+EP2+MoRI+%C2%B7+law+de2PbPMf1_hkb&c=128) | `de2PbPMf1_hkb`，6 个 seed（c=1 为 2 个）；只用有效实测，c=64 的 real3 作废 | 1 / 8 / 32 / 64 / 128 / 256 / 512 | [详细页](https://wuhuikx.github.io/LLM-Booster/compass/cellA_v2_depa2_dashboard.html) |
-  | DeepSeek-V4.1-Flash | [Cell A v2 · P 配置：TP2 DPA2 EP2 MoRI（c32、c64、c128、c512 对 real2）](https://wuhuikx.github.io/LLM-Booster/compass/dashboard.html#model=DeepSeek-V4.1-Flash&dep=aggregated&par=Cell+A+v2+%C2%B7+P+%E9%85%8D%E7%BD%AE%EF%BC%9ATP2+DPA2+EP2+MoRI%EF%BC%88c32%E3%80%81c64%E3%80%81c128%E3%80%81c512+%E5%AF%B9+real2%EF%BC%89%C2%B7+law+de2PbPMf1_hkb&c=128) | `de2PbPMf1_hkb`，6 个 seed；c=32、64、128、512 对 real2 | 32 / 64 / 128 / 512 | [详细页](https://wuhuikx.github.io/LLM-Booster/compass/cellA_v2_depa2_dashboard.html) |
-  | DeepSeek-V4.1-Flash | [Cell A v2 · P 配置：TP2 DPA2 EP2 MoRI（c64、c512 对 real3）](https://wuhuikx.github.io/LLM-Booster/compass/dashboard.html#model=DeepSeek-V4.1-Flash&dep=aggregated&par=Cell+A+v2+%C2%B7+P+%E9%85%8D%E7%BD%AE%EF%BC%9ATP2+DPA2+EP2+MoRI%EF%BC%88c64%E3%80%81c512+%E5%AF%B9+real3%EF%BC%89%C2%B7+law+de2PbPMf1_hkb&c=512) | `de2PbPMf1_hkb`，6 个 seed；c=64、512 对 real3 | 64 / 512 | [详细页](https://wuhuikx.github.io/LLM-Booster/compass/cellA_v2_depa2_dashboard.html) |
-  | DeepSeek-V4.1-Flash | [Cell B · 1P1D（P TP2 DPA2 EP2，D TP4 DPA4）](https://wuhuikx.github.io/LLM-Booster/compass/dashboard.html#model=DeepSeek-V4.1-Flash&dep=pd&par=Cell+B+%C2%B7+1P1D%EF%BC%88P+TP2+DPA2+EP2%EF%BC%8CD+TP4+DPA4%EF%BC%89%C2%B7+law+v2gA_h0&c=240) | `v2gA_h0`，标准顺序 + seed 1 | 16 / 64 / 240 / 256 / 307 | [详细页](https://wuhuikx.github.io/LLM-Booster/compass/cellB_dashboard.html) |
-  | DeepSeek-V4.1-Flash | [Cell B · 2P1D（2 × P TP2 DPA2 EP2，D TP4 DPA4）](https://wuhuikx.github.io/LLM-Booster/compass/dashboard.html#model=DeepSeek-V4.1-Flash&dep=pd&par=Cell+B+%C2%B7+2P1D%EF%BC%882+%C3%97+P+TP2+DPA2+EP2%EF%BC%8CD+TP4+DPA4%EF%BC%89%C2%B7+law+v2gA_h0&c=128) | `v2gA_h0`，标准顺序 + seed 1 | 128 | [详细页](https://wuhuikx.github.io/LLM-Booster/compass/cellB_dashboard.html) |
+  | DeepSeek-V4.1-Flash | [Cell A v2 · D 配置：TP4 DPA4，MoE TP4（c32、c128、c256 对 real2，c64、c512 对 real3）](https://wuhuikx.github.io/LLM-Booster/compass/dashboard.html#model=DeepSeek-V4.1-Flash&dep=aggregated&par=Cell+A+v2+%C2%B7+D+%E9%85%8D%E7%BD%AE%EF%BC%9ATP4+DPA4%EF%BC%8CMoE+TP4%EF%BC%88c32%E3%80%81c128%E3%80%81c256+%E5%AF%B9+real2%EF%BC%8Cc64%E3%80%81c512+%E5%AF%B9+real3%EF%BC%89%C2%B7+law+hcT6PF_hkbc&c=256) | `hcT6PF_hkbc`，6 个 seed；c=32、128、256 对 real2，c=64、512 对 real3 | 32 / 64 / 128 / 256 / 512 | [详细页](https://wuhuikx.github.io/LLM-Booster/compass/cellA_v2_dpa4_dashboard.html) |
+  | DeepSeek-V4.1-Flash | [Cell A v2 · P 配置：TP2 DPA2 EP2 MoRI](https://wuhuikx.github.io/LLM-Booster/compass/dashboard.html#model=DeepSeek-V4.1-Flash&dep=aggregated&par=Cell+A+v2+%C2%B7+P+%E9%85%8D%E7%BD%AE%EF%BC%9ATP2+DPA2+EP2+MoRI+%C2%B7+law+de2PbPMf1PLFBL_hkb&c=128) | `de2PbPMf1PLFBL_hkb`，最终配置 PLF+BL，6 个 seed（c=1 确定性，1 个）；只用有效实测 | 1 / 8 / 32 / 64 / 128 / 256 / 512 | [详细页](https://wuhuikx.github.io/LLM-Booster/compass/cellA_v2_depa2_dashboard.html) |
+  | DeepSeek-V4.1-Flash | [Cell A v2 · P 配置：TP2 DPA2 EP2 MoRI（c1、c32、c64、c128、c512 对 real2）](https://wuhuikx.github.io/LLM-Booster/compass/dashboard.html#model=DeepSeek-V4.1-Flash&dep=aggregated&par=Cell+A+v2+%C2%B7+P+%E9%85%8D%E7%BD%AE%EF%BC%9ATP2+DPA2+EP2+MoRI%EF%BC%88c1%E3%80%81c32%E3%80%81c64%E3%80%81c128%E3%80%81c512+%E5%AF%B9+real2%EF%BC%89%C2%B7+law+de2PbPMf1PLFBL_hkb&c=128) | `de2PbPMf1PLFBL_hkb`，最终配置 PLF+BL，6 个 seed（c=1 确定性，1 个）；c=1、32、64、128、512 对 real2 | 1 / 32 / 64 / 128 / 512 | [详细页](https://wuhuikx.github.io/LLM-Booster/compass/cellA_v2_depa2_dashboard.html) |
+  | DeepSeek-V4.1-Flash | [Cell A v2 · P 配置：TP2 DPA2 EP2 MoRI（c32、c64、c512 对 real3）](https://wuhuikx.github.io/LLM-Booster/compass/dashboard.html#model=DeepSeek-V4.1-Flash&dep=aggregated&par=Cell+A+v2+%C2%B7+P+%E9%85%8D%E7%BD%AE%EF%BC%9ATP2+DPA2+EP2+MoRI%EF%BC%88c32%E3%80%81c64%E3%80%81c512+%E5%AF%B9+real3%EF%BC%89%C2%B7+law+de2PbPMf1PLFBL_hkb&c=512) | `de2PbPMf1PLFBL_hkb`，最终配置 PLF+BL，6 个 seed；c=32、64、512 对 real3 | 32 / 64 / 512 | [详细页](https://wuhuikx.github.io/LLM-Booster/compass/cellA_v2_depa2_dashboard.html) |
+  | DeepSeek-V4.1-Flash | [Cell B · 1P1D（P TP2 DPA2 EP2，D TP4 DPA4）](https://wuhuikx.github.io/LLM-Booster/compass/dashboard.html#model=DeepSeek-V4.1-Flash&dep=pd&par=Cell+B+%C2%B7+1P1D%EF%BC%88P+TP2+DPA2+EP2%EF%BC%8CD+TP4+DPA4%EF%BC%89%C2%B7+law+v2gA_h0bsq_r3k&c=240) | `v2gA_h0bsq_r3k`，标准顺序 + seed 1–5 | 16 / 64 / 240 / 256 / 307 | [详细页](https://wuhuikx.github.io/LLM-Booster/compass/cellB_dashboard.html) |
+  | DeepSeek-V4.1-Flash | [Cell B · 1P1D（P TP2 DPA2 EP2，D TP4 DPA4）（c16 对 w1r2）](https://wuhuikx.github.io/LLM-Booster/compass/dashboard.html#model=DeepSeek-V4.1-Flash&dep=pd&par=Cell+B+%C2%B7+1P1D%EF%BC%88P+TP2+DPA2+EP2%EF%BC%8CD+TP4+DPA4%EF%BC%89%EF%BC%88c16+%E5%AF%B9+w1r2%EF%BC%89%C2%B7+law+v2gA_h0bsq_r3k&c=16) | `v2gA_h0bsq_r3k`，标准顺序 + seed 1–5；c=16 对第二条目标真跑 w1r2 | 16 | [详细页](https://wuhuikx.github.io/LLM-Booster/compass/cellB_dashboard.html) |
+  | DeepSeek-V4.1-Flash | [Cell B · 2P1D（2 × P TP2 DPA2 EP2，D TP4 DPA4）](https://wuhuikx.github.io/LLM-Booster/compass/dashboard.html#model=DeepSeek-V4.1-Flash&dep=pd&par=Cell+B+%C2%B7+2P1D%EF%BC%882+%C3%97+P+TP2+DPA2+EP2%EF%BC%8CD+TP4+DPA4%EF%BC%89%C2%B7+law+v2gA_h0bsq_r3k&c=128) | `v2gA_h0bsq_r3k`，标准顺序 + seed 1–5；对重录的 r2p1d2 | 128 | [详细页](https://wuhuikx.github.io/LLM-Booster/compass/cellB_dashboard.html) |
   | MiniMax-M3.1-Flash | [Cell A · TP4 NVFP4 AK-MoE（06d AgentX 的 D 配置）](https://wuhuikx.github.io/LLM-Booster/compass/dashboard.html#model=MiniMax-M3.1-Flash&dep=aggregated&par=Cell+A+%C2%B7+TP4+NVFP4+AK-MoE%EF%BC%8806d+AgentX+%E7%9A%84+D+%E9%85%8D%E7%BD%AE%EF%BC%89%C2%B7+law+v2MFS_hkbx&c=128) | `v2MFS_hkbx`，定稿；c=1、8 为 3 个 seed，c=32–128 为 6 个，c=256 为 4 个慢 basin seed；c=512 取消 | 1 / 8 / 32 / 64 / 128 / 256 | [详细页](https://wuhuikx.github.io/LLM-Booster/compass/m31_cellA_dashboard.html) |
   | MiniMax-M3.1-Flash | [Cell A · TP4 NVFP4 AK-MoE（06d D）· 其余有效实测：c128 对 real2.jit1，c256 对 real2](https://wuhuikx.github.io/LLM-Booster/compass/dashboard.html#model=MiniMax-M3.1-Flash&dep=aggregated&par=Cell+A+%C2%B7+TP4+NVFP4+AK-MoE%EF%BC%8806d+D%EF%BC%89%C2%B7+%E5%85%B6%E4%BD%99%E6%9C%89%E6%95%88%E5%AE%9E%E6%B5%8B%EF%BC%9Ac128+%E5%AF%B9+real2.jit1%EF%BC%8Cc256+%E5%AF%B9+real2+%C2%B7+law+v2MFS_hkbx&c=256) | `v2MFS_hkbx`，c=128 为 6 个 seed，c=256 为 4 个慢 basin seed | 128 / 256 | [详细页](https://wuhuikx.github.io/LLM-Booster/compass/m31_cellA_dashboard.html) |
 
 - **没有收录：**
   - Cell C（4P4D C1228）：旧结果的仿真用的是这次实测自己拟合的定律（样本内）。Cell C 只用来检验多 P 多 D 的精度，真实数据不参与拟合，所以没有放进来；旧页面保留在下一节。
-  - MiniMax-M3.1-Flash 的 Cell B（单机 1P1D）和 Cell C（两机 1P2D）还没有目标点；Kimi-K3.1、GLM-5.3-Flash、qwen3.8 flash 也还没有。进度见 [#791](https://github.com/wuhuikx/LLM-Booster/issues/791)。
-- **生成方式：** g08 上建一个只放符号链接的扫描目录 `/var/tmp/perzhang_compass/dash_unified/`（布局同下），再用 jgong5/ATOM `752/dev` 的 `scripts/compass/compare_dashboard.py --scan` 生成本页；脚本为 g08 上的 `~perzhang/pz_snap/i791_task_1126/unified_dash.sh`，在 `perzhang_cellb2_cpu` 容器里运行（需要 Python 3.11+，且要同时挂载 Cell A 和 Cell B 的数据目录）。新配置按目录约定放进扫描目录、重跑脚本，就会出现在页面上：
+  - MiniMax-M3.1-Flash 的 Cell B（单机 1P1D，配置 integ3）和 Cell C（两机 1P2D）已有目标点和评分，但还没有闭环，暂不放进来；GLM-5.3-Flash、qwen3.8 flash 的最终结果见 [#769](https://github.com/wuhuikx/LLM-Booster/issues/769)、[#777](https://github.com/wuhuikx/LLM-Booster/issues/777)，还没有做看板；Kimi-K3.1 已移交其它集群（[#835](https://github.com/wuhuikx/LLM-Booster/issues/835)）。进度见 [#791](https://github.com/wuhuikx/LLM-Booster/issues/791)。
+- **生成方式：** g08 上建一个只放符号链接的扫描目录 `/var/tmp/perzhang_compass/dash_unified/`（布局同下），再用 jgong5/ATOM `752/dev` 的 `scripts/compass/compare_dashboard.py --scan` 生成本页；脚本为 g08 上的 `~perzhang/pz_snap/i791_task_1126/unified_dash.sh`，在 `perzhang_cellb2_cpu` 容器里运行（需要 Python 3.11+，且要同时挂载 Cell A 和 Cell B 的数据目录）。新配置按目录约定放进扫描目录、重跑脚本，就会出现在页面上： 2026-11-30 起脚本为 `~/agent_scratch/dash1130/unified_dash_1130.sh`（DEPA2 换成 PLF+BL、Cell B 换成 `v2gA_h0bsq_r3k`、DPA4 补上 c=128 的 real2）。
 
   ```
   ROOT/<模型>/<pd|aggregated>/<配置>/c<并发>/
@@ -85,9 +86,10 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
 | 配置（用卡） | 录前准备（GPU） | 校准录制（GPU） | 拟合（CPU） | **合计** | 选 law（CPU，另计） | 全部并发真跑合计 | 全部并发仿真合计（每点 1 个 seed） |
 |---|--:|--:|--:|--:|--:|--:|--:|
 | DSv4.1 DPA4 `hcT6PF_hkbc`（4 卡） | 48.8 | 45.1（6 段） | 16.1 | **110.0** | 69 | 315.7（7 点） | 165.0 |
-| DSv4.1 DEPA2 `de2PbPMf1_hkb`（2 卡） | 35.0 | 52.4（2 段） | 5.7 | **93.1** | 64 | 536.5（7 点） | 66.9 |
+| DSv4.1 DEPA2 `de2PbPMf1PLFBL_hkb`（PLF+BL，参数即 `de2PbPMf1_hkb`；2 卡） | 35.0 | 52.4（2 段） | 5.7 | **93.1** | 64 | 536.5（7 点） | 66.9 |
 | M3.1 `v2MFS_hkbx`（4 卡） | 57.5 | 28.6（1 段） | 0.9 | **87.0** | 10 | 562.4（6 点） | 52.6 |
 
+- DEPA2 的最终配置 PLF+BL 不重拟合，一次性工作不变；表中「全部并发仿真合计」是原 law 的耗时，PLF+BL 的逐点耗时见 DEPA2 一节。
 - **录前准备**：内存读数、c8 冒烟、设备测量。DSv4.1 两个配置共用 11-18 的同一次设备测量（18.3 分钟），两边都计入；去掉它，两者合计分别为 91.7 和 74.8 分钟。
 - **校准录制**：DPA4 为 cal 17.5、add1 6.9、add2 3.9、add3 5.2、addPM 5.6、addHit 6.0；DEPA2 为 cal 36.8、add1 15.6；M3.1 为 cal 28.6。
 - **拟合**：最终 law 的 step law 与 host law 拟合，含重拟合（DEPA2 的 PM 重拟合、M3.1 的 hkbx 重拟合）。DPA4 的 step law 拟合最慢，为 938 s。
@@ -159,22 +161,22 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
 直接打开即可，不需要登录。
 
 - **对象：** DeepSeek-V4.1-Flash，MI355X 单机 4 卡，一个聚合实例（prefill 与 decode 在同一实例）：TP4 + DPA4，MoE 走 TP4、不开 EP；fp8 KV，block 16；MTP 5 个 draft（接受长度强制为 3.51）；max-num-seqs 64。配置取自 ROCm/ATOM recipe `DeepSeek-V4.1-6P16D-C1228-Share-Cache.md`（main `5effb67d4`）的 D 实例。
-- **实测（只用有效记录）：** pit2 上每个并发 1800 s agentic 真跑。按 owner 的规则，被卡顿影响的实测判为无效，不参与比较；一个并发有多份有效实测时，误差取对它们的平均。c=1 / 128 用 real1；c=8 的 real1 无效，用 real2；c=64 的 real1 无效，用 real2 和 real3；c=32、c=256 用 real1 和 real2；c=512 的 real1 有 30 次 KFD 换出卡顿，用 real2 和 real3。页面里主配置每个并发放一份实测（c=8 / 64 / 512 为 real2），其余有效实测单列一组「c32、c256 对 real2，c64、c512 对 real3」。
+- **实测（只用有效记录）：** pit2 上每个并发 1800 s agentic 真跑。按 owner 的规则，被卡顿影响的实测判为无效，不参与比较；一个并发有多份有效实测时，误差取对它们的平均。c=1 用 real1；c=128 用 real1 和 real2（real2 为 11-27 补录）；c=8 的 real1 无效，用 real2；c=64 的 real1 无效，用 real2 和 real3；c=32、c=256 用 real1 和 real2；c=512 的 real1 有 30 次 KFD 换出卡顿，用 real2 和 real3。页面里主配置每个并发放一份实测（c=8 / 64 / 512 为 real2），其余有效实测单列一组「c32、c128、c256 对 real2，c64、c512 对 real3」（c=128 的 real2 只在统一看板里，本页仍只对 real1）。
 - **仿真：** 最终定律 `hcT6PF_hkbc`（owner 11-26 约 15:00 UTC 决定，按 [#739](https://github.com/wuhuikx/LLM-Booster/issues/739) 只用校准数据做留一段交叉验证选出）：在 `hcT_hkbc` 的基础上加 PM 规则（拟合 `COMPASS_FIT_PREFILL_PHASE_MAX=1`，仿真 `COMPASS_PREFILL_PHASE_MAX=1`），用原校准、三段补充校准和 addPM、addHit 两段补充校准合并拟合。发送顺序 seed 0–5（c=1、c=8 为 0–2）；本页另画上一版 `hcT_hkbc`（seed 0–2）作对照（统一看板里只放 `hcT6PF_hkbc`）。
 - **使用前一次性工作：** 110 分钟（GPU 93.9 + 拟合 16.1），见「使用仿真前的一次性工作（校准 + 拟合）」一节。
 - **误差（仿真 / 实测 − 1，seed 平均；对该并发全部有效实测的平均）：**
 
   | 指标 | c=1 | c=8 | c=32 | c=64 | c=128 | c=256 | c=512 |
   |---|--:|--:|--:|--:|--:|--:|--:|
-  | 对比的有效实测 | real1 | real2 | real1、real2 | real2、real3 | real1 | real1、real2 | real2、real3 |
-  | TTFT P90 | −1.6% | −3.8% | −2.8% | +3.7% | +1.1% | +0.8% | −3.5% |
-  | TPOT P90 | −1.1% | +2.5% | −2.7% | **+5.01%** | −4.4% | **−5.7%** | −4.9% |
-  | 每卡吞吐 | +0.8% | +0.4% | +1.3% | −0.1% | +1.4% | +2.5% | +4.2% |
-  | 命中率 真跑 / 仿真（%） | 87.9 / 87.9 | 87.7 / 87.4 | 88.2 / 88.2 | 87.7 / 87.3 | 83.9 / 84.0 | 75.6 / 75.7 | 49.3 / 49.3 |
+  | 对比的有效实测 | real1 | real2 | real1、real2 | real2、real3 | real1、real2 | real1、real2 | real2、real3 |
+  | TTFT P90 | −1.6% | −3.8% | −2.8% | +3.7% | +4.2% | +0.8% | −3.5% |
+  | TPOT P90 | −1.1% | +2.5% | −2.7% | **+5.01%** | −1.6% | **−5.7%** | −4.9% |
+  | 每卡吞吐 | +0.8% | +0.4% | +1.3% | −0.1% | +0.8% | +2.5% | +4.2% |
+  | 命中率 真跑 / 仿真（%） | 87.9 / 87.9 | 87.7 / 87.4 | 88.2 / 88.2 | 87.7 / 87.3 | 84.0 / 84.1 | 75.6 / 75.7 | 49.3 / 49.3 |
   | 命中率误差（pt） | 0.0 | −0.3 | 0.0 | −0.4 | +0.1 | +0.1 | 0.0 |
   | 真跑 / 仿真（分钟） | 32.4 / 7.0 | 35.2 / 11.2 | 36.1 / 22.6 | 40.3 / 23.2 | 42.3 / 25.5 | 54.3 / 33.5 | 75.1 / 42.0 |
 
-  排队的重录都已录完并评分。超过 5% 的有两处，都是 TPOT P90，方向相反：c=64 偏高 5.01%，c=256 偏低 5.7%。仿真侧有两个候选修复正在验证：一个用校准数据拟合、默认关闭的步耗异常值开关，以及 tokenizer GIL 的请求接收模型。逐点数字见 [#766](https://github.com/wuhuikx/LLM-Booster/issues/766)。
+  超过 5% 的有两处，都是 TPOT P90，方向相反：c=64 偏高 5.01%，c=256 偏低 5.7%。两处都在 10% 以内，按 owner 11-28 的 DSv4.1 闭环标准记录原因、不再修（c=64 不补录）。随机慢 tick 开关、分词锁进队都没让超线格回到线内；PLF（连接池 + aiperf 发放顺序）能修回这两格，但会让 c=128、c=8 新增超线，owner 11-28 决定 DPA4 不采用。代码 11-29 经 jgong5/ATOM#4292 合入 compass 主线。逐点数字见 [#823](https://github.com/wuhuikx/LLM-Booster/issues/823)。
 
 ## Cell A v2：单机 DEPA2（DeepSeek-V4.1-Flash，对应 Cell B 的 P）
 
@@ -183,25 +185,24 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
 直接打开即可，不需要登录。
 
 - **对象：** DeepSeek-V4.1-Flash，MI355X 单机 2 卡，一个聚合实例：TP2 + DPA2 + EP2（MoRI）；fp8 KV；MTP 5 个 draft（接受长度强制为 3.51）。配置取自同一 recipe 的 P 实例。
-- **实测（只用有效记录）：** c = 1 / 8 / 32 / 64 / 128 / 256 / 512，各 1800 s agentic 真跑；只用有效记录，一个并发有多份有效实测时误差取平均。有效性按 owner 11-27 的规则：超过 1 s 的停顿只有在 GPU 真的停下时才算（前后 3 个 forward 的设备空档加超出同类中位数的忙时 ≥ 停顿的 0.5 倍），变动检查只看 TTFT P90、TPOT P90 和吞吐（P50 不计分）；KFD 换出不算作废。c=32、c=128 有 real1、real2；c=64、c=512 有 real1、real2、real3（c=64 的 real3 曾被旧规则判作废，那几次「停顿」是 GPU 忙着的 MTP 等待，新规则下恢复有效）。页面里主配置都对 real1，其余有效实测分成「c32、c64、c128、c512 对 real2」和「c64、c512 对 real3」两组。
-- **仿真：** 最终定律 `de2PbPMf1_hkb`：prefill 向量在 PM 规则下重新拟合（`COMPASS_FIT_PREFILL_PHASE_MAX=1`），仿真时打开 `COMPASS_PREFILL_PHASE_MAX=1`（jgong5/ATOM `752/dev` 8e9b2fc2a）。发送顺序 seed：c≥8 为 6 个，c=1 为 2 个。
-- **使用前一次性工作：** 93.1 分钟（GPU 87.4 + 拟合 5.7），见「使用仿真前的一次性工作（校准 + 拟合）」一节。
+- **实测（只用有效记录）：** c = 1 / 8 / 32 / 64 / 128 / 256 / 512，各 1800 s agentic 真跑。有效性按 owner 11-27 的规则：超过 1 s、且 GPU 确实停下的停顿才算（前后 3 个 forward 的设备空档加超出同类中位数的忙时 ≥ 停顿的 0.5 倍），变动检查只看 TTFT P90、TPOT P90 和吞吐；KFD 换出不算作废。c=1、c=128 有 real1、real2；c=32、c=64、c=512 有 real1、real2、real3；c=8、c=256 只有 real1。页面里主配置都对 real1，其余有效实测单列两组「c1、c32、c64、c128、c512 对 real2」「c32、c64、c512 对 real3」；误差取对全部有效实测的平均。
+- **仿真：** 最终配置 PLF+BL（owner 11-28）：law `de2PbPMf1PLFBL_hkb`，与 `de2PbPMf1_hkb` 同一组参数、不重拟合（prefill 向量在 PM 规则下拟合，仿真开 `COMPASS_PREFILL_PHASE_MAX=1`），再开两个不拟合参数的仿真开关：PLF（`COMPASS_HARNESS_CONN_POOL=1 COMPASS_HARNESS_SEND_ORDER=aiperf`，按 aiperf 的配置模拟 HTTP 长连接池和请求发放顺序，修 c=512 的突发）和 BL（`COMPASS_TOKENIZER_BATCH_LONGEST=1`，分词器多段批量编码按最长一段定价，修 c=1 冷请求进队）。代码在 jgong5/ATOM `752/dev` ce8c29f13，11-29 经 jgong5/ATOM#4292 合入 compass 主线（09121af34）。发送顺序 seed 0–5（c=1 的仿真是确定性的，1 个）。本页另画原 law `de2PbPMf1_hkb`（不开 PLF+BL）作对照，统一看板里只放最终配置。
+- **使用前一次性工作：** 93.1 分钟（GPU 87.4 + 拟合 5.7）；PLF+BL 不重拟合，不增加。见「使用仿真前的一次性工作（校准 + 拟合）」一节。
 - **误差（仿真 / 实测 − 1，seed 平均，对有效实测取平均；命中率为百分点差）：**
 
   | 指标 | c=1 | c=8 | c=32 | c=64 | c=128 | c=256 | c=512 |
   |---|--:|--:|--:|--:|--:|--:|--:|
-  | 对比的有效实测 | real1 | real1 | real1、real2 | real1、real2、real3 | real1、real2 | real1 | real1、real2、real3 |
-  | TTFT P90 | **+11.1%** | −0.9% | **−6.6%** | +4.0% | +0.5% | −2.0% | **−35.3%** |
-  | TPOT P90 | −0.6% | −2.4% | **−5.3%** | +3.3% | −5.0% | −3.3% | −1.4% |
-  | 每卡吞吐 | +0.6% | −1.4% | +1.4% | +0.8% | −0.2% | −0.3% | −1.4% |
-  | 命中率 真跑 / 仿真（%） | 93.9 / 93.9 | 94.1 / 93.9 | 93.8 / 93.8 | 92.8 / 92.7 | 71.4 / 70.7 | 35.6 / 35.6 | 15.3 / 14.5 |
-  | 命中率误差（pt） | −0.1 | −0.2 | 0.0 | −0.1 | −0.6 | −0.1 | −0.8 |
-  | 真跑 / 仿真（分钟） | 33.8 / 4.7 | 33.5 / 7.5 | 37.6 / 8.2 | 39.7 / 10.0 | 47.5 / 7.7 | 112.8 / 10.9 | 231.6 / 17.9 |
+  | 对比的有效实测 | real1、real2 | real1 | real1、real2、real3 | real1、real2、real3 | real1、real2 | real1 | real1、real2、real3 |
+  | TTFT P90 | +3.5% | +3.1% | −2.2% | +0.6% | **−8.5%** | −1.8% | −1.4% |
+  | TPOT P90 | −1.6% | −3.5% | −2.5% | +2.0% | **−9.3%** | +1.1% | **+6.5%** |
+  | 每卡吞吐 | +0.6% | −0.6% | +0.8% | +0.6% | **+5.5%** | +0.5% | +2.4% |
+  | 命中率 真跑 / 仿真（%） | 94.1 / 94.3 | 94.1 / 93.9 | 93.8 / 93.6 | 92.8 / 92.7 | 71.4 / 71.8 | 35.9 / 36.8 | 15.2 / 16.4 |
+  | 命中率误差（pt） | +0.2 | −0.2 | −0.2 | −0.2 | +0.5 | +0.9 | +1.2 |
+  | 真跑 / 仿真（分钟） | 33.8 / 4.9 | 33.5 / 7.1 | 37.6 / 8.2 | 39.7 / 10.9 | 47.5 / 9.1 | 112.8 / 12.0 | 231.6 / 23.3 |
 
-  c=128 的 TPOT P90 −5.0% 压线。未关：
-  - c=512 的 TTFT P90 −35.3%：三次真跑之间只差约 2%，是真误差。根因是 aiperf 的 HTTP 长连接复用和请求发放顺序；候选修法 PLA（连接池 + aiperf 发放顺序，不开分词锁）的第 3 个 seed TPOT P90 超线，查明是仿真里空闲上限定时器同时触发、打乱了突发顺序；修正定时器触发顺序后的 PLF 在 c=512 的 6 个 seed 为 TTFT P90 −4.5%（达标）、TPOT P90 +6.9%（超线）、吞吐 −2.3%、命中率 +0.4 pt。又查到一处客户端顺序缺陷（aiperf 会取消并重建被空闲上限提前的定时器，按上限顺序触发），修为 PLC，c=512 前 3 个 seed 在跑。owner 裁定（11-27）：DEPA2 采用 PLF 系列（PLC 在 c=512 更好则用 PLC），前提是 c=1…256 的矩阵没有新增超线点；c=512 的 TPOT P90 仍未关，DPA4 另行决定。加分词锁的 PLGA（3 个 seed TPOT P90 +12.6%）已否决。
-  - c=64：新规则下 real3 恢复有效，对三条真跑平均已达标（TTFT P90 +4.0%、TPOT P90 +3.3%）；各 seed 的 TTFT P90 分布 −5.8% ~ +15.3%，差异来自突发窗口内冷请求的大小和落在哪个 rank，真跑之间同样存在。
-  - c=32 两次真跑相差 ≤ 3.2%，属系统性偏差；c=1 记为随机现象（两个并行子请求进队顺序的 6 ms 竞态）。
+  所有格子都在 10% 以内，满足 owner 的 DSv4.1 闭环标准（DEPA2 的 c=512、c=1 修到 10% 以内）。对比原 law（TTFT P90 / TPOT P90）：c=1 +11.7% / −2.0%，c=32 −5.3% / −4.9%，c=128 +0.5% / −5.0%，c=512 −35.3% / −1.4%；代价是 c=128 三项超过 5%、c=512 的 TPOT P90 +6.5%，都在 10% 以内。
+  - 已知问题：c=8 的 6 个 seed 有多个结果完全相同（PLF 在低并发下按 credit 号排序，seed 之间失去差异）；c=256、c=512 每个 seed 有 1 个请求体比校准上限大 2.9%，按 owner 决定按线性定价并标记，评分保留。
+  - 表中的仿真由合入前的 a69594a94 跑出；合入时另修了一个连接保活的边界 bug（只影响空闲正好 300 s 的重发），11-28 已在 ce8c29f13 上核对，结果同样成立。仿真耗时测于 g08 负载 55–245、最低优先级时。
   - 逐点说明见 [#823](https://github.com/wuhuikx/LLM-Booster/issues/823)、[#824](https://github.com/wuhuikx/LLM-Booster/issues/824)。
 
 ## MiniMax-M3.1-Flash Cell A：单机 PD 混合（定稿，c=1…256）
@@ -232,16 +233,27 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
 
 - **运行时间（真跑服务时长 / 每个 seed 的仿真时长，分钟）：** c=1 32 / 5.4，c=8 33 / 8.0，c=32 37 / 14，c=64 88 / 6.5，c=128 137 / 8.5，c=256 236 / 约 10。仿真只用 CPU。详见 [#767](https://github.com/wuhuikx/LLM-Booster/issues/767)。
 
-## Cell B v2：1P1D 分离（DeepSeek-V4.1-Flash，compass 主分支重做）
+## Cell B v2：1P1D 分离（DeepSeek-V4.1-Flash，compass 主分支重做，最终配置 `v2gA_h0bsq_r3k`）
 
 **交互式对比图：<https://wuhuikx.github.io/LLM-Booster/compass/cellB_dashboard.html>**
 
 直接打开即可，不需要登录。
 
 - **对象：** DeepSeek-V4.1-Flash，MI355X 单机 1P1D。P 为 TP2（DPA2 + EP2，MoRI），D 为 TP4（DPA4，不开 EP）；fp8 KV，MTP 5 个 draft（接受长度强制为 3.51），开 Mooncake Store。2P1D 为两个同样的 P 加一个 D。
-- **实测：** compass 主分支（jgong5/ATOM `752/dev`，digest `7d7bd41e`）上录制。c307、c256 用于拟合，r240（c=240）、w1（c=64、c=16）、2P1D c=128 是样本外点；aiperf 窗口 900 s（w1 为 600 s）。
-- **仿真：** 最终定律 v2g A+h0（`752/dev` f2d202a4e，`COMPASS_FIT_MOE_FOLDS=covered`，按 #739 只用校准数据选律）。每个点有标准发送顺序和种子 1 两次仿真；旧律 v2f A+h0 也在页面中作对照。
-- **误差（仿真 / 实测 − 1，两次平均；6 个点的平均绝对误差）：** TTFT P50 1.6%，TTFT P90 5.3%，TPOT P90 1.7%，每卡吞吐 0.7%。逐点数字和运行时间对比见 [#734](https://github.com/wuhuikx/LLM-Booster/issues/734)。
+- **实测：** compass 主分支（录制树 0510b4492，digest `7d7bd41e`）上录制。c307、c256 也参与了 P 的 host law 拟合（校准内的点），r240（c=240）、w1（c=64、c=16）、2P1D c=128 是样本外点；aiperf 窗口 900 s（w1 为 600 s）。11-28 补录两条：w1 c16 的第二条目标真跑 w1r2（单列一组「c16 对 w1r2」），以及 2P1D c128 的重录 r2p1d2（第一次录制按设备空闲规则判无效）。
+- **仿真：** 最终配置 `v2gA_h0bsq_r3k` = R3（`v2gA_h0bsq_r3`，owner 11-27，按 [#739](https://github.com/wuhuikx/LLM-Booster/issues/739) 只用校准数据选出：http 接收按忙期定固定价、P 的 prefill seqs hinge、DP 唤醒、P 的 host law 按排队深度定价、cal 与 hi 等权；D law 与 Cell A v2 共用）+ P 端 DP 空闲步、空跑步的完整定价（75d98a6d5），请求体超出接收校准上限 1.10 倍以内的按线性外推并标记。仿真树 75d98a6d5，11-29 经 jgong5/ATOM#4292 合入 compass 主线（09121af34）。每个点 6 次仿真（标准发送顺序 + seed 1–5），36 次全部 0 次拒绝。本页另画原最终 law v2g A+h0（标准顺序 + seed 1；它的仿真带拒绝）作对照，统一看板里只放 r3k。
+- **误差（仿真 / 实测 − 1，6 个 seed 平均，对有效实测平均）：**
+
+  | 点 | TTFT P90 | TPOT P90 | 每卡吞吐 | 命中率误差（pt） | 真跑 / 仿真（分钟） |
+  |---|--:|--:|--:|--:|--:|
+  | c307（校准内） | −1.3% | −1.1% | +0.1% | +0.02 | 40.7 / 59.8 |
+  | c256（校准内） | +0.8% | +0.6% | +0.2% | −0.01 | 35.0 / 38.5 |
+  | r240 | +3.4% | +1.3% | −0.6% | 0.00 | 34.6 / 34.7 |
+  | w1 c16（对 w1、w1r2 平均） | **+13.2%** | −0.2% | −0.1% | 0.00 | 13.7 / 6.9 |
+  | w1 c64 | +3.4% | −1.7% | −0.1% | 0.00 | 16.3 / 10.7 |
+  | 2P1D c128（对 r2p1d2） | −1.9% | −0.7% | +0.1% | +0.01 | 26.5 / 29.3 |
+
+  6 个点的平均绝对误差：TTFT P90 4.0%（w1 c16 只比 w1 时为 3.2%）、TPOT P90 1.0%、吞吐 0.2%。w1 c16 单比 w1 为 +8.5%、单比 w1r2 为 +18.3%：同一负载三次有效真跑（w1r2 1055 ms、w1 1150 ms、校准真跑 1299 ms）相差 23%，差在 D 的调度器对少数请求的长时间等待，仿真跟的是校准真跑的长尾；只用校准数据找不到修法，owner 11-28 裁定为真跑波动，不影响 DSv4.1 闭环。逐点说明见 [#823](https://github.com/wuhuikx/LLM-Booster/issues/823)。
 - **已知空面板：** 实测的 GPU per-step 面板为空（录制时未开设备计时）；仿真的 Overall TTFT 为空；Store 只体现在 Prefill cache hit 里的 Store hit 曲线中。
 
 ## MiniMax-M3.1-Flash 1P1D：advice 并行寻优
