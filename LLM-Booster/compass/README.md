@@ -6,6 +6,7 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
 
 - **统一看板（所有配置，可切换）：<https://wuhuikx.github.io/LLM-Booster/compass/dashboard.html>**，见下一节。
 - 详细页（每个配置单独一页，含旧定律的对照曲线）：[DSv4.1 Cell A v1](https://wuhuikx.github.io/LLM-Booster/compass/cellA_dashboard.html) · [DSv4.1 Cell A v2 DPA4](https://wuhuikx.github.io/LLM-Booster/compass/cellA_v2_dpa4_dashboard.html) · [DSv4.1 Cell A v2 DEPA2](https://wuhuikx.github.io/LLM-Booster/compass/cellA_v2_depa2_dashboard.html) · [DSv4.1 Cell B 1P1D / 2P1D](https://wuhuikx.github.io/LLM-Booster/compass/cellB_dashboard.html) · [M3.1 Cell A](https://wuhuikx.github.io/LLM-Booster/compass/m31_cellA_dashboard.html)
+- advice 并行寻优结果页：[MiniMax-M3.1-Flash 1P1D，decode A（TP4 + indexer CP）对 B（DEP4）](https://wuhuikx.github.io/LLM-Booster/compass/m31_1p1d_advice_dashboard.html)，见「MiniMax-M3.1-Flash 1P1D：advice 并行寻优」一节。
 - 旧的多配置页（样本内定律）：[dashboard_v0_insample.html](https://wuhuikx.github.io/LLM-Booster/compass/dashboard_v0_insample.html)，见「旧多配置看板」一节。
 
 ## 统一看板（所有配置，按模型 / 部署方式 / 配置 / 并发切换）
@@ -242,3 +243,16 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
 - **仿真：** 最终定律 v2g A+h0（`752/dev` f2d202a4e，`COMPASS_FIT_MOE_FOLDS=covered`，按 #739 只用校准数据选律）。每个点有标准发送顺序和种子 1 两次仿真；旧律 v2f A+h0 也在页面中作对照。
 - **误差（仿真 / 实测 − 1，两次平均；6 个点的平均绝对误差）：** TTFT P50 1.6%，TTFT P90 5.3%，TPOT P90 1.7%，每卡吞吐 0.7%。逐点数字和运行时间对比见 [#734](https://github.com/wuhuikx/LLM-Booster/issues/734)。
 - **已知空面板：** 实测的 GPU per-step 面板为空（录制时未开设备计时）；仿真的 Overall TTFT 为空；Store 只体现在 Prefill cache hit 里的 Store hit 曲线中。
+
+## MiniMax-M3.1-Flash 1P1D：advice 并行寻优
+
+**交互式结果页：<https://wuhuikx.github.io/LLM-Booster/compass/m31_1p1d_advice_dashboard.html>**
+
+`compass advice` 对 ROCm/ATOM `0368ec741` 单机 1P1D recipe 两个 decode 配置的寻优结果：吞吐/GPU 对 p90 交互性的曲线（每个配置一条线，每个点一个并发）、前沿、推荐，以及每点的指标和状态。agentx 负载，每点 900 s，无 SLO，吞吐按 8 卡计。
+
+- 配置：A = prefill PP4×TP1 + Mooncake Store，decode TP4 + indexer CP；B = 同一 prefill，decode DEP4。并发 c = 8 / 16 / 32 / 64 / 140 / 256，12 个点全部仿真完成。
+- 结论：正式推荐 B c=32（26,060 tok/s/GPU）。较高并发的点都被 `http_intake` 判为 coverage report 而排除（少数请求体略超出拟合范围，影响约 1 微秒）。真跑验证的实际最优是 A c=64（41,081 tok/s/GPU）。
+- 准确度：8 个保留点（A、B 各 c = 16 / 32 / 64 / 140）的真跑对比，吞吐/GPU 误差在 ±2.3% 以内，TPOT 在 ±3.8% 以内，p90 TTFT 误差都在真跑自身的 95% 区间内。
+- 页面：在 advice 生成的看板上按配置着色（A 蓝、B 紫），去掉 laws 列，refusal 原因缩为一行。原先仿真卡死的 5 个点用修复后的代码重跑（jgong5/ATOM#4256）。
+- 数据来源：`/share_nfs/xingjche/m31pd/search_fixed`（`results.json`、`dashboard.html`），定律在 `/share_nfs/xingjche/m31pd/store`。误差表和 H1 三种发送顺序的结果见 LLM-Booster #781。
+- 复现：jgong5/ATOM `pit2/m31pd` 上的 compass-advice skill（`.claude/skills/compass-advice/SKILL.md`）。

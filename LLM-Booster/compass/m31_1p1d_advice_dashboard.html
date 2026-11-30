@@ -1,0 +1,968 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiniMax-M3.1-Flash-Quark-MXFP4: compass advice</title>
+<style>
+:root { color-scheme: light dark; --fg: #0b0b0b; --ink2: #52514e; --muted: #898781;
+  --bg: #f9f9f7; --surface: #fcfcfb; --grid: #e1e0d9; --axis: #c3c2b7;
+  --refused: #c3c2b7; --m-analytical: #2a78d6; --m-declared: #eb6834;
+  --m-measured: #1baf7a; --m-estimated: #eda100; --m-unvalidated: #e87ba4; }
+@media (prefers-color-scheme: dark) { :root { --fg: #f0efec; --ink2: #c3c2b7;
+  --bg: #0d0d0d; --surface: #1a1a19; --grid: #2c2c2a; --axis: #383835;
+  --refused: #5c5b56; --m-analytical: #3987e5; --m-declared: #d95926;
+  --m-measured: #199e70; --m-estimated: #c98500; --m-unvalidated: #d55181; } }
+body { font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--fg); background: var(--bg); max-width: 1180px; margin: 0 auto;
+  padding: 16px; }
+h1 { font-size: 20px; } h2 { font-size: 16px; margin-top: 28px; }
+table { border-collapse: collapse; margin: 8px 0 16px; font-variant-numeric: tabular-nums; }
+th, td { border-bottom: 1px solid var(--grid); padding: 3px 8px; text-align: left;
+  vertical-align: top; overflow-wrap: anywhere; }
+.wide { overflow-x: auto; } .wide td, .wide th { min-width: 4em; }
+tr.refused td { color: var(--muted); }
+.views > div { display: none; } .views svg { max-width: 100%; height: auto;
+  background: var(--surface); }
+#y0:checked ~ #x0:checked ~ .views .y0x0, #y0:checked ~ #x1:checked ~ .views .y0x1,
+#y1:checked ~ #x0:checked ~ .views .y1x0, #y1:checked ~ #x1:checked ~ .views .y1x1
+  { display: block; }
+.switch { color: var(--ink2); margin-right: 6px; } label { margin-right: 14px; }
+.grid { stroke: var(--grid); } .axis { stroke: var(--axis); }
+.tick, .c { fill: var(--muted); font-size: 11px; } .name { fill: var(--ink2); font-size: 12px; }
+.line { fill: none; stroke: var(--ink2); stroke-width: 1.5; }
+.frontier { fill: none; stroke: var(--fg); stroke-width: 6; opacity: 0.18; }
+.ref { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 1 4; }
+.refpt { fill: var(--surface); stroke: var(--muted); stroke-width: 1.5; }
+.outline { fill: none; stroke: var(--fg); stroke-width: 1.5; }
+.refused { fill: var(--refused); stroke: var(--muted); stroke-width: 1.5; }
+.ring { fill: none; stroke: var(--fg); stroke-width: 2; }
+.ring.runner { stroke-dasharray: 3 3; }
+.unpriced { fill: var(--surface); }
+.m-analytical { fill: var(--m-analytical); }
+.m-declared { fill: var(--m-declared); }
+.m-measured { fill: var(--m-measured); }
+.m-estimated { fill: var(--m-estimated); }
+.m-unvalidated { fill: var(--m-unvalidated); }
+
+:root { --cfg-a: #1f6feb; --cfg-b: #8250df; }
+@media (prefers-color-scheme: dark) { :root { --cfg-a: #58a6ff; --cfg-b: #bc8cff; } }
+.line { stroke-width: 2.5; }
+.line.cfg-a { stroke: var(--cfg-a); } .line.cfg-b { stroke: var(--cfg-b); }
+text.cfg-a { fill: var(--cfg-a); font-weight: 600; } text.cfg-b { fill: var(--cfg-b); font-weight: 600; }
+.pt-a .outline, .pt-a .refused, .pt-a .ring { stroke: var(--cfg-a); stroke-width: 2.5; }
+.pt-b .outline, .pt-b .refused, .pt-b .ring { stroke: var(--cfg-b); stroke-width: 2.5; }
+.pt-a text.c { fill: var(--cfg-a); } .pt-b text.c { fill: var(--cfg-b); }
+.cfg-a-key { color: var(--cfg-a); font-weight: 600; } .cfg-b-key { color: var(--cfg-b); font-weight: 600; }
+</style></head><body>
+<h1>compass advice: MiniMax-M3.1-Flash-Quark-MXFP4</h1>
+<p>Every number here is read from the search's files in this directory and from each point's run directory; a point opens its run's report.</p>
+<table><tr><th>space</th><td>/home/xingjche@amd.com/codes/ATOM-worktrees/m31pd-advice/scripts/compass/spaces/minimax-m31-pd-pit2.json</td></tr><tr><th>model</th><td>/share_nfs/models/amd/MiniMax-M3.1-Flash-Quark-MXFP4</td></tr><tr><th>machine</th><td>device mi355x, ptl disabled, network /share_nfs/xingjche/m31pd/net/pit2-link.json</td></tr><tr><th>store</th><td>/share_nfs/xingjche/m31pd/store</td></tr><tr><th>frozen commit</th><td>f1230b51ad807358a9c1b54e910734d092b7119b</td></tr><tr><th>head</th><td>f1230b51ad807358a9c1b54e910734d092b7119b (origin/pit2/m31pd-advice), ATOM digest 995f8dba2025b53ad4f4b7be62f500cf5bde984b86a77732c54053facb83d260</td></tr><tr><th>workload</th><td>/share_nfs/xingjche/m31pd/inputs/traces.jsonl, traces agentx, concurrency 8, 16, 32, 64, 140, 256, 900 s</td></tr><tr><th>SLO</th><td>none</td></tr></table>
+<h2>The frontier</h2>
+<svg width="0" height="0" style="position:absolute"><defs><clipPath id="clip-graded"><rect x="-6" y="-6" width="12" height="12"/></clipPath><clipPath id="clip-ungraded"><circle r="7"/></clipPath><clipPath id="clip-coverage-report"><polygon points="0,-8 7.5,6 -7.5,6"/></clipPath></defs></svg>
+<span class="switch">throughput per GPU:</span>
+<input type="radio" name="y" id="y0" checked><label for="y0">tokens served (InferenceX)</label>
+<input type="radio" name="y" id="y1"><label for="y1">tokens computed, less prefix-cache hits</label>
+<br>
+<span class="switch">interactivity:</span>
+<input type="radio" name="x" id="x0" checked><label for="x0">p90 interactivity (InferenceX)</label>
+<input type="radio" name="x" id="x1"><label for="x1">p90 E2E-normalized (InferenceX)</label>
+
+<p>Configurations: <svg width="44" height="20" viewBox="-11 -10 44 20"><line class="line cfg-a" x1="-30" x2="30" y1="0" y2="0" stroke-dasharray=""/></svg> <span class="cfg-a-key">A</span>: prefill PP4×TP1 + Store, decode TP4 + indexer CP &nbsp; <svg width="44" height="20" viewBox="-11 -10 44 20"><line class="line cfg-b" x1="-30" x2="30" y1="0" y2="0" stroke-dasharray="7 4"/></svg> <span class="cfg-b-key">B</span>: prefill PP4×TP1 + Store, decode DEP4</p><p>Shape, the grading state: <svg width="22" height="20" viewBox="-11 -10 22 20"><g class="outline"><rect x="-6" y="-6" width="12" height="12"/></g></svg> graded &nbsp; <svg width="22" height="20" viewBox="-11 -10 22 20"><g class="outline"><circle r="7"/></g></svg> ungraded &nbsp; <svg width="22" height="20" viewBox="-11 -10 22 20"><g class="outline"><polygon points="0,-8 7.5,6 -7.5,6"/></g></svg> coverage report</p><p>Fill, each pricing method's share of the predicted seconds: <svg width="22" height="20" viewBox="-11 -10 22 20"><circle r="7" class="m-analytical"/></svg> analytical &nbsp; <svg width="22" height="20" viewBox="-11 -10 22 20"><circle r="7" class="m-declared"/></svg> declared &nbsp; <svg width="22" height="20" viewBox="-11 -10 22 20"><circle r="7" class="m-measured"/></svg> measured &nbsp; <svg width="22" height="20" viewBox="-11 -10 22 20"><circle r="7" class="m-estimated"/></svg> estimated &nbsp; <svg width="22" height="20" viewBox="-11 -10 22 20"><circle r="7" class="m-unvalidated"/></svg> unvalidated</p><p>Marks: <svg width="22" height="20" viewBox="-11 -10 22 20"><g class="refused"><polygon points="0,-8 7.5,6 -7.5,6"/></g></svg> a point with a refusal, its reason in its hover text and the table &nbsp; <svg width="44" height="20" viewBox="-11 -10 44 20"><line class="frontier" x1="-30" x2="30" y1="0" y2="0"/></svg> the frontier of throughput per GPU and p90 interactivity (InferenceX) &nbsp; <svg width="22" height="20" viewBox="-11 -10 22 20"><circle class="ring" r="8"/></svg> recommended &nbsp; <svg width="22" height="20" viewBox="-11 -10 22 20"><circle class="ring runner" r="8"/></svg> runner-up</p>
+<div class="views">
+<div class="y0x0"><svg viewBox="0 0 760 430" width="760" height="430" role="img">
+<line class="grid" x1="70.0" x2="70.0" y1="16" y2="384"/>
+<text class="tick" x="70.0" y="400" text-anchor="middle">0</text>
+<line class="grid" x1="212.5" x2="212.5" y1="16" y2="384"/>
+<text class="tick" x="212.5" y="400" text-anchor="middle">100</text>
+<line class="grid" x1="355.0" x2="355.0" y1="16" y2="384"/>
+<text class="tick" x="355.0" y="400" text-anchor="middle">200</text>
+<line class="grid" x1="497.5" x2="497.5" y1="16" y2="384"/>
+<text class="tick" x="497.5" y="400" text-anchor="middle">300</text>
+<line class="grid" x1="640.0" x2="640.0" y1="16" y2="384"/>
+<text class="tick" x="640.0" y="400" text-anchor="middle">400</text>
+<line class="grid" x1="70" x2="640" y1="384.0" y2="384.0"/>
+<text class="tick" x="64" y="388.0" text-anchor="end">0</text>
+<line class="grid" x1="70" x2="640" y1="310.4" y2="310.4"/>
+<text class="tick" x="64" y="314.4" text-anchor="end">10000</text>
+<line class="grid" x1="70" x2="640" y1="236.8" y2="236.8"/>
+<text class="tick" x="64" y="240.8" text-anchor="end">20000</text>
+<line class="grid" x1="70" x2="640" y1="163.2" y2="163.2"/>
+<text class="tick" x="64" y="167.2" text-anchor="end">30000</text>
+<line class="grid" x1="70" x2="640" y1="89.6" y2="89.6"/>
+<text class="tick" x="64" y="93.6" text-anchor="end">40000</text>
+<line class="grid" x1="70" x2="640" y1="16.0" y2="16.0"/>
+<text class="tick" x="64" y="20.0" text-anchor="end">50000</text>
+<line class="axis" x1="70" x2="640" y1="384" y2="384"/>
+<text class="name" x="355.0" y="422" text-anchor="middle">p90 interactivity (tok/s/user)</text>
+<text class="name" transform="translate(16 200.0) rotate(-90)" text-anchor="middle">throughput per GPU (tok/s/GPU)</text>
+<polyline class="frontier" points="314.6,192.2 430.1,308.8 525.4,337.8"/>
+<polyline class="line cfg-a" points="525.4,337.8 430.1,308.8"/>
+<text class="name cfg-a" x="442.1" y="312.8">A</text>
+<polyline class="line cfg-b" stroke-dasharray="7 4" points="448.3,347.8 362.4,311.6 314.6,192.2"/>
+<text class="name cfg-b" x="326.6" y="196.2">B</text>
+<a href="../search/runs/A-c8/report.html"><g class="pt-a" transform="translate(525.4,337.8)"><title>A at concurrency 8
+throughput per GPU (tok/s/GPU): 6271.9
+computed throughput per GPU (tok/s/GPU): 224.6
+p90 interactivity (tok/s/user): 319.55
+p90 E2E-normalized interactivity (tok/s/user): 223.91
+p90 TTFT (s): 0.428
+p90 E2E latency (s): 5.925
+SLO met: yes
+on the frontier: yes
+grading state: ungraded
+pricing-method shares: estimated 87.4%, unvalidated 12.6%
+extrapolated share of steps: 2.7%
+total throughput (tok/s): 50175.0
+GPUs: 8
+ATOM tree: tree 1391831dc</title><circle r="12" fill="transparent"/><g clip-path="url(#clip-ungraded)"><circle r="10" class="unpriced"/><path class="m-estimated" d="M0 0L0.00 -10.00A10 10 0 1 1 -7.13 -7.01Z"/><path class="m-unvalidated" d="M0 0L-7.13 -7.01A10 10 0 0 1 -0.00 -10.00Z"/></g><g class="outline"><circle r="7"/></g><text class="c" x="9" y="-8">c8</text></g></a>
+<a href="../search/runs/A-c16/report.html"><g class="pt-a" transform="translate(430.1,308.8)"><title>A at concurrency 16
+throughput per GPU (tok/s/GPU): 10212.1
+computed throughput per GPU (tok/s/GPU): 448.6
+p90 interactivity (tok/s/user): 252.68
+p90 E2E-normalized interactivity (tok/s/user): 163.01
+p90 TTFT (s): 0.629
+p90 E2E latency (s): 7.350
+SLO met: yes
+on the frontier: yes
+grading state: ungraded
+pricing-method shares: estimated 78.7%, unvalidated 21.3%
+extrapolated share of steps: 15.2%
+total throughput (tok/s): 81696.8
+GPUs: 8
+ATOM tree: tree 1391831dc</title><circle r="12" fill="transparent"/><g clip-path="url(#clip-ungraded)"><circle r="10" class="unpriced"/><path class="m-estimated" d="M0 0L0.00 -10.00A10 10 0 1 1 -9.74 -2.28Z"/><path class="m-unvalidated" d="M0 0L-9.74 -2.28A10 10 0 0 1 0.00 -10.00Z"/></g><g class="outline"><circle r="7"/></g><text class="c" x="9" y="-8">c16</text></g></a>
+<a href="../search/runs/A-c32/report.html"><g class="pt-a" transform="translate(341.9,173.9)"><title>A at concurrency 32
+throughput per GPU (tok/s/GPU): 28550.9
+computed throughput per GPU (tok/s/GPU): 1215.3
+p90 interactivity (tok/s/user): 190.83
+p90 E2E-normalized interactivity (tok/s/user): 118.93
+p90 TTFT (s): 0.712
+p90 E2E latency (s): 9.365
+SLO met: yes
+on the frontier: no
+grading state: coverage report
+pricing-method shares: estimated 64.2%, unvalidated 35.8%
+extrapolated share of steps: 37.6%
+total throughput (tok/s): 228406.9
+GPUs: 8
+ATOM tree: tree 1391831dc
+refusal reason: coverage report: 2 request bodies below the http_intake fit range</title><circle r="12" fill="transparent"/><g class="refused"><polygon points="0,-8 7.5,6 -7.5,6"/></g><text class="c" x="9" y="-8">c32</text></g></a>
+<a href="../search/runs/A-c64/report.html"><g class="pt-a" transform="translate(258.1,77.7)"><title>A at concurrency 64
+throughput per GPU (tok/s/GPU): 41621.2
+computed throughput per GPU (tok/s/GPU): 4301.4
+p90 interactivity (tok/s/user): 131.99
+p90 E2E-normalized interactivity (tok/s/user): 35.26
+p90 TTFT (s): 6.817
+p90 E2E latency (s): 18.873
+SLO met: yes
+on the frontier: no
+grading state: coverage report
+pricing-method shares: estimated 88.9%, unvalidated 11.1%
+extrapolated share of steps: 19.1%
+total throughput (tok/s): 332969.6
+GPUs: 8
+ATOM tree: tree 1391831dc
+refusal reason: coverage report: 4 request bodies below the http_intake fit range</title><circle r="12" fill="transparent"/><g class="refused"><polygon points="0,-8 7.5,6 -7.5,6"/></g><text class="c" x="9" y="-8">c64</text></g></a>
+<a href="../fixcheck3/runs/A-c140/report.html"><g class="pt-a" transform="translate(282.6,238.4)"><title>A at concurrency 140
+throughput per GPU (tok/s/GPU): 19776.1
+computed throughput per GPU (tok/s/GPU): 9008.6
+p90 interactivity (tok/s/user): 149.20
+p90 E2E-normalized interactivity (tok/s/user): 1.83
+p90 TTFT (s): 268.259
+p90 E2E latency (s): 271.262
+SLO met: yes
+on the frontier: no
+grading state: coverage report
+pricing-method shares: estimated 95.8%, unvalidated 4.2%
+extrapolated share of steps: 5.9%
+total throughput (tok/s): 158208.8
+GPUs: 8
+ATOM tree: tree 695d553ee
+refusal reason: coverage report: 4 request bodies below the http_intake fit range</title><circle r="12" fill="transparent"/><g class="refused"><polygon points="0,-8 7.5,6 -7.5,6"/></g><text class="c" x="9" y="-8">c140</text></g></a>
+<a href="../fixcheck3/runs/A-c256/report.html"><g class="pt-a" transform="translate(228.6,187.7)"><title>A at concurrency 256
+throughput per GPU (tok/s/GPU): 26674.4
+computed throughput per GPU (tok/s/GPU): 10399.2
+p90 interactivity (tok/s/user): 111.26
+p90 E2E-normalized interactivity (tok/s/user): 2.59
+p90 TTFT (s): 339.976
+p90 E2E latency (s): 346.423
+SLO met: yes
+on the frontier: no
+grading state: coverage report
+pricing-method shares: estimated 95.9%, unvalidated 4.1%
+extrapolated share of steps: 5.7%
+total throughput (tok/s): 213395.5
+GPUs: 8
+ATOM tree: tree 695d553ee
+refusal reason: coverage report: 12 request bodies above the http_intake fit range</title><circle r="12" fill="transparent"/><g class="refused"><polygon points="0,-8 7.5,6 -7.5,6"/></g><text class="c" x="9" y="-8">c256</text></g></a>
+<a href="../search_B/runs/B-c8/report.html"><g class="pt-b" transform="translate(448.3,347.8)"><title>B at concurrency 8
+throughput per GPU (tok/s/GPU): 4912.4
+computed throughput per GPU (tok/s/GPU): 662.7
+p90 interactivity (tok/s/user): 265.45
+p90 E2E-normalized interactivity (tok/s/user): 122.78
+p90 TTFT (s): 0.586
+p90 E2E latency (s): 8.149
+SLO met: yes
+on the frontier: no
+grading state: ungraded
+pricing-method shares: estimated 32.2%, unvalidated 67.8%
+extrapolated share of steps: 71.3%
+total throughput (tok/s): 39299.4
+GPUs: 8
+ATOM tree: tree 1391831dc</title><circle r="12" fill="transparent"/><g clip-path="url(#clip-ungraded)"><circle r="10" class="unpriced"/><path class="m-estimated" d="M0 0L0.00 -10.00A10 10 0 0 1 8.99 4.37Z"/><path class="m-unvalidated" d="M0 0L8.99 4.37A10 10 0 1 1 -0.00 -10.00Z"/></g><g class="outline"><circle r="7"/></g><text class="c" x="9" y="-8">c8</text></g></a>
+<a href="../search_B/runs/B-c16/report.html"><g class="pt-b" transform="translate(362.4,311.6)"><title>B at concurrency 16
+throughput per GPU (tok/s/GPU): 9840.1
+computed throughput per GPU (tok/s/GPU): 2228.2
+p90 interactivity (tok/s/user): 205.22
+p90 E2E-normalized interactivity (tok/s/user): 81.61
+p90 TTFT (s): 1.936
+p90 E2E latency (s): 9.892
+SLO met: yes
+on the frontier: no
+grading state: ungraded
+pricing-method shares: estimated 51.5%, unvalidated 48.5%
+extrapolated share of steps: 55.6%
+total throughput (tok/s): 78720.7
+GPUs: 8
+ATOM tree: tree 1391831dc</title><circle r="12" fill="transparent"/><g clip-path="url(#clip-ungraded)"><circle r="10" class="unpriced"/><path class="m-estimated" d="M0 0L0.00 -10.00A10 10 0 1 1 -0.93 9.96Z"/><path class="m-unvalidated" d="M0 0L-0.93 9.96A10 10 0 0 1 -0.00 -10.00Z"/></g><g class="outline"><circle r="7"/></g><text class="c" x="9" y="-8">c16</text></g></a>
+<a href="../search_B/runs/B-c32/report.html"><g class="pt-b" transform="translate(314.6,192.2)"><title>B at concurrency 32
+throughput per GPU (tok/s/GPU): 26059.5
+computed throughput per GPU (tok/s/GPU): 8431.8
+p90 interactivity (tok/s/user): 171.66
+p90 E2E-normalized interactivity (tok/s/user): 51.86
+p90 TTFT (s): 2.905
+p90 E2E latency (s): 12.086
+SLO met: yes
+on the frontier: yes
+grading state: ungraded
+pricing-method shares: estimated 70.3%, unvalidated 29.7%
+extrapolated share of steps: 37.7%
+total throughput (tok/s): 208475.9
+GPUs: 8
+ATOM tree: tree 3fe50671d</title><circle r="12" fill="transparent"/><g clip-path="url(#clip-ungraded)"><circle r="10" class="unpriced"/><path class="m-estimated" d="M0 0L0.00 -10.00A10 10 0 1 1 -9.56 2.94Z"/><path class="m-unvalidated" d="M0 0L-9.56 2.94A10 10 0 0 1 0.00 -10.00Z"/></g><g class="outline"><circle r="7"/></g><circle class="ring" r="13"/><text class="name" x="15" y="18">recommended</text><text class="c" x="9" y="-8">c32</text></g></a>
+<a href="../fixcheck3/runs/B-c64/report.html"><g class="pt-b" transform="translate(265.7,109.9)"><title>B at concurrency 64
+throughput per GPU (tok/s/GPU): 37237.7
+computed throughput per GPU (tok/s/GPU): 20561.9
+p90 interactivity (tok/s/user): 137.37
+p90 E2E-normalized interactivity (tok/s/user): 19.49
+p90 TTFT (s): 11.123
+p90 E2E latency (s): 25.288
+SLO met: yes
+on the frontier: no
+grading state: coverage report
+pricing-method shares: estimated 62.5%, unvalidated 37.5%
+extrapolated share of steps: 60.5%
+total throughput (tok/s): 297901.9
+GPUs: 8
+ATOM tree: tree 695d553ee
+refusal reason: coverage report: 4 request bodies below the http_intake fit range</title><circle r="12" fill="transparent"/><g class="refused"><polygon points="0,-8 7.5,6 -7.5,6"/></g><text class="c" x="9" y="-8">c64</text></g></a>
+<a href="../fixcheck3/runs/B-c140/report.html"><g class="pt-b" transform="translate(277.0,243.4)"><title>B at concurrency 140
+throughput per GPU (tok/s/GPU): 19101.4
+computed throughput per GPU (tok/s/GPU): 11829.6
+p90 interactivity (tok/s/user): 145.28
+p90 E2E-normalized interactivity (tok/s/user): 1.78
+p90 TTFT (s): 263.181
+p90 E2E latency (s): 269.914
+SLO met: yes
+on the frontier: no
+grading state: coverage report
+pricing-method shares: estimated 51.2%, unvalidated 48.8%
+extrapolated share of steps: 81.1%
+total throughput (tok/s): 152811.1
+GPUs: 8
+ATOM tree: tree 695d553ee
+refusal reason: coverage report: 4 request bodies below the http_intake fit range</title><circle r="12" fill="transparent"/><g class="refused"><polygon points="0,-8 7.5,6 -7.5,6"/></g><text class="c" x="9" y="-8">c140</text></g></a>
+<a href="../fixcheck3/runs/B-c256/report.html"><g class="pt-b" transform="translate(256.0,190.0)"><title>B at concurrency 256
+throughput per GPU (tok/s/GPU): 26360.3
+computed throughput per GPU (tok/s/GPU): 17672.0
+p90 interactivity (tok/s/user): 130.53
+p90 E2E-normalized interactivity (tok/s/user): 2.81
+p90 TTFT (s): 206.713
+p90 E2E latency (s): 225.964
+SLO met: yes
+on the frontier: no
+grading state: coverage report
+pricing-method shares: estimated 49.0%, unvalidated 51.0%
+extrapolated share of steps: 84.4%
+total throughput (tok/s): 210882.0
+GPUs: 8
+ATOM tree: tree 695d553ee
+refusal reason: coverage report: 12 request bodies above the http_intake fit range</title><circle r="12" fill="transparent"/><g class="refused"><polygon points="0,-8 7.5,6 -7.5,6"/></g><text class="c" x="9" y="-8">c256</text></g></a>
+</svg></div>
+<div class="y0x1"><svg viewBox="0 0 760 430" width="760" height="430" role="img">
+<line class="grid" x1="70.0" x2="70.0" y1="16" y2="384"/>
+<text class="tick" x="70.0" y="400" text-anchor="middle">0</text>
+<line class="grid" x1="184.0" x2="184.0" y1="16" y2="384"/>
+<text class="tick" x="184.0" y="400" text-anchor="middle">50</text>
+<line class="grid" x1="298.0" x2="298.0" y1="16" y2="384"/>
+<text class="tick" x="298.0" y="400" text-anchor="middle">100</text>
+<line class="grid" x1="412.0" x2="412.0" y1="16" y2="384"/>
+<text class="tick" x="412.0" y="400" text-anchor="middle">150</text>
+<line class="grid" x1="526.0" x2="526.0" y1="16" y2="384"/>
+<text class="tick" x="526.0" y="400" text-anchor="middle">200</text>
+<line class="grid" x1="640.0" x2="640.0" y1="16" y2="384"/>
+<text class="tick" x="640.0" y="400" text-anchor="middle">250</text>
+<line class="grid" x1="70" x2="640" y1="384.0" y2="384.0"/>
+<text class="tick" x="64" y="388.0" text-anchor="end">0</text>
+<line class="grid" x1="70" x2="640" y1="310.4" y2="310.4"/>
+<text class="tick" x="64" y="314.4" text-anchor="end">10000</text>
+<line class="grid" x1="70" x2="640" y1="236.8" y2="236.8"/>
+<text class="tick" x="64" y="240.8" text-anchor="end">20000</text>
+<line class="grid" x1="70" x2="640" y1="163.2" y2="163.2"/>
+<text class="tick" x="64" y="167.2" text-anchor="end">30000</text>
+<line class="grid" x1="70" x2="640" y1="89.6" y2="89.6"/>
+<text class="tick" x="64" y="93.6" text-anchor="end">40000</text>
+<line class="grid" x1="70" x2="640" y1="16.0" y2="16.0"/>
+<text class="tick" x="64" y="20.0" text-anchor="end">50000</text>
+<line class="axis" x1="70" x2="640" y1="384" y2="384"/>
+<text class="name" x="355.0" y="422" text-anchor="middle">p90 E2E-normalized interactivity (tok/s/user)</text>
+<text class="name" transform="translate(16 200.0) rotate(-90)" text-anchor="middle">throughput per GPU (tok/s/GPU)</text>
+<polyline class="frontier" points="188.2,192.2 441.7,308.8 580.5,337.8"/>
+<polyline class="line cfg-a" points="580.5,337.8 441.7,308.8"/>
+<text class="name cfg-a" x="453.7" y="312.8">A</text>
+<polyline class="line cfg-b" stroke-dasharray="7 4" points="349.9,347.8 256.1,311.6 188.2,192.2"/>
+<text class="name cfg-b" x="200.2" y="196.2">B</text>
+<a href="../search/runs/A-c8/report.html"><g class="pt-a" transform="translate(580.5,337.8)"><title>A at concurrency 8
+throughput per GPU (tok/s/GPU): 6271.9
+computed throughput per GPU (tok/s/GPU): 224.6
+p90 interactivity (tok/s/user): 319.55
+p90 E2E-normalized interactivity (tok/s/user): 223.91
+p90 TTFT (s): 0.428
+p90 E2E latency (s): 5.925
+SLO met: yes
+on the frontier: yes
+grading state: ungraded
+pricing-method shares: estimated 87.4%, unvalidated 12.6%
+extrapolated share of steps: 2.7%
+total throughput (tok/s): 50175.0
+GPUs: 8
+ATOM tree: tree 1391831dc</title><circle r="12" fill="transparent"/><g clip-path="url(#clip-ungraded)"><circle r="10" class="unpriced"/><path class="m-estimated" d="M0 0L0.00 -10.00A10 10 0 1 1 -7.13 -7.01Z"/><path class="m-unvalidated" d="M0 0L-7.13 -7.01A10 10 0 0 1 -0.00 -10.00Z"/></g><g class="outline"><circle r="7"/></g><text class="c" x="9" y="-8">c8</text></g></a>
+<a href="../search/runs/A-c16/report.html"><g class="pt-a" transform="translate(441.7,308.8)"><title>A at concurrency 16
+throughput per GPU (tok/s/GPU): 10212.1
+computed throughput per GPU (tok/s/GPU): 448.6
+p90 interactivity (tok/s/user): 252.68
+p90 E2E-normalized interactivity (tok/s/user): 163.01
+p90 TTFT (s): 0.629
+p90 E2E latency (s): 7.350
+SLO met: yes
+on the frontier: yes
+grading state: ungraded
+pricing-method shares: estimated 78.7%, unvalidated 21.3%
+extrapolated share of steps: 15.2%
+total throughput (tok/s): 81696.8
+GPUs: 8
+ATOM tree: tree 1391831dc</title><circle r="12" fill="transparent"/><g clip-path="url(#clip-ungraded)"><circle r="10" class="unpriced"/><path class="m-estimated" d="M0 0L0.00 -10.00A10 10 0 1 1 -9.74 -2.28Z"/><path class="m-unvalidated" d="M0 0L-9.74 -2.28A10 10 0 0 1 0.00 -10.00Z"/></g><g class="outline"><circle r="7"/></g><text class="c" x="9" y="-8">c16</text></g></a>
+<a href="../search/runs/A-c32/report.html"><g class="pt-a" transform="translate(341.2,173.9)"><title>A at concurrency 32
+throughput per GPU (tok/s/GPU): 28550.9
+computed throughput per GPU (tok/s/GPU): 1215.3
+p90 interactivity (tok/s/user): 190.83
+p90 E2E-normalized interactivity (tok/s/user): 118.93
+p90 TTFT (s): 0.712
+p90 E2E latency (s): 9.365
+SLO met: yes
+on the frontier: no
+grading state: coverage report
+pricing-method shares: estimated 64.2%, unvalidated 35.8%
+extrapolated share of steps: 37.6%
+total throughput (tok/s): 228406.9
+GPUs: 8
+ATOM tree: tree 1391831dc
+refusal reason: coverage report: 2 request bodies below the http_intake fit range</title><circle r="12" fill="transparent"/><g class="refused"><polygon points="0,-8 7.5,6 -7.5,6"/></g><text class="c" x="9" y="-8">c32</text></g></a>
+<a href="../search/runs/A-c64/report.html"><g class="pt-a" transform="translate(150.4,77.7)"><title>A at concurrency 64
+throughput per GPU (tok/s/GPU): 41621.2
+computed throughput per GPU (tok/s/GPU): 4301.4
+p90 interactivity (tok/s/user): 131.99
+p90 E2E-normalized interactivity (tok/s/user): 35.26
+p90 TTFT (s): 6.817
+p90 E2E latency (s): 18.873
+SLO met: yes
+on the frontier: no
+grading state: coverage report
+pricing-method shares: estimated 88.9%, unvalidated 11.1%
+extrapolated share of steps: 19.1%
+total throughput (tok/s): 332969.6
+GPUs: 8
+ATOM tree: tree 1391831dc
+refusal reason: coverage report: 4 request bodies below the http_intake fit range</title><circle r="12" fill="transparent"/><g class="refused"><polygon points="0,-8 7.5,6 -7.5,6"/></g><text class="c" x="9" y="-8">c64</text></g></a>
+<a href="../fixcheck3/runs/A-c140/report.html"><g class="pt-a" transform="translate(74.2,238.4)"><title>A at concurrency 140
+throughput per GPU (tok/s/GPU): 19776.1
+computed throughput per GPU (tok/s/GPU): 9008.6
+p90 interactivity (tok/s/user): 149.20
+p90 E2E-normalized interactivity (tok/s/user): 1.83
+p90 TTFT (s): 268.259
+p90 E2E latency (s): 271.262
+SLO met: yes
+on the frontier: no
+grading state: coverage report
+pricing-method shares: estimated 95.8%, unvalidated 4.2%
+extrapolated share of steps: 5.9%
+total throughput (tok/s): 158208.8
+GPUs: 8
+ATOM tree: tree 695d553ee
+refusal reason: coverage report: 4 request bodies below the http_intake fit range</title><circle r="12" fill="transparent"/><g class="refused"><polygon points="0,-8 7.5,6 -7.5,6"/></g><text class="c" x="9" y="-8">c140</text></g></a>
+<a href="../fixcheck3/runs/A-c256/report.html"><g class="pt-a" transform="translate(75.9,187.7)"><title>A at concurrency 256
+throughput per GPU (tok/s/GPU): 26674.4
+computed throughput per GPU (tok/s/GPU): 10399.2
+p90 interactivity (tok/s/user): 111.26
+p90 E2E-normalized interactivity (tok/s/user): 2.59
+p90 TTFT (s): 339.976
+p90 E2E latency (s): 346.423
+SLO met: yes
+on the frontier: no
+grading state: coverage report
+pricing-method shares: estimated 95.9%, unvalidated 4.1%
+extrapolated share of steps: 5.7%
+total throughput (tok/s): 213395.5
+GPUs: 8
+ATOM tree: tree 695d553ee
+refusal reason: coverage report: 12 request bodies above the http_intake fit range</title><circle r="12" fill="transparent"/><g class="refused"><polygon points="0,-8 7.5,6 -7.5,6"/></g><text class="c" x="9" y="-8">c256</text></g></a>
+<a href="../search_B/runs/B-c8/report.html"><g class="pt-b" transform="translate(349.9,347.8)"><title>B at concurrency 8
+throughput per GPU (tok/s/GPU): 4912.4
+computed throughput per GPU (tok/s/GPU): 662.7
+p90 interactivity (tok/s/user): 265.45
+p90 E2E-normalized interactivity (tok/s/user): 122.78
+p90 TTFT (s): 0.586
+p90 E2E latency (s): 8.149
+SLO met: yes
+on the frontier: no
+grading state: ungraded
+pricing-method shares: estimated 32.2%, unvalidated 67.8%
+extrapolated share of steps: 71.3%
+total throughput (tok/s): 39299.4
+GPUs: 8
+ATOM tree: tree 1391831dc</title><circle r="12" fill="transparent"/><g clip-path="url(#clip-ungraded)"><circle r="10" class="unpriced"/><path class="m-estimated" d="M0 0L0.00 -10.00A10 10 0 0 1 8.99 4.37Z"/><path class="m-unvalidated" d="M0 0L8.99 4.37A10 10 0 1 1 -0.00 -10.00Z"/></g><g class="outline"><circle r="7"/></g><text class="c" x="9" y="-8">c8</text></g></a>
+<a href="../search_B/runs/B-c16/report.html"><g class="pt-b" transform="translate(256.1,311.6)"><title>B at concurrency 16
+throughput per GPU (tok/s/GPU): 9840.1
+computed throughput per GPU (tok/s/GPU): 2228.2
+p90 interactivity (tok/s/user): 205.22
+p90 E2E-normalized interactivity (tok/s/user): 81.61
+p90 TTFT (s): 1.936
+p90 E2E latency (s): 9.892
+SLO met: yes
+on the frontier: no
+grading state: ungraded
+pricing-method shares: estimated 51.5%, unvalidated 48.5%
+extrapolated share of steps: 55.6%
+total throughput (tok/s): 78720.7
+GPUs: 8
+ATOM tree: tree 1391831dc</title><circle r="12" fill="transparent"/><g clip-path="url(#clip-ungraded)"><circle r="10" class="unpriced"/><path class="m-estimated" d="M0 0L0.00 -10.00A10 10 0 1 1 -0.93 9.96Z"/><path class="m-unvalidated" d="M0 0L-0.93 9.96A10 10 0 0 1 -0.00 -10.00Z"/></g><g class="outline"><circle r="7"/></g><text class="c" x="9" y="-8">c16</text></g></a>
+<a href="../search_B/runs/B-c32/report.html"><g class="pt-b" transform="translate(188.2,192.2)"><title>B at concurrency 32
+throughput per GPU (tok/s/GPU): 26059.5
+computed throughput per GPU (tok/s/GPU): 8431.8
+p90 interactivity (tok/s/user): 171.66
+p90 E2E-normalized interactivity (tok/s/user): 51.86
+p90 TTFT (s): 2.905
+p90 E2E latency (s): 12.086
+SLO met: yes
+on the frontier: yes
+grading state: ungraded
+pricing-method shares: estimated 70.3%, unvalidated 29.7%
+extrapolated share of steps: 37.7%
+total throughput (tok/s): 208475.9
+GPUs: 8
+ATOM tree: tree 3fe50671d</title><circle r="12" fill="transparent"/><g clip-path="url(#clip-ungraded)"><circle r="10" class="unpriced"/><path class="m-estimated" d="M0 0L0.00 -10.00A10 10 0 1 1 -9.56 2.94Z"/><path class="m-unvalidated" d="M0 0L-9.56 2.94A10 10 0 0 1 0.00 -10.00Z"/></g><g class="outline"><circle r="7"/></g><circle class="ring" r="13"/><text class="name" x="15" y="18">recommended</text><text class="c" x="9" y="-8">c32</text></g></a>
+<a href="../fixcheck3/runs/B-c64/report.html"><g class="pt-b" transform="translate(114.4,109.9)"><title>B at concurrency 64
+throughput per GPU (tok/s/GPU): 37237.7
+computed throughput per GPU (tok/s/GPU): 20561.9
+p90 interactivity (tok/s/user): 137.37
+p90 E2E-normalized interactivity (tok/s/user): 19.49
+p90 TTFT (s): 11.123
+p90 E2E latency (s): 25.288
+SLO met: yes
+on the frontier: no
+grading state: coverage report
+pricing-method shares: estimated 62.5%, unvalidated 37.5%
+extrapolated share of steps: 60.5%
+total throughput (tok/s): 297901.9
+GPUs: 8
+ATOM tree: tree 695d553ee
+refusal reason: coverage report: 4 request bodies below the http_intake fit range</title><circle r="12" fill="transparent"/><g class="refused"><polygon points="0,-8 7.5,6 -7.5,6"/></g><text class="c" x="9" y="-8">c64</text></g></a>
+<a href="../fixcheck3/runs/B-c140/report.html"><g class="pt-b" transform="translate(74.1,243.4)"><title>B at concurrency 140
+throughput per GPU (tok/s/GPU): 19101.4
+computed throughput per GPU (tok/s/GPU): 11829.6
+p90 interactivity (tok/s/user): 145.28
+p90 E2E-normalized interactivity (tok/s/user): 1.78
+p90 TTFT (s): 263.181
+p90 E2E latency (s): 269.914
+SLO met: yes
+on the frontier: no
+grading state: coverage report
+pricing-method shares: estimated 51.2%, unvalidated 48.8%
+extrapolated share of steps: 81.1%
+total throughput (tok/s): 152811.1
+GPUs: 8
+ATOM tree: tree 695d553ee
+refusal reason: coverage report: 4 request bodies below the http_intake fit range</title><circle r="12" fill="transparent"/><g class="refused"><polygon points="0,-8 7.5,6 -7.5,6"/></g><text class="c" x="9" y="-8">c140</text></g></a>
+<a href="../fixcheck3/runs/B-c256/report.html"><g class="pt-b" transform="translate(76.4,190.0)"><title>B at concurrency 256
+throughput per GPU (tok/s/GPU): 26360.3
+computed throughput per GPU (tok/s/GPU): 17672.0
+p90 interactivity (tok/s/user): 130.53
+p90 E2E-normalized interactivity (tok/s/user): 2.81
+p90 TTFT (s): 206.713
+p90 E2E latency (s): 225.964
+SLO met: yes
+on the frontier: no
+grading state: coverage report
+pricing-method shares: estimated 49.0%, unvalidated 51.0%
+extrapolated share of steps: 84.4%
+total throughput (tok/s): 210882.0
+GPUs: 8
+ATOM tree: tree 695d553ee
+refusal reason: coverage report: 12 request bodies above the http_intake fit range</title><circle r="12" fill="transparent"/><g class="refused"><polygon points="0,-8 7.5,6 -7.5,6"/></g><text class="c" x="9" y="-8">c256</text></g></a>
+</svg></div>
+<div class="y1x0"><svg viewBox="0 0 760 430" width="760" height="430" role="img">
+<line class="grid" x1="70.0" x2="70.0" y1="16" y2="384"/>
+<text class="tick" x="70.0" y="400" text-anchor="middle">0</text>
+<line class="grid" x1="212.5" x2="212.5" y1="16" y2="384"/>
+<text class="tick" x="212.5" y="400" text-anchor="middle">100</text>
+<line class="grid" x1="355.0" x2="355.0" y1="16" y2="384"/>
+<text class="tick" x="355.0" y="400" text-anchor="middle">200</text>
+<line class="grid" x1="497.5" x2="497.5" y1="16" y2="384"/>
+<text class="tick" x="497.5" y="400" text-anchor="middle">300</text>
+<line class="grid" x1="640.0" x2="640.0" y1="16" y2="384"/>
+<text class="tick" x="640.0" y="400" text-anchor="middle">400</text>
+<line class="grid" x1="70" x2="640" y1="384.0" y2="384.0"/>
+<text class="tick" x="64" y="388.0" text-anchor="end">0</text>
+<line class="grid" x1="70" x2="640" y1="310.4" y2="310.4"/>
+<text class="tick" x="64" y="314.4" text-anchor="end">5000</text>
+<line class="grid" x1="70" x2="640" y1="236.8" y2="236.8"/>
+<text class="tick" x="64" y="240.8" text-anchor="end">10000</text>
+<line class="grid" x1="70" x2="640" y1="163.2" y2="163.2"/>
+<text class="tick" x="64" y="167.2" text-anchor="end">15000</text>
+<line class="grid" x1="70" x2="640" y1="89.6" y2="89.6"/>
+<text class="tick" x="64" y="93.6" text-anchor="end">20000</text>
+<line class="grid" x1="70" x2="640" y1="16.0" y2="16.0"/>
+<text class="tick" x="64" y="20.0" text-anchor="end">25000</text>
+<line class="axis" x1="70" x2="640" y1="384" y2="384"/>
+<text class="name" x="355.0" y="422" text-anchor="middle">p90 interactivity (tok/s/user)</text>
+<text class="name" transform="translate(16 200.0) rotate(-90)" text-anchor="middle">computed throughput per GPU (tok/s/GPU)</text>
+<polyline class="frontier" points="314.6,259.9 430.1,377.4 525.4,380.7"/>
+<polyline class="line cfg-a" points="525.4,380.7 430.1,377.4"/>
+<text class="name cfg-a" x="442.1" y="381.4">A</text>
+<polyline class="line cfg-b" stroke-dasharray="7 4" points="448.3,374.2 362.4,351.2 314.6,259.9"/>
+<text class="name cfg-b" x="326.6" y="263.9">B</text>
+<a href="../search/runs/A-c8/report.html"><g class="pt-a" transform="translate(525.4,380.7)"><title>A at concurrency 8
+throughput per GPU (tok/s/GPU): 6271.9
+computed throughput per GPU (tok/s/GPU): 224.6
+p90 interactivity (tok/s/user): 319.55
+p90 E2E-normalized interactivity (tok/s/user): 223.91
+p90 TTFT (s): 0.428
+p90 E2E latency (s): 5.925
+SLO met: yes
+on the frontier: yes
+grading state: ungraded
+pricing-method shares: estimated 87.4%, unvalidated 12.6%
+extrapolated share of steps: 2.7%
+total throughput (tok/s): 50175.0
+GPUs: 8
+ATOM tree: tree 1391831dc</title><circle r="12" fill="transparent"/><g clip-path="url(#clip-ungraded)"><circle r="10" class="unpriced"/><path class="m-estimated" d="M0 0L0.00 -10.00A10 10 0 1 1 -7.13 -7.01Z"/><path class="m-unvalidated" d="M0 0L-7.13 -7.01A10 10 0 0 1 -0.00 -10.00Z"/></g><g class="outline"><circle r="7"/></g><text class="c" x="9" y="-8">c8</text></g></a>
+<a href="../search/runs/A-c16/report.html"><g class="pt-a" transform="translate(430.1,377.4)"><title>A at concurrency 16
+throughput per GPU (tok/s/GPU): 10212.1
+computed throughput per GPU (tok/s/GPU): 448.6
+p90 interactivity (tok/s/user): 252.68
+p90 E2E-normalized interactivity (tok/s/user): 163.01
+p90 TTFT (s): 0.629
+p90 E2E latency (s): 7.350
+SLO met: yes
+on the frontier: yes
+grading state: ungraded
+pricing-method shares: estimated 78.7%, unvalidated 21.3%
+extrapolated share of steps: 15.2%
+total throughput (tok/s): 81696.8
+GPUs: 8
+ATOM tree: tree 1391831dc</title><circle r="12" fill="transparent"/><g clip-path="url(#clip-ungraded)"><circle r="10" class="unpriced"/><path class="m-estimated" d="M0 0L0.00 -10.00A10 10 0 1 1 -9.74 -2.28Z"/><path class="m-unvalidated" d="M0 0L-9.74 -2.28A10 10 0 0 1 0.00 -10.00Z"/></g><g class="outline"><circle r="7"/></g><text class="c" x="9" y="-8">c16</text></g></a>
+<a href="../search/runs/A-c32/report.html"><g class="pt-a" transform="translate(341.9,366.1)"><title>A at concurrency 32
+throughput per GPU (tok/s/GPU): 28550.9
+computed throughput per GPU (tok/s/GPU): 1215.3
+p90 interactivity (tok/s/user): 190.83
+p90 E2E-normalized interactivity (tok/s/user): 118.93
+p90 TTFT (s): 0.712
+p90 E2E latency (s): 9.365
+SLO met: yes
+on the frontier: no
+grading state: coverage report
+pricing-method shares: estimated 64.2%, unvalidated 35.8%
+extrapolated share of steps: 37.6%
+total throughput (tok/s): 228406.9
+GPUs: 8
+ATOM tree: tree 1391831dc
+refusal reason: coverage report: 2 request bodies below the http_intake fit range</title><circle r="12" fill="transparent"/><g class="refused"><polygon points="0,-8 7.5,6 -7.5,6"/></g><text class="c" x="9" y="-8">c32</text></g></a>
+<a href="../search/runs/A-c64/report.html"><g class="pt-a" transform="translate(258.1,320.7)"><title>A at concurrency 64
+throughput per GPU (tok/s/GPU): 41621.2
+computed throughput per GPU (tok/s/GPU): 4301.4
+p90 interactivity (tok/s/user): 131.99
+p90 E2E-normalized interactivity (tok/s/user): 35.26
+p90 TTFT (s): 6.817
+p90 E2E latency (s): 18.873
+SLO met: yes
+on the frontier: no
+grading state: coverage report
+pricing-method shares: estimated 88.9%, unvalidated 11.1%
+extrapolated share of steps: 19.1%
+total throughput (tok/s): 332969.6
+GPUs: 8
+ATOM tree: tree 1391831dc
+refusal reason: coverage report: 4 request bodies below the http_intake fit range</title><circle r="12" fill="transparent"/><g class="refused"><polygon points="0,-8 7.5,6 -7.5,6"/></g><text class="c" x="9" y="-8">c64</text></g></a>
+<a href="../fixcheck3/runs/A-c140/report.html"><g class="pt-a" transform="translate(282.6,251.4)"><title>A at concurrency 140
+throughput per GPU (tok/s/GPU): 19776.1
+computed throughput per GPU (tok/s/GPU): 9008.6
+p90 interactivity (tok/s/user): 149.20
+p90 E2E-normalized interactivity (tok/s/user): 1.83
+p90 TTFT (s): 268.259
+p90 E2E latency (s): 271.262
+SLO met: yes
+on the frontier: no
+grading state: coverage report
+pricing-method shares: estimated 95.8%, unvalidated 4.2%
+extrapolated share of steps: 5.9%
+total throughput (tok/s): 158208.8
+GPUs: 8
+ATOM tree: tree 695d553ee
+refusal reason: coverage report: 4 request bodies below the http_intake fit range</title><circle r="12" fill="transparent"/><g class="refused"><polygon points="0,-8 7.5,6 -7.5,6"/></g><text class="c" x="9" y="-8">c140</text></g></a>
+<a href="../fixcheck3/runs/A-c256/report.html"><g class="pt-a" transform="translate(228.6,230.9)"><title>A at concurrency 256
+throughput per GPU (tok/s/GPU): 26674.4
+computed throughput per GPU (tok/s/GPU): 10399.2
+p90 interactivity (tok/s/user): 111.26
+p90 E2E-normalized interactivity (tok/s/user): 2.59
+p90 TTFT (s): 339.976
+p90 E2E latency (s): 346.423
+SLO met: yes
+on the frontier: no
+grading state: coverage report
+pricing-method shares: estimated 95.9%, unvalidated 4.1%
+extrapolated share of steps: 5.7%
+total throughput (tok/s): 213395.5
+GPUs: 8
+ATOM tree: tree 695d553ee
+refusal reason: coverage report: 12 request bodies above the http_intake fit range</title><circle r="12" fill="transparent"/><g class="refused"><polygon points="0,-8 7.5,6 -7.5,6"/></g><text class="c" x="9" y="-8">c256</text></g></a>
+<a href="../search_B/runs/B-c8/report.html"><g class="pt-b" transform="translate(448.3,374.2)"><title>B at concurrency 8
+throughput per GPU (tok/s/GPU): 4912.4
+computed throughput per GPU (tok/s/GPU): 662.7
+p90 interactivity (tok/s/user): 265.45
+p90 E2E-normalized interactivity (tok/s/user): 122.78
+p90 TTFT (s): 0.586
+p90 E2E latency (s): 8.149
+SLO met: yes
+on the frontier: no
+grading state: ungraded
+pricing-method shares: estimated 32.2%, unvalidated 67.8%
+extrapolated share of steps: 71.3%
+total throughput (tok/s): 39299.4
+GPUs: 8
+ATOM tree: tree 1391831dc</title><circle r="12" fill="transparent"/><g clip-path="url(#clip-ungraded)"><circle r="10" class="unpriced"/><path class="m-estimated" d="M0 0L0.00 -10.00A10 10 0 0 1 8.99 4.37Z"/><path class="m-unvalidated" d="M0 0L8.99 4.37A10 10 0 1 1 -0.00 -10.00Z"/></g><g class="outline"><circle r="7"/></g><text class="c" x="9" y="-8">c8</text></g></a>
+<a href="../search_B/runs/B-c16/report.html"><g class="pt-b" transform="translate(362.4,351.2)"><title>B at concurrency 16
+throughput per GPU (tok/s/GPU): 9840.1
+computed throughput per GPU (tok/s/GPU): 2228.2
+p90 interactivity (tok/s/user): 205.22
+p90 E2E-normalized interactivity (tok/s/user): 81.61
+p90 TTFT (s): 1.936
+p90 E2E latency (s): 9.892
+SLO met: yes
+on the frontier: no
+grading state: ungraded
+pricing-method shares: estimated 51.5%, unvalidated 48.5%
+extrapolated share of steps: 55.6%
+total throughput (tok/s): 78720.7
+GPUs: 8
+ATOM tree: tree 1391831dc</title><circle r="12" fill="transparent"/><g clip-path="url(#clip-ungraded)"><circle r="10" class="unpriced"/><path class="m-estimated" d="M0 0L0.00 -10.00A10 10 0 1 1 -0.93 9.96Z"/><path class="m-unvalidated" d="M0 0L-0.93 9.96A10 10 0 0 1 -0.00 -10.00Z"/></g><g class="outline"><circle r="7"/></g><text class="c" x="9" y="-8">c16</text></g></a>
+<a href="../search_B/runs/B-c32/report.html"><g class="pt-b" transform="translate(314.6,259.9)"><title>B at concurrency 32
+throughput per GPU (tok/s/GPU): 26059.5
+computed throughput per GPU (tok/s/GPU): 8431.8
+p90 interactivity (tok/s/user): 171.66
+p90 E2E-normalized interactivity (tok/s/user): 51.86
+p90 TTFT (s): 2.905
+p90 E2E latency (s): 12.086
+SLO met: yes
+on the frontier: yes
+grading state: ungraded
+pricing-method shares: estimated 70.3%, unvalidated 29.7%
+extrapolated share of steps: 37.7%
+total throughput (tok/s): 208475.9
+GPUs: 8
+ATOM tree: tree 3fe50671d</title><circle r="12" fill="transparent"/><g clip-path="url(#clip-ungraded)"><circle r="10" class="unpriced"/><path class="m-estimated" d="M0 0L0.00 -10.00A10 10 0 1 1 -9.56 2.94Z"/><path class="m-unvalidated" d="M0 0L-9.56 2.94A10 10 0 0 1 0.00 -10.00Z"/></g><g class="outline"><circle r="7"/></g><circle class="ring" r="13"/><text class="name" x="15" y="18">recommended</text><text class="c" x="9" y="-8">c32</text></g></a>
+<a href="../fixcheck3/runs/B-c64/report.html"><g class="pt-b" transform="translate(265.7,81.3)"><title>B at concurrency 64
+throughput per GPU (tok/s/GPU): 37237.7
+computed throughput per GPU (tok/s/GPU): 20561.9
+p90 interactivity (tok/s/user): 137.37
+p90 E2E-normalized interactivity (tok/s/user): 19.49
+p90 TTFT (s): 11.123
+p90 E2E latency (s): 25.288
+SLO met: yes
+on the frontier: no
+grading state: coverage report
+pricing-method shares: estimated 62.5%, unvalidated 37.5%
+extrapolated share of steps: 60.5%
+total throughput (tok/s): 297901.9
+GPUs: 8
+ATOM tree: tree 695d553ee
+refusal reason: coverage report: 4 request bodies below the http_intake fit range</title><circle r="12" fill="transparent"/><g class="refused"><polygon points="0,-8 7.5,6 -7.5,6"/></g><text class="c" x="9" y="-8">c64</text></g></a>
+<a href="../fixcheck3/runs/B-c140/report.html"><g class="pt-b" transform="translate(277.0,209.9)"><title>B at concurrency 140
+throughput per GPU (tok/s/GPU): 19101.4
+computed throughput per GPU (tok/s/GPU): 11829.6
+p90 interactivity (tok/s/user): 145.28
+p90 E2E-normalized interactivity (tok/s/user): 1.78
+p90 TTFT (s): 263.181
+p90 E2E latency (s): 269.914
+SLO met: yes
+on the frontier: no
+grading state: coverage report
+pricing-method shares: estimated 51.2%, unvalidated 48.8%
+extrapolated share of steps: 81.1%
+total throughput (tok/s): 152811.1
+GPUs: 8
+ATOM tree: tree 695d553ee
+refusal reason: coverage report: 4 request bodies below the http_intake fit range</title><circle r="12" fill="transparent"/><g class="refused"><polygon points="0,-8 7.5,6 -7.5,6"/></g><text class="c" x="9" y="-8">c140</text></g></a>
+<a href="../fixcheck3/runs/B-c256/report.html"><g class="pt-b" transform="translate(256.0,123.9)"><title>B at concurrency 256
+throughput per GPU (tok/s/GPU): 26360.3
+computed throughput per GPU (tok/s/GPU): 17672.0
+p90 interactivity (tok/s/user): 130.53
+p90 E2E-normalized interactivity (tok/s/user): 2.81
+p90 TTFT (s): 206.713
+p90 E2E latency (s): 225.964
+SLO met: yes
+on the frontier: no
+grading state: coverage report
+pricing-method shares: estimated 49.0%, unvalidated 51.0%
+extrapolated share of steps: 84.4%
+total throughput (tok/s): 210882.0
+GPUs: 8
+ATOM tree: tree 695d553ee
+refusal reason: coverage report: 12 request bodies above the http_intake fit range</title><circle r="12" fill="transparent"/><g class="refused"><polygon points="0,-8 7.5,6 -7.5,6"/></g><text class="c" x="9" y="-8">c256</text></g></a>
+</svg></div>
+<div class="y1x1"><svg viewBox="0 0 760 430" width="760" height="430" role="img">
+<line class="grid" x1="70.0" x2="70.0" y1="16" y2="384"/>
+<text class="tick" x="70.0" y="400" text-anchor="middle">0</text>
+<line class="grid" x1="184.0" x2="184.0" y1="16" y2="384"/>
+<text class="tick" x="184.0" y="400" text-anchor="middle">50</text>
+<line class="grid" x1="298.0" x2="298.0" y1="16" y2="384"/>
+<text class="tick" x="298.0" y="400" text-anchor="middle">100</text>
+<line class="grid" x1="412.0" x2="412.0" y1="16" y2="384"/>
+<text class="tick" x="412.0" y="400" text-anchor="middle">150</text>
+<line class="grid" x1="526.0" x2="526.0" y1="16" y2="384"/>
+<text class="tick" x="526.0" y="400" text-anchor="middle">200</text>
+<line class="grid" x1="640.0" x2="640.0" y1="16" y2="384"/>
+<text class="tick" x="640.0" y="400" text-anchor="middle">250</text>
+<line class="grid" x1="70" x2="640" y1="384.0" y2="384.0"/>
+<text class="tick" x="64" y="388.0" text-anchor="end">0</text>
+<line class="grid" x1="70" x2="640" y1="310.4" y2="310.4"/>
+<text class="tick" x="64" y="314.4" text-anchor="end">5000</text>
+<line class="grid" x1="70" x2="640" y1="236.8" y2="236.8"/>
+<text class="tick" x="64" y="240.8" text-anchor="end">10000</text>
+<line class="grid" x1="70" x2="640" y1="163.2" y2="163.2"/>
+<text class="tick" x="64" y="167.2" text-anchor="end">15000</text>
+<line class="grid" x1="70" x2="640" y1="89.6" y2="89.6"/>
+<text class="tick" x="64" y="93.6" text-anchor="end">20000</text>
+<line class="grid" x1="70" x2="640" y1="16.0" y2="16.0"/>
+<text class="tick" x="64" y="20.0" text-anchor="end">25000</text>
+<line class="axis" x1="70" x2="640" y1="384" y2="384"/>
+<text class="name" x="355.0" y="422" text-anchor="middle">p90 E2E-normalized interactivity (tok/s/user)</text>
+<text class="name" transform="translate(16 200.0) rotate(-90)" text-anchor="middle">computed throughput per GPU (tok/s/GPU)</text>
+<polyline class="frontier" points="188.2,259.9 441.7,377.4 580.5,380.7"/>
+<polyline class="line cfg-a" points="580.5,380.7 441.7,377.4"/>
+<text class="name cfg-a" x="453.7" y="381.4">A</text>
+<polyline class="line cfg-b" stroke-dasharray="7 4" points="349.9,374.2 256.1,351.2 188.2,259.9"/>
+<text class="name cfg-b" x="200.2" y="263.9">B</text>
+<a href="../search/runs/A-c8/report.html"><g class="pt-a" transform="translate(580.5,380.7)"><title>A at concurrency 8
+throughput per GPU (tok/s/GPU): 6271.9
+computed throughput per GPU (tok/s/GPU): 224.6
+p90 interactivity (tok/s/user): 319.55
+p90 E2E-normalized interactivity (tok/s/user): 223.91
+p90 TTFT (s): 0.428
+p90 E2E latency (s): 5.925
+SLO met: yes
+on the frontier: yes
+grading state: ungraded
+pricing-method shares: estimated 87.4%, unvalidated 12.6%
+extrapolated share of steps: 2.7%
+total throughput (tok/s): 50175.0
+GPUs: 8
+ATOM tree: tree 1391831dc</title><circle r="12" fill="transparent"/><g clip-path="url(#clip-ungraded)"><circle r="10" class="unpriced"/><path class="m-estimated" d="M0 0L0.00 -10.00A10 10 0 1 1 -7.13 -7.01Z"/><path class="m-unvalidated" d="M0 0L-7.13 -7.01A10 10 0 0 1 -0.00 -10.00Z"/></g><g class="outline"><circle r="7"/></g><text class="c" x="9" y="-8">c8</text></g></a>
+<a href="../search/runs/A-c16/report.html"><g class="pt-a" transform="translate(441.7,377.4)"><title>A at concurrency 16
+throughput per GPU (tok/s/GPU): 10212.1
+computed throughput per GPU (tok/s/GPU): 448.6
+p90 interactivity (tok/s/user): 252.68
+p90 E2E-normalized interactivity (tok/s/user): 163.01
+p90 TTFT (s): 0.629
+p90 E2E latency (s): 7.350
+SLO met: yes
+on the frontier: yes
+grading state: ungraded
+pricing-method shares: estimated 78.7%, unvalidated 21.3%
+extrapolated share of steps: 15.2%
+total throughput (tok/s): 81696.8
+GPUs: 8
+ATOM tree: tree 1391831dc</title><circle r="12" fill="transparent"/><g clip-path="url(#clip-ungraded)"><circle r="10" class="unpriced"/><path class="m-estimated" d="M0 0L0.00 -10.00A10 10 0 1 1 -9.74 -2.28Z"/><path class="m-unvalidated" d="M0 0L-9.74 -2.28A10 10 0 0 1 0.00 -10.00Z"/></g><g class="outline"><circle r="7"/></g><text class="c" x="9" y="-8">c16</text></g></a>
+<a href="../search/runs/A-c32/report.html"><g class="pt-a" transform="translate(341.2,366.1)"><title>A at concurrency 32
+throughput per GPU (tok/s/GPU): 28550.9
+computed throughput per GPU (tok/s/GPU): 1215.3
+p90 interactivity (tok/s/user): 190.83
+p90 E2E-normalized interactivity (tok/s/user): 118.93
+p90 TTFT (s): 0.712
+p90 E2E latency (s): 9.365
+SLO met: yes
+on the frontier: no
+grading state: coverage report
+pricing-method shares: estimated 64.2%, unvalidated 35.8%
+extrapolated share of steps: 37.6%
+total throughput (tok/s): 228406.9
+GPUs: 8
+ATOM tree: tree 1391831dc
+refusal reason: coverage report: 2 request bodies below the http_intake fit range</title><circle r="12" fill="transparent"/><g class="refused"><polygon points="0,-8 7.5,6 -7.5,6"/></g><text class="c" x="9" y="-8">c32</text></g></a>
+<a href="../search/runs/A-c64/report.html"><g class="pt-a" transform="translate(150.4,320.7)"><title>A at concurrency 64
+throughput per GPU (tok/s/GPU): 41621.2
+computed throughput per GPU (tok/s/GPU): 4301.4
+p90 interactivity (tok/s/user): 131.99
+p90 E2E-normalized interactivity (tok/s/user): 35.26
+p90 TTFT (s): 6.817
+p90 E2E latency (s): 18.873
+SLO met: yes
+on the frontier: no
+grading state: coverage report
+pricing-method shares: estimated 88.9%, unvalidated 11.1%
+extrapolated share of steps: 19.1%
+total throughput (tok/s): 332969.6
+GPUs: 8
+ATOM tree: tree 1391831dc
+refusal reason: coverage report: 4 request bodies below the http_intake fit range</title><circle r="12" fill="transparent"/><g class="refused"><polygon points="0,-8 7.5,6 -7.5,6"/></g><text class="c" x="9" y="-8">c64</text></g></a>
+<a href="../fixcheck3/runs/A-c140/report.html"><g class="pt-a" transform="translate(74.2,251.4)"><title>A at concurrency 140
+throughput per GPU (tok/s/GPU): 19776.1
+computed throughput per GPU (tok/s/GPU): 9008.6
+p90 interactivity (tok/s/user): 149.20
+p90 E2E-normalized interactivity (tok/s/user): 1.83
+p90 TTFT (s): 268.259
+p90 E2E latency (s): 271.262
+SLO met: yes
+on the frontier: no
+grading state: coverage report
+pricing-method shares: estimated 95.8%, unvalidated 4.2%
+extrapolated share of steps: 5.9%
+total throughput (tok/s): 158208.8
+GPUs: 8
+ATOM tree: tree 695d553ee
+refusal reason: coverage report: 4 request bodies below the http_intake fit range</title><circle r="12" fill="transparent"/><g class="refused"><polygon points="0,-8 7.5,6 -7.5,6"/></g><text class="c" x="9" y="-8">c140</text></g></a>
+<a href="../fixcheck3/runs/A-c256/report.html"><g class="pt-a" transform="translate(75.9,230.9)"><title>A at concurrency 256
+throughput per GPU (tok/s/GPU): 26674.4
+computed throughput per GPU (tok/s/GPU): 10399.2
+p90 interactivity (tok/s/user): 111.26
+p90 E2E-normalized interactivity (tok/s/user): 2.59
+p90 TTFT (s): 339.976
+p90 E2E latency (s): 346.423
+SLO met: yes
+on the frontier: no
+grading state: coverage report
+pricing-method shares: estimated 95.9%, unvalidated 4.1%
+extrapolated share of steps: 5.7%
+total throughput (tok/s): 213395.5
+GPUs: 8
+ATOM tree: tree 695d553ee
+refusal reason: coverage report: 12 request bodies above the http_intake fit range</title><circle r="12" fill="transparent"/><g class="refused"><polygon points="0,-8 7.5,6 -7.5,6"/></g><text class="c" x="9" y="-8">c256</text></g></a>
+<a href="../search_B/runs/B-c8/report.html"><g class="pt-b" transform="translate(349.9,374.2)"><title>B at concurrency 8
+throughput per GPU (tok/s/GPU): 4912.4
+computed throughput per GPU (tok/s/GPU): 662.7
+p90 interactivity (tok/s/user): 265.45
+p90 E2E-normalized interactivity (tok/s/user): 122.78
+p90 TTFT (s): 0.586
+p90 E2E latency (s): 8.149
+SLO met: yes
+on the frontier: no
+grading state: ungraded
+pricing-method shares: estimated 32.2%, unvalidated 67.8%
+extrapolated share of steps: 71.3%
+total throughput (tok/s): 39299.4
+GPUs: 8
+ATOM tree: tree 1391831dc</title><circle r="12" fill="transparent"/><g clip-path="url(#clip-ungraded)"><circle r="10" class="unpriced"/><path class="m-estimated" d="M0 0L0.00 -10.00A10 10 0 0 1 8.99 4.37Z"/><path class="m-unvalidated" d="M0 0L8.99 4.37A10 10 0 1 1 -0.00 -10.00Z"/></g><g class="outline"><circle r="7"/></g><text class="c" x="9" y="-8">c8</text></g></a>
+<a href="../search_B/runs/B-c16/report.html"><g class="pt-b" transform="translate(256.1,351.2)"><title>B at concurrency 16
+throughput per GPU (tok/s/GPU): 9840.1
+computed throughput per GPU (tok/s/GPU): 2228.2
+p90 interactivity (tok/s/user): 205.22
+p90 E2E-normalized interactivity (tok/s/user): 81.61
+p90 TTFT (s): 1.936
+p90 E2E latency (s): 9.892
+SLO met: yes
+on the frontier: no
+grading state: ungraded
+pricing-method shares: estimated 51.5%, unvalidated 48.5%
+extrapolated share of steps: 55.6%
+total throughput (tok/s): 78720.7
+GPUs: 8
+ATOM tree: tree 1391831dc</title><circle r="12" fill="transparent"/><g clip-path="url(#clip-ungraded)"><circle r="10" class="unpriced"/><path class="m-estimated" d="M0 0L0.00 -10.00A10 10 0 1 1 -0.93 9.96Z"/><path class="m-unvalidated" d="M0 0L-0.93 9.96A10 10 0 0 1 -0.00 -10.00Z"/></g><g class="outline"><circle r="7"/></g><text class="c" x="9" y="-8">c16</text></g></a>
+<a href="../search_B/runs/B-c32/report.html"><g class="pt-b" transform="translate(188.2,259.9)"><title>B at concurrency 32
+throughput per GPU (tok/s/GPU): 26059.5
+computed throughput per GPU (tok/s/GPU): 8431.8
+p90 interactivity (tok/s/user): 171.66
+p90 E2E-normalized interactivity (tok/s/user): 51.86
+p90 TTFT (s): 2.905
+p90 E2E latency (s): 12.086
+SLO met: yes
+on the frontier: yes
+grading state: ungraded
+pricing-method shares: estimated 70.3%, unvalidated 29.7%
+extrapolated share of steps: 37.7%
+total throughput (tok/s): 208475.9
+GPUs: 8
+ATOM tree: tree 3fe50671d</title><circle r="12" fill="transparent"/><g clip-path="url(#clip-ungraded)"><circle r="10" class="unpriced"/><path class="m-estimated" d="M0 0L0.00 -10.00A10 10 0 1 1 -9.56 2.94Z"/><path class="m-unvalidated" d="M0 0L-9.56 2.94A10 10 0 0 1 0.00 -10.00Z"/></g><g class="outline"><circle r="7"/></g><circle class="ring" r="13"/><text class="name" x="15" y="18">recommended</text><text class="c" x="9" y="-8">c32</text></g></a>
+<a href="../fixcheck3/runs/B-c64/report.html"><g class="pt-b" transform="translate(114.4,81.3)"><title>B at concurrency 64
+throughput per GPU (tok/s/GPU): 37237.7
+computed throughput per GPU (tok/s/GPU): 20561.9
+p90 interactivity (tok/s/user): 137.37
+p90 E2E-normalized interactivity (tok/s/user): 19.49
+p90 TTFT (s): 11.123
+p90 E2E latency (s): 25.288
+SLO met: yes
+on the frontier: no
+grading state: coverage report
+pricing-method shares: estimated 62.5%, unvalidated 37.5%
+extrapolated share of steps: 60.5%
+total throughput (tok/s): 297901.9
+GPUs: 8
+ATOM tree: tree 695d553ee
+refusal reason: coverage report: 4 request bodies below the http_intake fit range</title><circle r="12" fill="transparent"/><g class="refused"><polygon points="0,-8 7.5,6 -7.5,6"/></g><text class="c" x="9" y="-8">c64</text></g></a>
+<a href="../fixcheck3/runs/B-c140/report.html"><g class="pt-b" transform="translate(74.1,209.9)"><title>B at concurrency 140
+throughput per GPU (tok/s/GPU): 19101.4
+computed throughput per GPU (tok/s/GPU): 11829.6
+p90 interactivity (tok/s/user): 145.28
+p90 E2E-normalized interactivity (tok/s/user): 1.78
+p90 TTFT (s): 263.181
+p90 E2E latency (s): 269.914
+SLO met: yes
+on the frontier: no
+grading state: coverage report
+pricing-method shares: estimated 51.2%, unvalidated 48.8%
+extrapolated share of steps: 81.1%
+total throughput (tok/s): 152811.1
+GPUs: 8
+ATOM tree: tree 695d553ee
+refusal reason: coverage report: 4 request bodies below the http_intake fit range</title><circle r="12" fill="transparent"/><g class="refused"><polygon points="0,-8 7.5,6 -7.5,6"/></g><text class="c" x="9" y="-8">c140</text></g></a>
+<a href="../fixcheck3/runs/B-c256/report.html"><g class="pt-b" transform="translate(76.4,123.9)"><title>B at concurrency 256
+throughput per GPU (tok/s/GPU): 26360.3
+computed throughput per GPU (tok/s/GPU): 17672.0
+p90 interactivity (tok/s/user): 130.53
+p90 E2E-normalized interactivity (tok/s/user): 2.81
+p90 TTFT (s): 206.713
+p90 E2E latency (s): 225.964
+SLO met: yes
+on the frontier: no
+grading state: coverage report
+pricing-method shares: estimated 49.0%, unvalidated 51.0%
+extrapolated share of steps: 84.4%
+total throughput (tok/s): 210882.0
+GPUs: 8
+ATOM tree: tree 695d553ee
+refusal reason: coverage report: 12 request bodies above the http_intake fit range</title><circle r="12" fill="transparent"/><g class="refused"><polygon points="0,-8 7.5,6 -7.5,6"/></g><text class="c" x="9" y="-8">c256</text></g></a>
+</svg></div>
+</div>
+<h2>The recommendation</h2>
+<p>Recommended: B at concurrency 32: 26059.5 tok/s/GPU, 8431.8 computed; p90 interactivity 171.66 tok/s/user, 51.86 E2E-normalized; p90 TTFT 2.905 s; p90 E2E latency 12.086 s.</p>
+<p>No runner-up: no other configuration&#x27;s point at concurrency 32 meets the SLO with no refusal.</p>
+<p>Confidence: ungraded; priced estimated 70.3%, unvalidated 29.7%; 37.7% of steps extrapolated.</p>
+
+<p>Left out: A at concurrency 32: coverage report: 2 request bodies below the http_intake fit range</p>
+<p>Left out: A at concurrency 64: coverage report: 4 request bodies below the http_intake fit range</p>
+<p>Left out: A at concurrency 140: coverage report: 4 request bodies below the http_intake fit range</p>
+<p>Left out: A at concurrency 256: coverage report: 12 request bodies above the http_intake fit range</p>
+<p>Left out: B at concurrency 64: coverage report: 4 request bodies below the http_intake fit range</p>
+<p>Left out: B at concurrency 140: coverage report: 4 request bodies below the http_intake fit range</p>
+<p>Left out: B at concurrency 256: coverage report: 12 request bodies above the http_intake fit range</p>
+<p><a href="../search_B/runs/B-c32/report.html">B-c32's report</a></p>
+<h2>Each point</h2>
+<div class="wide"><table><tr><th>configuration</th><th>concurrency</th><th>throughput per GPU (tok/s/GPU)</th><th>computed throughput per GPU (tok/s/GPU)</th><th>p90 interactivity (tok/s/user)</th><th>p90 E2E-normalized interactivity (tok/s/user)</th><th>p90 TTFT (s)</th><th>p90 E2E latency (s)</th><th>SLO met</th><th>on the frontier</th><th>grading state</th><th>pricing-method shares</th><th>extrapolated share of steps</th><th>total throughput (tok/s)</th><th>GPUs</th><th>ATOM tree</th><th>refusal reason</th><th>report</th></tr><tr><td class="cfg-a-key">A</td><td>8</td><td>6271.9</td><td>224.6</td><td>319.55</td><td>223.91</td><td>0.428</td><td>5.925</td><td>yes</td><td>yes</td><td>ungraded</td><td>estimated 87.4%, unvalidated 12.6%</td><td>2.7%</td><td>50175.0</td><td>8</td><td>tree 1391831dc</td><td>-</td><td><a href="../search/runs/A-c8/report.html">report</a></td></tr><tr><td class="cfg-a-key">A</td><td>16</td><td>10212.1</td><td>448.6</td><td>252.68</td><td>163.01</td><td>0.629</td><td>7.350</td><td>yes</td><td>yes</td><td>ungraded</td><td>estimated 78.7%, unvalidated 21.3%</td><td>15.2%</td><td>81696.8</td><td>8</td><td>tree 1391831dc</td><td>-</td><td><a href="../search/runs/A-c16/report.html">report</a></td></tr><tr class="refused"><td class="cfg-a-key">A</td><td>32</td><td>28550.9</td><td>1215.3</td><td>190.83</td><td>118.93</td><td>0.712</td><td>9.365</td><td>yes</td><td>no</td><td>coverage report</td><td>estimated 64.2%, unvalidated 35.8%</td><td>37.6%</td><td>228406.9</td><td>8</td><td>tree 1391831dc</td><td>coverage report: 2 request bodies below the http_intake fit range</td><td><a href="../search/runs/A-c32/report.html">report</a></td></tr><tr class="refused"><td class="cfg-a-key">A</td><td>64</td><td>41621.2</td><td>4301.4</td><td>131.99</td><td>35.26</td><td>6.817</td><td>18.873</td><td>yes</td><td>no</td><td>coverage report</td><td>estimated 88.9%, unvalidated 11.1%</td><td>19.1%</td><td>332969.6</td><td>8</td><td>tree 1391831dc</td><td>coverage report: 4 request bodies below the http_intake fit range</td><td><a href="../search/runs/A-c64/report.html">report</a></td></tr><tr class="refused"><td class="cfg-a-key">A</td><td>140</td><td>19776.1</td><td>9008.6</td><td>149.20</td><td>1.83</td><td>268.259</td><td>271.262</td><td>yes</td><td>no</td><td>coverage report</td><td>estimated 95.8%, unvalidated 4.2%</td><td>5.9%</td><td>158208.8</td><td>8</td><td>tree 695d553ee</td><td>coverage report: 4 request bodies below the http_intake fit range</td><td><a href="../fixcheck3/runs/A-c140/report.html">report</a></td></tr><tr class="refused"><td class="cfg-a-key">A</td><td>256</td><td>26674.4</td><td>10399.2</td><td>111.26</td><td>2.59</td><td>339.976</td><td>346.423</td><td>yes</td><td>no</td><td>coverage report</td><td>estimated 95.9%, unvalidated 4.1%</td><td>5.7%</td><td>213395.5</td><td>8</td><td>tree 695d553ee</td><td>coverage report: 12 request bodies above the http_intake fit range</td><td><a href="../fixcheck3/runs/A-c256/report.html">report</a></td></tr><tr><td class="cfg-b-key">B</td><td>8</td><td>4912.4</td><td>662.7</td><td>265.45</td><td>122.78</td><td>0.586</td><td>8.149</td><td>yes</td><td>no</td><td>ungraded</td><td>estimated 32.2%, unvalidated 67.8%</td><td>71.3%</td><td>39299.4</td><td>8</td><td>tree 1391831dc</td><td>-</td><td><a href="../search_B/runs/B-c8/report.html">report</a></td></tr><tr><td class="cfg-b-key">B</td><td>16</td><td>9840.1</td><td>2228.2</td><td>205.22</td><td>81.61</td><td>1.936</td><td>9.892</td><td>yes</td><td>no</td><td>ungraded</td><td>estimated 51.5%, unvalidated 48.5%</td><td>55.6%</td><td>78720.7</td><td>8</td><td>tree 1391831dc</td><td>-</td><td><a href="../search_B/runs/B-c16/report.html">report</a></td></tr><tr><td class="cfg-b-key">B</td><td>32</td><td>26059.5</td><td>8431.8</td><td>171.66</td><td>51.86</td><td>2.905</td><td>12.086</td><td>yes</td><td>yes</td><td>ungraded</td><td>estimated 70.3%, unvalidated 29.7%</td><td>37.7%</td><td>208475.9</td><td>8</td><td>tree 3fe50671d</td><td>-</td><td><a href="../search_B/runs/B-c32/report.html">report</a></td></tr><tr class="refused"><td class="cfg-b-key">B</td><td>64</td><td>37237.7</td><td>20561.9</td><td>137.37</td><td>19.49</td><td>11.123</td><td>25.288</td><td>yes</td><td>no</td><td>coverage report</td><td>estimated 62.5%, unvalidated 37.5%</td><td>60.5%</td><td>297901.9</td><td>8</td><td>tree 695d553ee</td><td>coverage report: 4 request bodies below the http_intake fit range</td><td><a href="../fixcheck3/runs/B-c64/report.html">report</a></td></tr><tr class="refused"><td class="cfg-b-key">B</td><td>140</td><td>19101.4</td><td>11829.6</td><td>145.28</td><td>1.78</td><td>263.181</td><td>269.914</td><td>yes</td><td>no</td><td>coverage report</td><td>estimated 51.2%, unvalidated 48.8%</td><td>81.1%</td><td>152811.1</td><td>8</td><td>tree 695d553ee</td><td>coverage report: 4 request bodies below the http_intake fit range</td><td><a href="../fixcheck3/runs/B-c140/report.html">report</a></td></tr><tr class="refused"><td class="cfg-b-key">B</td><td>256</td><td>26360.3</td><td>17672.0</td><td>130.53</td><td>2.81</td><td>206.713</td><td>225.964</td><td>yes</td><td>no</td><td>coverage report</td><td>estimated 49.0%, unvalidated 51.0%</td><td>84.4%</td><td>210882.0</td><td>8</td><td>tree 695d553ee</td><td>coverage report: 12 request bodies above the http_intake fit range</td><td><a href="../fixcheck3/runs/B-c256/report.html">report</a></td></tr></table></div>
+<h2>What makes what a point lacks</h2><ul><li>A at concurrency 32, 64, 140, 256: <code>deploy.sh OUT record of the deployment, then compass fit steps --backend step-linear on each OUT/prefill</code></li><li>A at concurrency 32, 64, 140, 256: <code>deploy.sh OUT record of the deployment, then compass fit host on each OUT/prefill</code></li><li>A at concurrency 32, 64, 140, 256: <code>deploy.sh OUT record of the deployment, then compass fit steps --backend step-linear on each OUT/decode</code></li><li>A at concurrency 32, 64, 140, 256: <code>deploy.sh OUT record of the deployment, then compass fit host on each OUT/decode</code></li><li>B at concurrency 64, 140, 256: <code>deploy.sh OUT record of the deployment, then compass fit steps --backend step-linear on each OUT/prefill</code></li><li>B at concurrency 64, 140, 256: <code>deploy.sh OUT record of the deployment, then compass fit host on each OUT/prefill</code></li><li>B at concurrency 64, 140, 256: <code>deploy.sh OUT record of the deployment, then compass fit steps --backend step-linear on each OUT/decode</code></li><li>B at concurrency 64, 140, 256: <code>deploy.sh OUT record of the deployment, then compass fit host on each OUT/decode</code></li></ul>
+</body></html>
