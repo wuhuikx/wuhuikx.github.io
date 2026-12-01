@@ -6,6 +6,7 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
 
 - **统一看板（所有配置，可切换）：<https://wuhuikx.github.io/LLM-Booster/compass/dashboard.html>**，见下一节。
 - 详细页（每个配置单独一页，含旧定律的对照曲线）：[DSv4.1 Cell A v1](https://wuhuikx.github.io/LLM-Booster/compass/cellA_dashboard.html) · [DSv4.1 Cell A v2 DPA4](https://wuhuikx.github.io/LLM-Booster/compass/cellA_v2_dpa4_dashboard.html) · [DSv4.1 Cell A v2 DEPA2](https://wuhuikx.github.io/LLM-Booster/compass/cellA_v2_depa2_dashboard.html) · [DSv4.1 Cell B 1P1D / 2P1D](https://wuhuikx.github.io/LLM-Booster/compass/cellB_dashboard.html) · [M3.1 Cell A](https://wuhuikx.github.io/LLM-Booster/compass/m31_cellA_dashboard.html)
+- GLM-5.3-Flash 与 qwen3.8 flash（每个配置单独一页，没有并进统一看板）：[GLM-5.3-Flash Cell A](https://wuhuikx.github.io/LLM-Booster/compass/glm53_cellA_dashboard.html) · [GLM-5.3-Flash Cell B（1P1D）](https://wuhuikx.github.io/LLM-Booster/compass/glm53_cellB_dashboard.html) · [qwen3.8 flash Cell A](https://wuhuikx.github.io/LLM-Booster/compass/qwen38_cellA_dashboard.html) · [qwen3.8 flash Cell B（1P1D，仅仿真）](https://wuhuikx.github.io/LLM-Booster/compass/qwen38_cellB_simonly_dashboard.html)，见「GLM-5.3-Flash 与 qwen3.8 flash」一节。
 - advice 并行寻优结果页：[MiniMax-M3.1-Flash 1P1D，decode A（TP4 + indexer CP）对 B（DEP4）](https://wuhuikx.github.io/LLM-Booster/compass/m31_1p1d_advice_dashboard.html)，见「MiniMax-M3.1-Flash 1P1D：advice 并行寻优」一节。
 - kernel 优化到位对比页：[MiniMax-M3.1-Flash 1P1D，step roofline 对 step-linear 和真跑](https://wuhuikx.github.io/LLM-Booster/compass/m31_1p1d_roofline_compare.html)，见「MiniMax-M3.1-Flash 1P1D：kernel 优化到位后的并行配置选择」一节。
 - 旧的多配置页（样本内定律）：[dashboard_v0_insample.html](https://wuhuikx.github.io/LLM-Booster/compass/dashboard_v0_insample.html)，见「旧多配置看板」一节。
@@ -35,7 +36,7 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
 
 - **没有收录：**
   - Cell C（4P4D C1228）：旧结果的仿真用的是这次实测自己拟合的定律（样本内）。Cell C 只用来检验多 P 多 D 的精度，真实数据不参与拟合，所以没有放进来；旧页面保留在下一节。
-  - MiniMax-M3.1-Flash 的 Cell B（单机 1P1D，配置 integ3）和 Cell C（两机 1P2D）已有目标点和评分，但还没有闭环，暂不放进来；GLM-5.3-Flash、qwen3.8 flash 的最终结果见 [#769](https://github.com/wuhuikx/LLM-Booster/issues/769)、[#777](https://github.com/wuhuikx/LLM-Booster/issues/777)，还没有做看板；Kimi-K3.1 已移交其它集群（[#835](https://github.com/wuhuikx/LLM-Booster/issues/835)）。进度见 [#791](https://github.com/wuhuikx/LLM-Booster/issues/791)。
+  - MiniMax-M3.1-Flash 的 Cell B（单机 1P1D，配置 integ3）和 Cell C（两机 1P2D）已有目标点和评分，但还没有闭环，暂不放进来。GLM-5.3-Flash、qwen3.8 flash 每个配置单独一页（见「GLM-5.3-Flash 与 qwen3.8 flash」一节），没有并进本页，因为本页已有 45 MB。Kimi-K3.1 已移交其它集群（[#835](https://github.com/wuhuikx/LLM-Booster/issues/835)），Kimi-K3 正在按 ROCm/ATOM CI 的配置重做。进度见 [#791](https://github.com/wuhuikx/LLM-Booster/issues/791)。
 - **生成方式：** g08 上建一个只放符号链接的扫描目录 `/var/tmp/perzhang_compass/dash_unified/`（布局同下），再用 jgong5/ATOM `752/dev` 的 `scripts/compass/compare_dashboard.py --scan` 生成本页；脚本为 g08 上的 `~perzhang/pz_snap/i791_task_1126/unified_dash.sh`，在 `perzhang_cellb2_cpu` 容器里运行（需要 Python 3.11+，且要同时挂载 Cell A 和 Cell B 的数据目录）。新配置按目录约定放进扫描目录、重跑脚本，就会出现在页面上： 2026-11-30 起脚本为 `~/agent_scratch/dash1130/unified_dash_1130.sh`（DEPA2 换成 PLF+BL、Cell B 换成 `v2gA_h0bsq_r3k`、DPA4 补上 c=128 的 real2）。
 
   ```
@@ -256,6 +257,42 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
 
   6 个点的平均绝对误差：TTFT P90 4.0%（w1 c16 只比 w1 时为 3.2%）、TPOT P90 1.0%、吞吐 0.2%。w1 c16 单比 w1 为 +8.5%、单比 w1r2 为 +18.3%：同一负载三次有效真跑（w1r2 1055 ms、w1 1150 ms、校准真跑 1299 ms）相差 23%，差在 D 的调度器对少数请求的长时间等待，仿真跟的是校准真跑的长尾；只用校准数据找不到修法，owner 11-28 裁定为真跑波动，不影响 DSv4.1 闭环。逐点说明见 [#823](https://github.com/wuhuikx/LLM-Booster/issues/823)。
 - **已知空面板：** 实测的 GPU per-step 面板为空（录制时未开设备计时）；仿真的 Overall TTFT 为空；Store 只体现在 Prefill cache hit 里的 Store hit 曲线中。
+
+## GLM-5.3-Flash 与 qwen3.8 flash（单独页面）
+
+四个页面：[GLM-5.3-Flash Cell A](https://wuhuikx.github.io/LLM-Booster/compass/glm53_cellA_dashboard.html) · [GLM-5.3-Flash Cell B（1P1D）](https://wuhuikx.github.io/LLM-Booster/compass/glm53_cellB_dashboard.html) · [qwen3.8 flash Cell A](https://wuhuikx.github.io/LLM-Booster/compass/qwen38_cellA_dashboard.html) · [qwen3.8 flash Cell B（1P1D，仅仿真）](https://wuhuikx.github.io/LLM-Booster/compass/qwen38_cellB_simonly_dashboard.html)。直接打开即可，不需要登录。
+
+- **页面规则（owner 11-30）：** 一个并发只有在有有效真跑、而且 TTFT P90、TPOT P90、每卡吞吐都在 10% 以内时，才叠加真跑曲线和误差；其余并发只画仿真，页头写明原因。每页页头给出 law、开关、代码树、逐点误差、真跑 / 仿真耗时和偏离项，下面是 compare_dashboard.py 的对比图。
+- **验收标准：** owner 11-29 定，GLM、qwen3.8 flash 的方法由负责会话自行决定，最终结果按 10% 验收。误差 = 仿真 / 真跑 − 1，对有效真跑平均、seed 平均；下表依次为 TTFT P90 / TPOT P90 / 每卡吞吐（%），超过 10% 的加粗。
+- **生成方式：** g08 上 `~perzhang/agent_scratch/752/dash/1130_glm_qwen/build/build_dash_gq.sh`（扫描目录 `/var/tmp/perzhang_compass/p752/dash1130_gq/scan/`），由 GLM / qwen3.8 flash 的负责会话维护。
+
+**GLM-5.3-Flash Cell A**：单机 TP4 + MTP3，fp8 KV。law `calv2a12345_dmM0tqS2k`（6 份校准记录 cal.v2 + cal.add1…add5 直接重拟合，owner 11-30 接受）。7 个并发中 6 个在 10% 以内。
+
+| c | 1 | 8 | 32 | 64 | 128 | 256 | 512 |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| 有效真跑 | 3 | 2 | 3 | 6 | 2 | 2 | 2 |
+| 误差 | +0.6 / −3.9 / +0.5 | +1.8 / −1.2 / −0.6 | −6.6 / −5.3 / +0.6 | **−11.6** / −4.8 / +1.1（只画仿真） | +3.8 / −6.7 / −0.5 | −0.6 / +5.9 / −0.7 | +9.1 / −1.9 / +7.9 |
+
+c=64：6 条真跑之间的标准差约 3.9 s，约一半是真跑噪声，另一半是 15–20 分钟积压期里等待与 KV 淘汰的闭环放大；只用校准数据找不到有明确收益的修法，是否就此收尾由 owner 决定。c=256、c=512 按减少的预热量录制，仿真用同样的预热。
+
+**GLM-5.3-Flash Cell B（1P1D）**：单机，P TP4（eager）+ D TP4，Mooncake RDMA，按 InferenceX 1P1D 的批量与显存设置（GLM-5.3 不支持 PP、DCP 和 DRAM 层）。配置 `glmBcal2`：step law 用 Cell A 的 `calv2a12345_dmM0tqS2k`，按 P/D 校准记录 cal1 采用 D 的 host law 和实测的 KV 链路（每次写 0.708 ms，块 6.998 GB/s，KDA 槽 19.06 GB/s），P 的 host law 用 Cell A 的；目标真跑不参与采用。7 个并发中 6 个在 10% 以内。
+
+| c | 1 | 8 | 32 | 64 | 128（预热 5） | 256 | 512 |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| 有效真跑 | real1 | real1 | real1 | real2 | real1 | real1、real2 | real1 |
+| 误差 | −3.1 / +0.6 / +0.5 | −6.0 / +1.0 / +0.3 | −4.7 / +2.5 / −1.9 | +2.0 / −0.2 / −2.3 | −2.4 / −2.8 / +1.7 | −6.6 / **−12.9** / −1.8（只画仿真） | +0.1 / +7.8 / −0.1 |
+
+c=256 的 TPOT P90：P→D 的传输在仿真里更集中；正在用校准数据做「随状态变化的转发下限」的诊断性推演，再决定是否值得补一段校准。c=128 按每 lane 预热 5 次录制（预热 10 次没有录）。
+
+**qwen3.8 flash Cell A**：单机 TP1，MTP 2，fp8 KV，max-num-seqs 256。law `q38a1r_sldsrpt`。7 个并发全部在 10% 以内，c=1…256 在 5% 以内。代码正在合入 compass 主线（jgong5/ATOM#4353）。
+
+| c | 1 | 8 | 32 | 64 | 128 | 256 | 512 |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| 误差 | −3.1 / +1.7 / +2.4 | −3.7 / −3.8 / −0.7 | −2.7 / −3.9 / +2.5 | −0.6 / +1.2 / −0.1 | −0.2 / +2.3 / +0.4 | −0.5 / −4.7 / +0.5 | −3.5 / −8.8 / +0.2 |
+
+c=512 按每 lane 预热 2 次加 3600 s 的 agentic 预热宽限录制，仿真用同样的预热。
+
+**qwen3.8 flash Cell B（1P1D）：只有仿真。** ATOM 不支持 Qwen3.8 的 P/D 分离（KV 传输需要 QSA 侧缓存和 PLE 状态），所以没有、也不可能有真跑。仿真按 InferenceX 风格单机 1P1D（P、D 各一个 TP1 实例，参数与 Cell A 相同，不开 Store），用默认关闭的开关 `COMPASS_SIM_STATE_PD=qwen4_exp` 给每次 P→D 写入按请求的 QSA 页和 PLE 状态定价，c=1…512 共 7 个并发。页面顶部有红色的「仅仿真」标识。
 
 ## MiniMax-M3.1-Flash 1P1D：advice 并行寻优
 
