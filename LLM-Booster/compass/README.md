@@ -6,6 +6,7 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
 
 - **统一看板（所有配置，可切换）：<https://wuhuikx.github.io/LLM-Booster/compass/dashboard.html>**，见下一节。
 - 详细页（每个配置单独一页，含旧定律的对照曲线）：[DSv4.1 Cell A v1](https://wuhuikx.github.io/LLM-Booster/compass/cellA_dashboard.html) · [DSv4.1 Cell A v2 DPA4](https://wuhuikx.github.io/LLM-Booster/compass/cellA_v2_dpa4_dashboard.html) · [DSv4.1 Cell A v2 DEPA2](https://wuhuikx.github.io/LLM-Booster/compass/cellA_v2_depa2_dashboard.html) · [DSv4.1 Cell B 1P1D / 2P1D](https://wuhuikx.github.io/LLM-Booster/compass/cellB_dashboard.html) · [M3.1 Cell A](https://wuhuikx.github.io/LLM-Booster/compass/m31_cellA_dashboard.html)
+- DSv4.1 Cell C 检验页（只做检验，不参与拟合）：[2P2D c600](https://wuhuikx.github.io/LLM-Booster/compass/cellC_2p2d_test_dashboard.html)，见「Cell C：DSv4.1 2P2D 检验」一节。
 - GLM-5.3-Flash 与 qwen3.8 flash（每个配置单独一页，没有并进统一看板）：[GLM-5.3-Flash Cell A](https://wuhuikx.github.io/LLM-Booster/compass/glm53_cellA_dashboard.html) · [GLM-5.3-Flash Cell B（1P1D）](https://wuhuikx.github.io/LLM-Booster/compass/glm53_cellB_dashboard.html) · [qwen3.8 flash Cell A](https://wuhuikx.github.io/LLM-Booster/compass/qwen38_cellA_dashboard.html) · [qwen3.8 flash Cell B（1P1D，仅仿真）](https://wuhuikx.github.io/LLM-Booster/compass/qwen38_cellB_simonly_dashboard.html)，见「GLM-5.3-Flash 与 qwen3.8 flash」一节。
 - advice 并行寻优结果页：[MiniMax-M3.1-Flash 1P1D，decode A（TP4 + indexer CP）对 B（DEP4）](https://wuhuikx.github.io/LLM-Booster/compass/m31_1p1d_advice_dashboard.html)，见「MiniMax-M3.1-Flash 1P1D：advice 并行寻优」一节。
 - kernel 优化到位对比页：[MiniMax-M3.1-Flash 1P1D，step roofline 对 step-linear 和真跑](https://wuhuikx.github.io/LLM-Booster/compass/m31_1p1d_roofline_compare.html)，见「MiniMax-M3.1-Flash 1P1D：kernel 优化到位后的并行配置选择」一节。
@@ -35,7 +36,7 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
   | MiniMax-M3.1-Flash | [Cell A · TP4 NVFP4 AK-MoE（06d D）· 其余有效实测：c128 对 real2.jit1，c256 对 real2](https://wuhuikx.github.io/LLM-Booster/compass/dashboard.html#model=MiniMax-M3.1-Flash&dep=aggregated&par=Cell+A+%C2%B7+TP4+NVFP4+AK-MoE%EF%BC%8806d+D%EF%BC%89%C2%B7+%E5%85%B6%E4%BD%99%E6%9C%89%E6%95%88%E5%AE%9E%E6%B5%8B%EF%BC%9Ac128+%E5%AF%B9+real2.jit1%EF%BC%8Cc256+%E5%AF%B9+real2+%C2%B7+law+v2MFS_hkbx&c=256) | `v2MFS_hkbx`，c=128 为 6 个 seed，c=256 为 4 个慢 basin seed | 128 / 256 | [详细页](https://wuhuikx.github.io/LLM-Booster/compass/m31_cellA_dashboard.html) |
 
 - **没有收录：**
-  - Cell C（4P4D C1228）：旧结果的仿真用的是这次实测自己拟合的定律（样本内）。Cell C 只用来检验多 P 多 D 的精度，真实数据不参与拟合，所以没有放进来；旧页面保留在下一节。
+  - Cell C（4P4D C1228）：旧结果的仿真用的是这次实测自己拟合的定律（样本内）。Cell C 只用来检验多 P 多 D 的精度，真实数据不参与拟合，所以没有放进来；旧页面保留在下一节。DSv4.1 2P2D 的检验单独成页，见「Cell C：DSv4.1 2P2D 检验」一节。
   - MiniMax-M3.1-Flash 的 Cell B（单机 1P1D，配置 integ3）和 Cell C（两机 1P2D）已有目标点和评分，但还没有闭环，暂不放进来。GLM-5.3-Flash、qwen3.8 flash 每个配置单独一页（见「GLM-5.3-Flash 与 qwen3.8 flash」一节），没有并进本页，因为本页已有 45 MB。Kimi-K3.1 已移交其它集群（[#835](https://github.com/wuhuikx/LLM-Booster/issues/835)），Kimi-K3 正在按 ROCm/ATOM CI 的配置重做。进度见 [#791](https://github.com/wuhuikx/LLM-Booster/issues/791)。
 - **生成方式：** g08 上建一个只放符号链接的扫描目录 `/var/tmp/perzhang_compass/dash_unified/`（布局同下），再用 jgong5/ATOM `752/dev` 的 `scripts/compass/compare_dashboard.py --scan` 生成本页；脚本为 g08 上的 `~perzhang/pz_snap/i791_task_1126/unified_dash.sh`，在 `perzhang_cellb2_cpu` 容器里运行（需要 Python 3.11+，且要同时挂载 Cell A 和 Cell B 的数据目录）。新配置按目录约定放进扫描目录、重跑脚本，就会出现在页面上： 2026-11-30 起脚本为 `~/agent_scratch/dash1130/unified_dash_1130.sh`（DEPA2 换成 PLF+BL、Cell B 换成 `v2gA_h0bsq_r3k`、DPA4 补上 c=128 的 real2）。
 
@@ -257,6 +258,18 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
 
   6 个点的平均绝对误差：TTFT P90 4.0%（w1 c16 只比 w1 时为 3.2%）、TPOT P90 1.0%、吞吐 0.2%。w1 c16 单比 w1 为 +8.5%、单比 w1r2 为 +18.3%：同一负载三次有效真跑（w1r2 1055 ms、w1 1150 ms、校准真跑 1299 ms）相差 23%，差在 D 的调度器对少数请求的长时间等待，仿真跟的是校准真跑的长尾；只用校准数据找不到修法，owner 11-28 裁定为真跑波动，不影响 DSv4.1 闭环。逐点说明见 [#823](https://github.com/wuhuikx/LLM-Booster/issues/823)。
 - **已知空面板：** 实测的 GPU per-step 面板为空（录制时未开设备计时）；仿真的 Overall TTFT 为空；Store 只体现在 Prefill cache hit 里的 Store hit 曲线中。
+
+## Cell C：DSv4.1 2P2D 检验（只做检验）
+
+**交互式对比图：<https://wuhuikx.github.io/LLM-Booster/compass/cellC_2p2d_test_dashboard.html>**
+
+直接打开即可，不需要登录。
+
+- **规则：** Cell C 只做检验。真实数据只用来验证仿真、定位模型错误，不参与拟合，也不用来选 law（owner 11-26，11-30 重申）。DSv4.1 要闭环，Cell C 必须达标（owner 11-28）。
+- **对象：** 两台 MI355X（g24 + g27）上的 2P2D：2 个 P（TP2，DPA2 + EP2）、2 个 D（TP4，DPA4），Mooncake P/D，两台机器上都有 Store。负载 c600:900，seed 118。真跑 c2_r3（11-28，录制树与 law 相同，0510b4492，有效）；评分基准是 c2_r2、c2_r3 的平均，两者相差约 2%。c2_r2 没有 Prometheus 采集，所以页面上只画 c2_r3。
+- **三组仿真（各 3 个 seed）：** r3k，即 Cell B 最终配置，作为基线；i3，即候选组合（F1 按发送顺序接收、F7 DP 唤醒不对称、F8c 固定的转发延迟、F10 按 uvloop 建模的接收加 router 连接池，以及 F10 的确定性修正），已通过校准侧的短、长校准段和 Cell B 规范目标点；i3x，在 i3 上加多 P 多 D 的网卡与 Store 分摊项，参数来自校准侧基准，没过长校准段，只作诊断参考。
+- **结果：** **还没进 10%。** TTFT P90 对两次真跑平均：i3 为 −16.2%（3 个 seed 在 −20.0 ~ −12.7 之间），r3k 为 −17.8%。突发那一分钟对得上，误差在之后第 6、8、9 分钟的回落：仿真回落得更快。逐项排查见 [#823](https://github.com/wuhuikx/LLM-Booster/issues/823)。
+- **生成方式：** g08 上 `~perzhang/agent_scratch/752/dash/1201/build/build_dash_1201.sh cellc`，由 DSv4.1 线维护；i3x 的评分出来后会更新。
 
 ## GLM-5.3-Flash 与 qwen3.8 flash（单独页面）
 
