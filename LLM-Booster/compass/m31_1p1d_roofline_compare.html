@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta charset="utf-8">
+<title>M3.1 1P1D 寻优对比</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one reading column; the verdict grid first, then the curve, the headroom table, the full table, the method. */
+:root {
+  --bg: #f5f7fa;
+  --surface: #ffffff;
+  --ink: #0f1722;
+  --ink-2: #47515f;
+  --muted: #7a8494;
+  --rule: #e1e5eb;
+  --grid: #eceff3;
+  --cfg-a: #2a78d6;
+  --cfg-b: #eb6834;
+  --cfg-a-soft: rgba(42, 120, 214, 0.12);
+  --cfg-b-soft: rgba(235, 104, 52, 0.13);
+  --tie-soft: rgba(122, 132, 148, 0.14);
+  --font-display: "Space Grotesk", "Noto Sans SC", system-ui, sans-serif;
+  --font-body: "Inter", "Noto Sans SC", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101317; --surface: #171b21; --ink: #eef1f5; --ink-2: #b9c1cc; --muted: #8b94a2;
+    --rule: #2a3039; --grid: #222831; --cfg-a: #3987e5; --cfg-b: #d95926;
+    --cfg-a-soft: rgba(57, 135, 229, 0.2); --cfg-b-soft: rgba(217, 89, 38, 0.22); --tie-soft: rgba(139, 148, 162, 0.2);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101317; --surface: #171b21; --ink: #eef1f5; --ink-2: #b9c1cc; --muted: #8b94a2;
+  --rule: #2a3039; --grid: #222831; --cfg-a: #3987e5; --cfg-b: #d95926;
+  --cfg-a-soft: rgba(57, 135, 229, 0.2); --cfg-b-soft: rgba(217, 89, 38, 0.22); --tie-soft: rgba(139, 148, 162, 0.2);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.6; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 36px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 28px; }
+header { display: grid; gap: 10px; }
+.eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+h1 { font-family: var(--font-display); font-size: clamp(26px, 4vw, 36px); line-height: 1.2; margin: 0; text-wrap: balance; font-weight: 700; }
+h2 { font-family: var(--font-display); font-size: 20px; margin: 0; font-weight: 700; text-wrap: balance; }
+p { margin: 0; }
+.lede { font-size: 16px; color: var(--ink-2); max-width: 72ch; }
+.lede strong { color: var(--ink); }
+.cfgs { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13.5px; color: var(--ink-2); }
+.key { display: inline-flex; align-items: center; gap: 8px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex: none; }
+.sw.a { background: var(--cfg-a); } .sw.b { background: var(--cfg-b); }
+.ka { color: var(--cfg-a); font-weight: 700; } .kb { color: var(--cfg-b); font-weight: 700; }
+section { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 22px 22px 20px; display: grid; gap: 14px; min-width: 0; }
+.sub { color: var(--muted); font-size: 13.5px; max-width: 80ch; }
+.scroll { overflow-x: auto; min-width: 0; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 13.5px; }
+th, td { padding: 7px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--rule); }
+th { color: var(--muted); font-weight: 600; font-size: 12px; letter-spacing: 0.02em; }
+th:first-child, td:first-child { text-align: left; }
+td.l, th.l { text-align: left; }
+tbody tr:last-child td { border-bottom: none; }
+.verdict td { padding-block: 10px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-weight: 600; font-size: 13px; }
+.chip.a { background: var(--cfg-a-soft); color: var(--ink); } .chip.b { background: var(--cfg-b-soft); color: var(--ink); }
+.chip.tie { background: var(--tie-soft); color: var(--ink); }
+.chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+.chip.a .dot { background: var(--cfg-a); } .chip.b .dot { background: var(--cfg-b); }
+.chip.tie .dot { background: linear-gradient(90deg, var(--cfg-a) 50%, var(--cfg-b) 50%); }
+.why { color: var(--ink-2); font-size: 12.5px; text-align: left; white-space: normal; min-width: 220px; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.filters span.lab { color: var(--muted); font-size: 13px; margin-right: 4px; }
+.toggle { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink);
+  border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.toggle[aria-pressed="false"] { color: var(--muted); background: transparent; }
+.toggle[aria-pressed="false"] svg { opacity: 0.35; }
+.toggle:focus-visible { outline: 2px solid var(--cfg-a); outline-offset: 2px; }
+.chart { position: relative; min-width: 0; }
+.chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.axis text, .tick { fill: var(--muted); font-size: 12px; font-family: var(--font-body); }
+.axis-title { fill: var(--ink-2); font-size: 12.5px; font-weight: 600; }
+.gridline { stroke: var(--grid); stroke-width: 1; }
+.baseline { stroke: var(--rule); stroke-width: 1; }
+.clabel { fill: var(--ink-2); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px;
+  padding: 10px 12px; font-size: 12.5px; line-height: 1.5; box-shadow: 0 6px 22px rgba(0,0,0,0.12); min-width: 210px; z-index: 5; }
+.tip b { font-weight: 600; }
+.tip .row { display: flex; justify-content: space-between; gap: 16px; font-variant-numeric: tabular-nums; }
+.tip .row span:first-child { color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink-2); }
+.bar { display: inline-block; height: 8px; border-radius: 0 4px 4px 0; vertical-align: middle; margin-left: 8px; }
+.bar.a { background: var(--cfg-a); } .bar.b { background: var(--cfg-b); }
+.mult { display: inline-flex; align-items: center; justify-content: flex-end; gap: 0; min-width: 132px; }
+.note { font-size: 13px; color: var(--ink-2); display: grid; gap: 8px; max-width: 80ch; }
+.note p::before { content: ""; }
+.mark { color: var(--muted); font-size: 11px; vertical-align: super; }
+ul.plain { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: var(--ink-2); font-size: 13.5px; max-width: 80ch; }
+code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12.5px; background: var(--bg); padding: 1px 5px; border-radius: 4px; }
+footer { color: var(--muted); font-size: 12.5px; }
+@media (max-width: 560px) { section { padding: 16px 14px; } .why { min-width: 180px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">MiniMax-M3.1-Flash · 单机 1P1D · 8× MI355X · compass 仿真</div>
+    <h1>kernel 优化到位后，各并发该选哪个并行配置</h1>
+    <p class="lede" id="lede"><strong>结论：kernel 优化到位后，c8–c32 选 A，吞吐、p90 交互性和 TTFT 都领先 B；c64 两者各有所长，A 吞吐高 5%、TTFT 低一半，B 的 p90 交互性高 4%，综合看仍是 A。</strong>按当前 kernel 仿真也是同样的选择，所以 kernel 优化不会改变 c≤64 的结论。c140 和 c256 两种配置的 TTFT 都超过 100 秒，单机 1P1D 已经过载；这时 B 略好，但更该做的是扩 prefill 或改 1P2D。kernel 优化的空间：p90 交互性约 1.8–2.3 倍，吞吐约 1.1–1.6 倍。</p>
+    <div class="cfgs">
+      <span class="key"><span class="sw a"></span><span><span class="ka">A</span>：prefill PP4×TP1 + Mooncake Store，decode TP4 + indexer CP</span></span>
+      <span class="key"><span class="sw b"></span><span><span class="kb">B</span>：prefill PP4×TP1 + Mooncake Store，decode DEP4</span></span>
+    </div>
+  </header>
+
+  <section aria-labelledby="h-verdict">
+    <h2 id="h-verdict">每个并发的选择</h2>
+    <p class="sub">同一并发下比较 A 和 B：吞吐（tok/s/GPU）和 p90 交互性（tok/s/user）都领先或一项领先另一项持平（差距在 2% 以内）的配置胜出；两项各有胜负时标“各有所长”。</p>
+    <div class="scroll"><table class="verdict" id="verdict"></table></div>
+  </section>
+
+  <section aria-labelledby="h-curve">
+    <h2 id="h-curve">吞吐–交互性曲线</h2>
+    <p class="sub">每个点是一个并发（标注 c 值），同一配置按并发连线。往右上越好。实线实心点是 kernel 优化到位（step roofline），虚线空心点是按当前 kernel 校准的仿真（step-linear），菱形是真跑实测（c16–c140）。悬停查看各点数值。</p>
+    <div class="filters" role="group" aria-label="显示哪些数据">
+      <span class="lab">显示</span>
+      <button class="toggle" id="t-roofline" aria-pressed="true" data-src="roofline"><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="currentColor" stroke-width="2"/><circle cx="13" cy="5" r="4" fill="currentColor"/></svg>优化到位</button>
+      <button class="toggle" id="t-linear" aria-pressed="true" data-src="linear"><svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="25" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/><circle cx="13" cy="5" r="3.5" fill="var(--surface)" stroke="currentColor" stroke-width="2"/></svg>当前 kernel</button>
+      <button class="toggle" id="t-real" aria-pressed="true" data-src="real"><svg width="26" height="10" aria-hidden="true"><path d="M13 0.5 L17.5 5 L13 9.5 L8.5 5 Z" fill="var(--surface)" stroke="currentColor" stroke-width="1.8"/></svg>真跑实测</button>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="chart" id="chart"><svg id="pareto" viewBox="0 0 900 500" role="img" aria-label="吞吐对交互性的散点连线图"></svg><div class="tip" id="tip" hidden></div></div>
+  </section>
+
+  <section aria-labelledby="h-room">
+    <h2 id="h-room">kernel 优化的空间</h2>
+    <p class="sub">优化到位（step roofline）相对当前 kernel（step-linear）的倍数，同一配置、同一并发。</p>
+    <div class="scroll"><table id="room"></table></div>
+  </section>
+
+  <section aria-labelledby="h-all">
+    <h2 id="h-all">全部数据</h2>
+    <p class="sub">仿真点是 900 秒测量窗口，真跑点同样是 900 秒。TTFT 和 E2E 延迟都是 p90。<span class="mark">†</span> 表示该点有覆盖报告：少量请求体落在 http_intake 拟合范围之外。</p>
+    <div class="scroll"><table id="all"></table></div>
+  </section>
+
+  <section aria-labelledby="h-method">
+    <h2 id="h-method">怎么算的，怎么读</h2>
+    <ul class="plain">
+      <li><b>优化到位</b>用 step roofline 后端：每个模块的设备时间取 <code>max(启动下限, FLOPs/峰值算力, 访存量/带宽, 通信时间)</code>，峰值、带宽曲线、kernel 启动下限和链路带宽都是在 MI355X（g52）上实测的平台读数。它表示每个 kernel 都跑到硬件上限时的结果，是优化空间的上界。</li>
+      <li><b>当前 kernel</b>用 step-linear 后端：按实测 step 时间拟合，在 8 个真跑点上吞吐误差 ±2.3%、TPOT 误差 ±3.8%。</li>
+      <li>两种后端用同一份 agentic trace、同样的部署参数、同样的主机侧开销模型（调度、HTTP 接入、tokenize），只换了 GPU step 的定价方式。所以两条曲线的差就是 kernel 能带来的提升。</li>
+      <li>c140 及以上两种配置的 TTFT 都在 100 秒以上，总吞吐反而比 c64 低：会话太多，KV 缓存装不下，前缀命中下降，重算增加（表里“实算吞吐”上升）。这个区间说明单机 1P1D 已经过载，结论应该是扩 prefill 或改 1P2D，而不是在 A、B 之间挑。</li>
+      <li><span class="mark">†</span> 覆盖报告：每个点有 1–12 个请求体（几千个里）比 http_intake 拟合时见过的最小值略小或比最大值略大，对结果影响可以忽略。advice 默认会把这类点排除在推荐之外，所以 advice 原始看板的推荐会受影响；本页把它们照常计入比较。</li>
+      <li>每个仿真点跑一次（发送顺序种子 0），没有做三种子平均，所以差距在 2% 以内按持平处理。峰值和带宽打 8 折、6 折的敏感性仿真（c8–c64）正在跑，出结果后补到本页。</li>
+    </ul>
+  </section>
+
+  <footer>数据：<code>/share_nfs/xingjche/m31pd/roofline/full</code>（优化到位）、<code>search_fixed</code>（当前 kernel）、<code>real</code>（实测）。生成于 2026-12-01 13:46 北京时间。</footer>
+</div>
+
+<script>
+const DATA = [{"source": "roofline", "cfg": "A", "c": 8, "throughput per GPU": 7218.964598913959, "computed throughput per GPU": 267.74655410323794, "p90 interactivity": 682.3904901911217, "p90 E2E-normalized interactivity": 425.80778703427364, "p90 TTFT": 0.23059795900000002, "p90 E2E latency": 2.513121539, "grading": "ungraded", "refusal": "", "run": "/share_nfs/xingjche/m31pd/roofline/full/runs/A-c8"}, {"source": "roofline", "cfg": "A", "c": 16, "throughput per GPU": 10987.025374188492, "computed throughput per GPU": 465.94807425704835, "p90 interactivity": 480.7476497067682, "p90 E2E-normalized interactivity": 305.5153024092397, "p90 TTFT": 0.2821802734000001, "p90 E2E latency": 3.2588232608000003, "grading": "ungraded", "refusal": "", "run": "/share_nfs/xingjche/m31pd/roofline/full/runs/A-c16"}, {"source": "roofline", "cfg": "A", "c": 32, "throughput per GPU": 31705.619935517276, "computed throughput per GPU": 1325.75011171339, "p90 interactivity": 348.47307309684106, "p90 E2E-normalized interactivity": 224.25406943515662, "p90 TTFT": 0.3315373895, "p90 E2E latency": 4.953077669, "grading": "coverage report", "refusal": "coverage report: http:intake of a 1121-byte body, outside the 1361 to 3045545 bytes its http_intake was fitted on, 1 times; http:intake of a 961-byte body, outside the 1214 to 3045398 bytes its http_intake was fitted on, 1 times", "run": "/share_nfs/xingjche/m31pd/roofline/full/runs/A-c32"}, {"source": "roofline", "cfg": "A", "c": 64, "throughput per GPU": 51840.487057456005, "computed throughput per GPU": 5363.249221235312, "p90 interactivity": 279.99223882540275, "p90 E2E-normalized interactivity": 95.08836643291839, "p90 TTFT": 1.5317829979, "p90 E2E latency": 10.7192689432, "grading": "coverage report", "refusal": "coverage report: http:intake of a 1084-byte body, outside the 1214 to 3045398 bytes its http_intake was fitted on, 1 times; http:intake of a 1138-byte body, outside the 1214 to 3045398 bytes its http_intake was fitted on, 1 times; http:intake of a 1244-byte body, outside the 1361 to 3045545 bytes it", "run": "/share_nfs/xingjche/m31pd/roofline/full/runs/A-c64"}, {"source": "roofline", "cfg": "A", "c": 140, "throughput per GPU": 30864.01667217783, "computed throughput per GPU": 17569.737207183127, "p90 interactivity": 290.23945941752487, "p90 E2E-normalized interactivity": 2.1991205312869146, "p90 TTFT": 116.3032842201, "p90 E2E latency": 118.8089232869, "grading": "coverage report", "refusal": "coverage report: http:intake of a 1102-byte body, outside the 1361 to 3045545 bytes its http_intake was fitted on, 1 times; http:intake of a 823-byte body, outside the 1214 to 3045398 bytes its http_intake was fitted on, 1 times; http:intake of a 942-byte body, outside the 1214 to 3045398 bytes its ", "run": "/share_nfs/xingjche/m31pd/roofline/full/runs/A-c140"}, {"source": "roofline", "cfg": "A", "c": 256, "throughput per GPU": 32978.69629385545, "computed throughput per GPU": 17775.220448534797, "p90 interactivity": 255.8244937154332, "p90 E2E-normalized interactivity": 1.4717584044232197, "p90 TTFT": 236.048224791, "p90 E2E latency": 238.56998969659998, "grading": "coverage report", "refusal": "coverage report: http:intake of a 3049432-byte body, outside the 1214 to 3045398 bytes its http_intake was fitted on, 1 times; http:intake of a 3049522-byte body, outside the 1214 to 3045398 bytes its http_intake was fitted on, 1 times; http:intake of a 3049592-byte body, outside the 1361 to 3045545", "run": "/share_nfs/xingjche/m31pd/roofline/full/runs/A-c256"}, {"source": "roofline", "cfg": "B", "c": 8, "throughput per GPU": 6594.65484739685, "computed throughput per GPU": 948.0276750095084, "p90 interactivity": 508.65606818572076, "p90 E2E-normalized interactivity": 296.5032058025243, "p90 TTFT": 0.33959535119999984, "p90 E2E latency": 3.7336637070000003, "grading": "ungraded", "refusal": "", "run": "/share_nfs/xingjche/m31pd/roofline/full/runs/B-c8"}, {"source": "roofline", "cfg": "B", "c": 16, "throughput per GPU": 10713.541737095167, "computed throughput per GPU": 2347.923780710689, "p90 interactivity": 371.86879521393564, "p90 E2E-normalized interactivity": 177.49403284995458, "p90 TTFT": 0.9051911987999997, "p90 E2E latency": 4.803140917599999, "grading": "ungraded", "refusal": "", "run": "/share_nfs/xingjche/m31pd/roofline/full/runs/B-c16"}, {"source": "roofline", "cfg": "B", "c": 32, "throughput per GPU": 30658.552279099775, "computed throughput per GPU": 8777.525361091697, "p90 interactivity": 318.98552949292906, "p90 E2E-normalized interactivity": 94.76606117811733, "p90 TTFT": 1.5877121011999997, "p90 E2E latency": 6.612291370299995, "grading": "coverage report", "refusal": "coverage report: http:intake of a 1121-byte body, outside the 1361 to 3045545 bytes its http_intake was fitted on, 1 times; http:intake of a 961-byte body, outside the 1214 to 3045398 bytes its http_intake was fitted on, 1 times", "run": "/share_nfs/xingjche/m31pd/roofline/full/runs/B-c32"}, {"source": "roofline", "cfg": "B", "c": 64, "throughput per GPU": 49347.687008655375, "computed throughput per GPU": 25000.489742666177, "p90 interactivity": 290.3805292207493, "p90 E2E-normalized interactivity": 54.095417844548535, "p90 TTFT": 3.135241573, "p90 E2E latency": 11.5830169872, "grading": "coverage report", "refusal": "coverage report: http:intake of a 1084-byte body, outside the 1214 to 3045398 bytes its http_intake was fitted on, 1 times; http:intake of a 1138-byte body, outside the 1214 to 3045398 bytes its http_intake was fitted on, 1 times; http:intake of a 1244-byte body, outside the 1361 to 3045545 bytes it", "run": "/share_nfs/xingjche/m31pd/roofline/full/runs/B-c64"}, {"source": "roofline", "cfg": "B", "c": 140, "throughput per GPU": 30486.348784408856, "computed throughput per GPU": 21051.5562319825, "p90 interactivity": 299.84413863981905, "p90 E2E-normalized interactivity": 2.2332173750946525, "p90 TTFT": 125.4220997987, "p90 E2E latency": 128.6580133813, "grading": "coverage report", "refusal": "coverage report: http:intake of a 1102-byte body, outside the 1361 to 3045545 bytes its http_intake was fitted on, 1 times; http:intake of a 823-byte body, outside the 1214 to 3045398 bytes its http_intake was fitted on, 1 times; http:intake of a 942-byte body, outside the 1214 to 3045398 bytes its ", "run": "/share_nfs/xingjche/m31pd/roofline/full/runs/B-c140"}, {"source": "roofline", "cfg": "B", "c": 256, "throughput per GPU": 33676.42860012766, "computed throughput per GPU": 23974.77033727399, "p90 interactivity": 284.7938209586481, "p90 E2E-normalized interactivity": 1.5463189663652936, "p90 TTFT": 238.7574832644, "p90 E2E latency": 241.21590098160007, "grading": "coverage report", "refusal": "coverage report: http:intake of a 3049432-byte body, outside the 1214 to 3045398 bytes its http_intake was fitted on, 1 times; http:intake of a 3049522-byte body, outside the 1214 to 3045398 bytes its http_intake was fitted on, 1 times; http:intake of a 3049592-byte body, outside the 1361 to 3045545", "run": "/share_nfs/xingjche/m31pd/roofline/full/runs/B-c256"}, {"source": "linear", "cfg": "A", "c": 8, "throughput per GPU": 6271.8689130301045, "computed throughput per GPU": 224.595797746262, "p90 interactivity": 319.54787144608224, "p90 E2E-normalized interactivity": 223.9095632844567, "p90 TTFT": 0.4277167288, "p90 E2E latency": 5.925133971699998, "grading": "ungraded", "refusal": "", "run": "/share_nfs/xingjche/m31pd/search/runs/A-c8"}, {"source": "linear", "cfg": "A", "c": 16, "throughput per GPU": 10212.10321947447, "computed throughput per GPU": 448.6020979955178, "p90 interactivity": 252.67885188933775, "p90 E2E-normalized interactivity": 163.0100734793247, "p90 TTFT": 0.6291449562000004, "p90 E2E latency": 7.349705852200002, "grading": "ungraded", "refusal": "", "run": "/share_nfs/xingjche/m31pd/search/runs/A-c16"}, {"source": "linear", "cfg": "A", "c": 32, "throughput per GPU": 28550.863684519427, "computed throughput per GPU": 1215.3071574422452, "p90 interactivity": 190.8294935394053, "p90 E2E-normalized interactivity": 118.9314412482303, "p90 TTFT": 0.7120991477999998, "p90 E2E latency": 9.365382047599997, "grading": "coverage report", "refusal": "coverage report: http:intake of a 1121-byte body, outside the 1361 to 3045545 bytes its http_intake was fitted on, 1 times; http:intake of a 961-byte body, outside the 1214 to 3045398 bytes its http_intake was fitted on, 1 times", "run": "/share_nfs/xingjche/m31pd/search/runs/A-c32"}, {"source": "linear", "cfg": "A", "c": 64, "throughput per GPU": 41621.198607686194, "computed throughput per GPU": 4301.353562751964, "p90 interactivity": 131.99041710383415, "p90 E2E-normalized interactivity": 35.25529411630155, "p90 TTFT": 6.817175973399985, "p90 E2E latency": 18.873381361599996, "grading": "coverage report", "refusal": "coverage report: http:intake of a 1084-byte body, outside the 1214 to 3045398 bytes its http_intake was fitted on, 1 times; http:intake of a 1138-byte body, outside the 1214 to 3045398 bytes its http_intake was fitted on, 1 times; http:intake of a 1244-byte body, outside the 1361 to 3045545 bytes it", "run": "/share_nfs/xingjche/m31pd/search/runs/A-c64"}, {"source": "linear", "cfg": "A", "c": 140, "throughput per GPU": 19776.102484348427, "computed throughput per GPU": 9008.604016755977, "p90 interactivity": 149.2025462500222, "p90 E2E-normalized interactivity": 1.829903496108174, "p90 TTFT": 268.258951454, "p90 E2E latency": 271.2619917856, "grading": "coverage report", "refusal": "coverage report: http:intake of a 1102-byte body, outside the 1361 to 3045545 bytes its http_intake was fitted on, 1 times; http:intake of a 823-byte body, outside the 1214 to 3045398 bytes its http_intake was fitted on, 1 times; http:intake of a 942-byte body, outside the 1214 to 3045398 bytes its ", "run": "/share_nfs/xingjche/m31pd/fixcheck3/runs/A-c140"}, {"source": "linear", "cfg": "A", "c": 256, "throughput per GPU": 26674.43579779478, "computed throughput per GPU": 10399.168155708048, "p90 interactivity": 111.26417153022346, "p90 E2E-normalized interactivity": 2.5931063242561225, "p90 TTFT": 339.97551324000005, "p90 E2E latency": 346.42265794200057, "grading": "coverage report", "refusal": "coverage report: http:intake of a 3049432-byte body, outside the 1214 to 3045398 bytes its http_intake was fitted on, 1 times; http:intake of a 3049592-byte body, outside the 1361 to 3045545 bytes its http_intake was fitted on, 1 times; http:intake of a 3263474-byte body, outside the 1214 to 3045398", "run": "/share_nfs/xingjche/m31pd/fixcheck3/runs/A-c256"}, {"source": "linear", "cfg": "B", "c": 8, "throughput per GPU": 4912.422648235337, "computed throughput per GPU": 662.7344243235324, "p90 interactivity": 265.45363891598953, "p90 E2E-normalized interactivity": 122.77707733273276, "p90 TTFT": 0.5861666765999999, "p90 E2E latency": 8.148655846899995, "grading": "ungraded", "refusal": "", "run": "/share_nfs/xingjche/m31pd/search_B/runs/B-c8"}, {"source": "linear", "cfg": "B", "c": 16, "throughput per GPU": 9840.082887430872, "computed throughput per GPU": 2228.173823173741, "p90 interactivity": 205.22001179253283, "p90 E2E-normalized interactivity": 81.61202201043204, "p90 TTFT": 1.9357706504, "p90 E2E latency": 9.892171824600014, "grading": "ungraded", "refusal": "", "run": "/share_nfs/xingjche/m31pd/search_B/runs/B-c16"}, {"source": "linear", "cfg": "B", "c": 32, "throughput per GPU": 26059.489690946022, "computed throughput per GPU": 8431.815419325038, "p90 interactivity": 171.66487988330252, "p90 E2E-normalized interactivity": 51.86003524516762, "p90 TTFT": 2.905342932099999, "p90 E2E latency": 12.085859013999999, "grading": "ungraded", "refusal": "", "run": "/share_nfs/xingjche/m31pd/search_B/runs/B-c32"}, {"source": "linear", "cfg": "B", "c": 64, "throughput per GPU": 37237.7355124169, "computed throughput per GPU": 20561.924297886402, "p90 interactivity": 137.3674829051554, "p90 E2E-normalized interactivity": 19.49009569773976, "p90 TTFT": 11.123019065999998, "p90 E2E latency": 25.287567231599994, "grading": "coverage report", "refusal": "coverage report: http:intake of a 1084-byte body, outside the 1214 to 3045398 bytes its http_intake was fitted on, 1 times; http:intake of a 1138-byte body, outside the 1214 to 3045398 bytes its http_intake was fitted on, 1 times; http:intake of a 1244-byte body, outside the 1361 to 3045545 bytes it", "run": "/share_nfs/xingjche/m31pd/fixcheck3/runs/B-c64"}, {"source": "linear", "cfg": "B", "c": 140, "throughput per GPU": 19101.392140229393, "computed throughput per GPU": 11829.56263850766, "p90 interactivity": 145.2805352304767, "p90 E2E-normalized interactivity": 1.7799647715122904, "p90 TTFT": 263.1812057114, "p90 E2E latency": 269.9135021323, "grading": "coverage report", "refusal": "coverage report: http:intake of a 1102-byte body, outside the 1361 to 3045545 bytes its http_intake was fitted on, 1 times; http:intake of a 823-byte body, outside the 1214 to 3045398 bytes its http_intake was fitted on, 1 times; http:intake of a 942-byte body, outside the 1214 to 3045398 bytes its ", "run": "/share_nfs/xingjche/m31pd/fixcheck3/runs/B-c140"}, {"source": "linear", "cfg": "B", "c": 256, "throughput per GPU": 26360.254793754717, "computed throughput per GPU": 17671.951386104385, "p90 interactivity": 130.5304957173514, "p90 E2E-normalized interactivity": 2.814772980063968, "p90 TTFT": 206.71261985909996, "p90 E2E latency": 225.9642223919997, "grading": "coverage report", "refusal": "coverage report: http:intake of a 3049432-byte body, outside the 1214 to 3045398 bytes its http_intake was fitted on, 1 times; http:intake of a 3049592-byte body, outside the 1361 to 3045545 bytes its http_intake was fitted on, 1 times; http:intake of a 3263474-byte body, outside the 1214 to 3045398", "run": "/share_nfs/xingjche/m31pd/fixcheck3/runs/B-c256"}, {"source": "real", "cfg": "A", "c": 140, "throughput per GPU": 19330.73321164024, "computed throughput per GPU": null, "p90 interactivity": 143.5269694379283, "p90 E2E-normalized interactivity": 1.856045150118614, "p90 TTFT": 280.58267281289994, "p90 E2E latency": null, "grading": null, "refusal": "", "run": "/share_nfs/xingjche/m31pd/real/A-c140"}, {"source": "real", "cfg": "A", "c": 16, "throughput per GPU": 10208.926121005003, "computed throughput per GPU": null, "p90 interactivity": 255.39132738490838, "p90 E2E-normalized interactivity": 166.2676581821522, "p90 TTFT": 0.5973618420000003, "p90 E2E latency": null, "grading": null, "refusal": "", "run": "/share_nfs/xingjche/m31pd/real/A-c16"}, {"source": "real", "cfg": "A", "c": 32, "throughput per GPU": 28767.29232753106, "computed throughput per GPU": null, "p90 interactivity": 193.71677678893184, "p90 E2E-normalized interactivity": 116.12849644280092, "p90 TTFT": 0.7552053232000003, "p90 E2E latency": null, "grading": null, "refusal": "", "run": "/share_nfs/xingjche/m31pd/real/A-c32"}, {"source": "real", "cfg": "A", "c": 64, "throughput per GPU": 41078.739305560295, "computed throughput per GPU": null, "p90 interactivity": 128.8372577841112, "p90 E2E-normalized interactivity": 32.16949297364705, "p90 TTFT": 7.892756325, "p90 E2E latency": null, "grading": null, "refusal": "", "run": "/share_nfs/xingjche/m31pd/real/A-c64"}, {"source": "real", "cfg": "B", "c": 140, "throughput per GPU": 18759.77569003267, "computed throughput per GPU": null, "p90 interactivity": 141.80385002634705, "p90 E2E-normalized interactivity": 2.0566940755151566, "p90 TTFT": 225.70487938219995, "p90 E2E latency": null, "grading": null, "refusal": "", "run": "/share_nfs/xingjche/m31pd/real/B-c140"}, {"source": "real", "cfg": "B", "c": 16, "throughput per GPU": 9850.341446142365, "computed throughput per GPU": null, "p90 interactivity": 209.0224522886529, "p90 E2E-normalized interactivity": 77.3160928145136, "p90 TTFT": 1.981942116, "p90 E2E latency": null, "grading": null, "refusal": "", "run": "/share_nfs/xingjche/m31pd/real/B-c16"}, {"source": "real", "cfg": "B", "c": 32, "throughput per GPU": 26135.66540528309, "computed throughput per GPU": null, "p90 interactivity": 173.48065995516313, "p90 E2E-normalized interactivity": 49.6549203306079, "p90 TTFT": 2.9992156900999993, "p90 E2E latency": null, "grading": null, "refusal": "", "run": "/share_nfs/xingjche/m31pd/real/B-c32"}, {"source": "real", "cfg": "B", "c": 64, "throughput per GPU": 37884.50733424779, "computed throughput per GPU": null, "p90 interactivity": 138.14355381665675, "p90 E2E-normalized interactivity": 22.04763512094953, "p90 TTFT": 9.872332078, "p90 E2E latency": null, "grading": null, "refusal": "", "run": "/share_nfs/xingjche/m31pd/real/B-c64"}];
+const SRC = {
+  roofline: { label: "优化到位", long: "优化到位（step roofline）" },
+  linear: { label: "当前 kernel", long: "当前 kernel（step-linear）" },
+  real: { label: "实测", long: "真跑实测" },
+};
+const CFG = {
+  A: "decode TP4 + indexer CP",
+  B: "decode DEP4",
+};
+const T = "throughput per GPU", I = "p90 interactivity", TT = "p90 TTFT", E = "p90 E2E latency",
+  CT = "computed throughput per GPU", EI = "p90 E2E-normalized interactivity";
+const shown = { roofline: true, linear: true, real: true };
+const fmt0 = (v) => v == null ? "–" : Math.round(v).toLocaleString("en-US");
+const fmt1 = (v) => v == null ? "–" : v.toFixed(1);
+const fmt2 = (v) => v == null ? "–" : (v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2));
+const pct = (a, b) => (a / b - 1) * 100;
+const get = (src, cfg, c) => DATA.find((r) => r.source === src && r.cfg === cfg && r.c === c);
+const concs = [...new Set(DATA.filter((r) => r.source !== "real").map((r) => r.c))].sort((a, b) => a - b);
+const color = (cfg) => `var(--cfg-${cfg.toLowerCase()})`;
+
+function verdictOf(src, c) {
+  const a = get(src, "A", c), b = get(src, "B", c);
+  if (!a || !b) return null;
+  const dt = pct(a[T], b[T]), di = pct(a[I], b[I]);
+  const side = (d) => Math.abs(d) < 2 ? 0 : Math.sign(d);
+  const st = side(dt), si = side(di);
+  let win;
+  if (st === 0 && si === 0) win = "tie";
+  else if (st >= 0 && si >= 0) win = "A";
+  else if (st <= 0 && si <= 0) win = "B";
+  else win = "split";
+  const sgn = (d) => (d >= 0 ? "+" : "−") + Math.abs(d).toFixed(1) + "%";
+  // How far the leader is ahead, as a share of the other: A over B when A leads, B over A when B does.
+  const ahead = (d) => d >= 0 ? d : (1 / (1 + d / 100) - 1) * 100;
+  const lead = (d, what) => Math.abs(d) < 2 ? `${what}持平（${sgn(d)}）` : `${what} ${d > 0 ? "A" : "B"} 高 ${ahead(d).toFixed(1)}%`;
+  const ttft = a[TT] <= b[TT] ? `TTFT A 低（${fmt2(a[TT])} 对 ${fmt2(b[TT])} s）` : `TTFT B 低（${fmt2(b[TT])} 对 ${fmt2(a[TT])} s）`;
+  return { win, why: `${lead(dt, "吞吐")}；${lead(di, "交互性")}；${ttft}` };
+}
+
+function chip(win) {
+  if (!win) return "–";
+  const m = { A: ["a", "A"], B: ["b", "B"], tie: ["tie", "持平"], split: ["tie", "各有所长"] }[win];
+  return `<span class="chip ${m[0]}"><span class="dot"></span>${m[1]}</span>`;
+}
+
+function renderVerdict() {
+  let h = `<thead><tr><th>并发</th><th class="l">优化到位</th><th class="l">依据</th><th class="l">当前 kernel</th><th class="l">依据</th></tr></thead><tbody>`;
+  for (const c of concs) {
+    const r = verdictOf("roofline", c), l = verdictOf("linear", c);
+    h += `<tr><td>c${c}</td><td class="l">${chip(r && r.win)}</td><td class="why">${r ? r.why : ""}</td><td class="l">${chip(l && l.win)}</td><td class="why">${l ? l.why : ""}</td></tr>`;
+  }
+  document.getElementById("verdict").innerHTML = h + "</tbody>";
+}
+
+function renderRoom() {
+  const rows = concs.map((c) => {
+    const o = { c };
+    for (const k of ["A", "B"]) {
+      const r = get("roofline", k, c), l = get("linear", k, c);
+      o[k] = r && l ? { t: r[T] / l[T], i: r[I] / l[I], ttft: r[TT] / l[TT] } : null;
+    }
+    return o;
+  });
+  const max = Math.max(...rows.flatMap((o) => ["A", "B"].flatMap((k) => o[k] ? [o[k].t, o[k].i] : [])));
+  const cell = (v, k) => v == null ? "<td>–</td>" :
+    `<td><span class="mult">${v.toFixed(2)}×<span class="bar ${k.toLowerCase()}" style="width:${Math.max(2, (v / max) * 70)}px"></span></span></td>`;
+  let h = `<thead><tr><th>并发</th><th>A 吞吐</th><th>B 吞吐</th><th>A 交互性</th><th>B 交互性</th><th>A TTFT</th><th>B TTFT</th></tr></thead><tbody>`;
+  for (const o of rows) {
+    h += `<tr><td>c${o.c}</td>${cell(o.A && o.A.t, "A")}${cell(o.B && o.B.t, "B")}${cell(o.A && o.A.i, "A")}${cell(o.B && o.B.i, "B")}` +
+      `<td>${o.A ? o.A.ttft.toFixed(2) + "×" : "–"}</td><td>${o.B ? o.B.ttft.toFixed(2) + "×" : "–"}</td></tr>`;
+  }
+  document.getElementById("room").innerHTML = h + "</tbody>";
+}
+
+function renderAll() {
+  const order = { roofline: 0, linear: 1, real: 2 };
+  const rows = [...DATA].sort((a, b) => a.c - b.c || a.cfg.localeCompare(b.cfg) || order[a.source] - order[b.source]);
+  let h = `<thead><tr><th>并发</th><th class="l">配置</th><th class="l">数据</th><th>吞吐 tok/s/GPU</th><th>实算吞吐 tok/s/GPU</th><th>p90 交互性 tok/s/user</th><th>p90 E2E 归一交互性</th><th>p90 TTFT s</th><th>p90 E2E 延迟 s</th></tr></thead><tbody>`;
+  for (const r of rows) {
+    const mark = r.refusal && r.refusal.startsWith("coverage report") ? `<span class="mark">†</span>` : "";
+    h += `<tr><td>c${r.c}</td><td class="l"><span class="${r.cfg === "A" ? "ka" : "kb"}">${r.cfg}</span></td><td class="l">${SRC[r.source].label}${mark}</td>` +
+      `<td>${fmt0(r[T])}</td><td>${fmt0(r[CT])}</td><td>${fmt1(r[I])}</td><td>${fmt1(r[EI])}</td><td>${fmt2(r[TT])}</td><td>${fmt2(r[E])}</td></tr>`;
+  }
+  document.getElementById("all").innerHTML = h + "</tbody>";
+}
+
+/* The throughput-interactivity chart. One scale over every row, so a toggle never rescales. */
+const W = 900, H = 500, M = { l: 70, r: 24, t: 16, b: 52 };
+function nice(max, n) {
+  const raw = max / n, p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * p).find((s) => s >= raw);
+  return { step, top: Math.ceil(max / step) * step };
+}
+const xs = nice(Math.max(...DATA.map((r) => r[I])) * 1.04, 7);
+const ys = nice(Math.max(...DATA.map((r) => r[T])) * 1.06, 5);
+const sx = (v) => M.l + (v / xs.top) * (W - M.l - M.r);
+const sy = (v) => H - M.b - (v / ys.top) * (H - M.t - M.b);
+const NS = "http://www.w3.org/2000/svg";
+let points = [];
+
+function el(name, attrs, parent, text) {
+  const e = document.createElementNS(NS, name);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text != null) e.textContent = text;
+  parent.appendChild(e);
+  return e;
+}
+
+function renderLegend() {
+  const items = [];
+  for (const k of ["A", "B"]) for (const s of ["roofline", "linear", "real"]) {
+    if (!shown[s]) continue;
+    const mark = s === "roofline" ? `<line x1="1" y1="6" x2="27" y2="6" stroke="${color(k)}" stroke-width="2.5"/><circle cx="14" cy="6" r="4.5" fill="${color(k)}" stroke="var(--surface)" stroke-width="2"/>`
+      : s === "linear" ? `<line x1="1" y1="6" x2="27" y2="6" stroke="${color(k)}" stroke-width="2" stroke-dasharray="5 3"/><circle cx="14" cy="6" r="4" fill="var(--surface)" stroke="${color(k)}" stroke-width="2"/>`
+      : `<path d="M14 1 L19 6 L14 11 L9 6 Z" fill="var(--surface)" stroke="${color(k)}" stroke-width="1.8"/>`;
+    items.push(`<span class="key"><svg width="28" height="12" aria-hidden="true">${mark}</svg>${k} · ${SRC[s].label}</span>`);
+  }
+  document.getElementById("legend").innerHTML = items.join("");
+}
+
+function renderChart() {
+  const svg = document.getElementById("pareto");
+  svg.textContent = "";
+  points = [];
+  const g = el("g", { class: "axis" }, svg);
+  for (let v = 0; v <= ys.top + 1e-9; v += ys.step) {
+    el("line", { class: v === 0 ? "baseline" : "gridline", x1: M.l, x2: W - M.r, y1: sy(v), y2: sy(v) }, g);
+    el("text", { class: "tick", x: M.l - 10, y: sy(v) + 4, "text-anchor": "end" }, g, v === 0 ? "0" : (v / 1000).toLocaleString("en-US") + "k");
+  }
+  for (let v = 0; v <= xs.top + 1e-9; v += xs.step) {
+    if (v > 0) el("line", { class: "gridline", x1: sx(v), x2: sx(v), y1: M.t, y2: H - M.b }, g);
+    el("text", { class: "tick", x: sx(v), y: H - M.b + 20, "text-anchor": "middle" }, g, String(v));
+  }
+  el("text", { class: "axis-title", x: (M.l + W - M.r) / 2, y: H - 10, "text-anchor": "middle" }, g, "p90 交互性（tok/s/user） →");
+  el("text", { class: "axis-title", x: -((M.t + H - M.b) / 2), y: 18, transform: "rotate(-90)", "text-anchor": "middle" }, g, "吞吐（tok/s/GPU） →");
+
+  const order = ["real", "linear", "roofline"];
+  for (const s of order) {
+    if (!shown[s]) continue;
+    for (const k of ["A", "B"]) {
+      const rows = DATA.filter((r) => r.source === s && r.cfg === k).sort((a, b) => a.c - b.c);
+      if (!rows.length) continue;
+      const pts = rows.map((r) => [sx(r[I]), sy(r[T])]);
+      if (s !== "real") {
+        el("polyline", { points: pts.map((p) => p.join(",")).join(" "), fill: "none", stroke: color(k),
+          "stroke-width": s === "roofline" ? 2.5 : 2, "stroke-dasharray": s === "linear" ? "6 4" : "none",
+          "stroke-linejoin": "round", opacity: s === "linear" ? 0.85 : 1 }, svg);
+      }
+      rows.forEach((r, i) => {
+        const [x, y] = pts[i];
+        if (s === "roofline") el("circle", { cx: x, cy: y, r: 5.5, fill: color(k), stroke: "var(--surface)", "stroke-width": 2 }, svg);
+        else if (s === "linear") el("circle", { cx: x, cy: y, r: 4.5, fill: "var(--surface)", stroke: color(k), "stroke-width": 2 }, svg);
+        else el("path", { d: `M${x} ${y - 6} L${x + 6} ${y} L${x} ${y + 6} L${x - 6} ${y} Z`, fill: "var(--surface)", stroke: color(k), "stroke-width": 1.8 }, svg);
+        points.push({ x, y, r });
+      });
+      if (s === "roofline" || (s === "linear" && !shown.roofline)) {
+        rows.forEach((r, i) => {
+          const [x, y] = pts[i];
+          const left = k === "A";
+          el("text", { class: "clabel", x: left ? x - 9 : x + 9, y: left ? y - 8 : y + 15, "text-anchor": left ? "end" : "start" }, svg, `c${r.c}`);
+        });
+      }
+    }
+  }
+}
+
+const tip = document.getElementById("tip");
+const chartBox = document.getElementById("chart");
+function showTip(evt) {
+  const svg = document.getElementById("pareto");
+  const box = svg.getBoundingClientRect();
+  const k = W / box.width;
+  const mx = (evt.clientX - box.left) * k, my = (evt.clientY - box.top) * k;
+  let best = null, bd = 22 * k;
+  for (const p of points) {
+    const d = Math.hypot(p.x - mx, p.y - my);
+    if (d < bd) { bd = d; best = p; }
+  }
+  if (!best) { tip.hidden = true; return; }
+  const r = best.r;
+  tip.innerHTML = `<div><b class="${r.cfg === "A" ? "ka" : "kb"}">${r.cfg}</b> <b>c${r.c}</b> · ${SRC[r.source].long}</div>` +
+    `<div style="color:var(--muted);margin-bottom:4px">${CFG[r.cfg]}</div>` +
+    `<div class="row"><span>吞吐</span><span>${fmt0(r[T])} tok/s/GPU</span></div>` +
+    `<div class="row"><span>p90 交互性</span><span>${fmt1(r[I])} tok/s/user</span></div>` +
+    `<div class="row"><span>p90 TTFT</span><span>${fmt2(r[TT])} s</span></div>` +
+    (r[E] != null ? `<div class="row"><span>p90 E2E 延迟</span><span>${fmt2(r[E])} s</span></div>` : "");
+  tip.hidden = false;
+  const cb = chartBox.getBoundingClientRect();
+  let left = best.x / k + (box.left - cb.left) + 14, top = best.y / k + (box.top - cb.top) - 10;
+  if (left + tip.offsetWidth > cb.width) left = best.x / k + (box.left - cb.left) - tip.offsetWidth - 14;
+  if (top + tip.offsetHeight > cb.height) top = cb.height - tip.offsetHeight;
+  tip.style.left = Math.max(0, left) + "px";
+  tip.style.top = Math.max(0, top) + "px";
+}
+document.getElementById("pareto").addEventListener("mousemove", showTip);
+document.getElementById("pareto").addEventListener("mouseleave", () => { tip.hidden = true; });
+document.getElementById("pareto").addEventListener("click", showTip);
+
+for (const b of document.querySelectorAll(".toggle")) {
+  b.addEventListener("click", () => {
+    const s = b.dataset.src;
+    shown[s] = !shown[s];
+    b.setAttribute("aria-pressed", String(shown[s]));
+    renderLegend();
+    renderChart();
+  });
+}
+
+renderVerdict();
+renderRoom();
+renderAll();
+renderLegend();
+renderChart();
+</script>

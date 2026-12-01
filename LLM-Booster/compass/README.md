@@ -7,6 +7,7 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
 - **统一看板（所有配置，可切换）：<https://wuhuikx.github.io/LLM-Booster/compass/dashboard.html>**，见下一节。
 - 详细页（每个配置单独一页，含旧定律的对照曲线）：[DSv4.1 Cell A v1](https://wuhuikx.github.io/LLM-Booster/compass/cellA_dashboard.html) · [DSv4.1 Cell A v2 DPA4](https://wuhuikx.github.io/LLM-Booster/compass/cellA_v2_dpa4_dashboard.html) · [DSv4.1 Cell A v2 DEPA2](https://wuhuikx.github.io/LLM-Booster/compass/cellA_v2_depa2_dashboard.html) · [DSv4.1 Cell B 1P1D / 2P1D](https://wuhuikx.github.io/LLM-Booster/compass/cellB_dashboard.html) · [M3.1 Cell A](https://wuhuikx.github.io/LLM-Booster/compass/m31_cellA_dashboard.html)
 - advice 并行寻优结果页：[MiniMax-M3.1-Flash 1P1D，decode A（TP4 + indexer CP）对 B（DEP4）](https://wuhuikx.github.io/LLM-Booster/compass/m31_1p1d_advice_dashboard.html)，见「MiniMax-M3.1-Flash 1P1D：advice 并行寻优」一节。
+- kernel 优化到位对比页：[MiniMax-M3.1-Flash 1P1D，step roofline 对 step-linear 和真跑](https://wuhuikx.github.io/LLM-Booster/compass/m31_1p1d_roofline_compare.html)，见「MiniMax-M3.1-Flash 1P1D：kernel 优化到位后的并行配置选择」一节。
 - 旧的多配置页（样本内定律）：[dashboard_v0_insample.html](https://wuhuikx.github.io/LLM-Booster/compass/dashboard_v0_insample.html)，见「旧多配置看板」一节。
 
 ## 统一看板（所有配置，按模型 / 部署方式 / 配置 / 并发切换）
@@ -268,3 +269,15 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
 - 页面：在 advice 生成的看板上按配置着色（A 蓝、B 紫），去掉 laws 列，refusal 原因缩为一行。原先仿真卡死的 5 个点用修复后的代码重跑（jgong5/ATOM#4256）。
 - 数据来源：`/share_nfs/xingjche/m31pd/search_fixed`（`results.json`、`dashboard.html`），定律在 `/share_nfs/xingjche/m31pd/store`。误差表和 H1 三种发送顺序的结果见 LLM-Booster #781。
 - 复现：jgong5/ATOM `pit2/m31pd` 上的 compass-advice skill（`.claude/skills/compass-advice/SKILL.md`）。
+
+## MiniMax-M3.1-Flash 1P1D：kernel 优化到位后的并行配置选择
+
+**交互式对比页：<https://wuhuikx.github.io/LLM-Booster/compass/m31_1p1d_roofline_compare.html>**
+
+![M3.1 1P1D 吞吐对交互性：kernel 优化到位对当前 kernel](png/m31_1p1d_roofline_curve.png)
+
+同一组 A / B 配置、同一份 agentx 负载，GPU step 时间改用 step roofline 定价：每个模块取 kernel 启动下限、FLOPs / 峰值算力、访存量 / 带宽、通信时间中的最大值，平台读数在 MI355X 上实测。主机侧开销模型不变。结果表示每个 kernel 都跑到硬件上限时的情形，与按当前 kernel 校准的 step-linear 仿真和真跑并排。
+
+- 结论：c8–c32 选 A，吞吐、p90 交互性和 TTFT 都领先；c64 各有所长（A 吞吐高 5%、TTFT 低一半，B 的 p90 交互性高 4%）；c140、c256 两者 TTFT 都超过 100 s，单机 1P1D 已过载。与当前 kernel 的结论一致。
+- 优化空间：p90 交互性约 1.8–2.3 倍，吞吐约 1.1–1.6 倍。
+- 数据来源：`/share_nfs/xingjche/m31pd/roofline/full`（12 个点，每点 900 s、一个发送顺序）和 `roofline/compare/data.json`。step roofline 对 M3.1 的支持（稀疏注意力、NVFP4 cache、DSpark drafter、仅 roofline 定价）还在本地分支 `pit2/m31-roofline` 上，尚未推送到 jgong5/ATOM。说明见 LLM-Booster #596。
