@@ -4,11 +4,12 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
 
 ## 页面一览
 
-- **总入口（所有模型，在一个页面里选）：<https://wuhuikx.github.io/LLM-Booster/compass/index.html>**。「总览」页：评分点在 10% 以内的个数、仿真提速中位数、校准耗时等汇总数字；每个评分点一个色块的精度一览（悬停看各项误差，点击进入该配置）；各配置每个点的仿真提速图；使用仿真前的校准 + 拟合耗时图；以及 [#823](https://github.com/wuhuikx/LLM-Booster/issues/823) 的全部精度表（按各线最新的评分数据更新）。顶部选模型（DeepSeek-V4.1-Flash、MiniMax-M3.1-Flash、GLM-5.3-Flash、qwen3.8 flash、Kimi），再选 Cell 和配置：先显示该配置的精度表和说明，交互看板在同一页下方加载（3 MB 以下的自动加载，更大的点一下再加载，避免整页卡住）。还没有页面的配置（MiniMax-M3.1-Flash 的 Cell B / C、Kimi）显示状态卡片。地址栏 `#v=模型.配置` 记录当前选择，可直接分享。
+- **总入口（所有模型，在一个页面里选）：<https://wuhuikx.github.io/LLM-Booster/compass/index.html>**。「总览」页：评分点在 10% 以内的个数、仿真提速中位数、校准耗时等汇总数字；每个评分点一个色块的精度一览（悬停看各项误差，点击进入该配置）；各配置每个点的仿真提速图；使用仿真前的校准 + 拟合耗时图；以及 [#823](https://github.com/wuhuikx/LLM-Booster/issues/823) 的全部精度表（按各线最新的评分数据更新）。顶部选模型（DeepSeek-V4.1-Flash、MiniMax-M3.1-Flash、GLM-5.3-Flash、qwen3.8 flash、Kimi），再选 Cell 和配置：先显示该配置的精度表和说明，交互看板在同一页下方加载（3 MB 以下的自动加载，更大的点一下再加载，避免整页卡住）。还没有页面的配置（MiniMax-M3.1-Flash 的 Cell B / C、Kimi-K3 的 Cell B、已移交的 Kimi-K3.1）显示状态卡片。地址栏 `#v=模型.配置` 记录当前选择，可直接分享。
 - **统一看板（所有配置，可切换）：<https://wuhuikx.github.io/LLM-Booster/compass/dashboard.html>**，见下一节。
 - 详细页（每个配置单独一页，含旧定律的对照曲线）：[DSv4.1 DPA4](https://wuhuikx.github.io/LLM-Booster/compass/cellA_v2_dpa4_dashboard.html) · [DSv4.1 DEPA2](https://wuhuikx.github.io/LLM-Booster/compass/cellA_v2_depa2_dashboard.html) · [DSv4.1 1P1D / 2P1D](https://wuhuikx.github.io/LLM-Booster/compass/cellB_dashboard.html) · [M3.1 TP4](https://wuhuikx.github.io/LLM-Booster/compass/m31_cellA_dashboard.html)
 - DSv4.1 两机 2P2D 检验页（只做检验，不参与拟合）：[2P2D c600，当前结果 i3xC](https://wuhuikx.github.io/LLM-Booster/compass/cellC_2p2d_test_dashboard.html)，见「Cell C：DSv4.1 2P2D 检验」一节。
 - GLM-5.3-Flash 与 qwen3.8 flash（每个配置单独一页，没有并进统一看板）：[GLM-5.3-Flash Cell A](https://wuhuikx.github.io/LLM-Booster/compass/glm53_cellA_dashboard.html) · [GLM-5.3-Flash Cell B（1P1D）](https://wuhuikx.github.io/LLM-Booster/compass/glm53_cellB_dashboard.html) · [qwen3.8 flash Cell A](https://wuhuikx.github.io/LLM-Booster/compass/qwen38_cellA_dashboard.html) · [qwen3.8 flash Cell B（1P1D，仅仿真）](https://wuhuikx.github.io/LLM-Booster/compass/qwen38_cellB_simonly_dashboard.html)，见「GLM-5.3-Flash 与 qwen3.8 flash」一节。
+- Kimi-K3 TP8 + DCP8（单机，单独一页，不是 Kimi-K3.1）：[Kimi-K3 TP8 + DCP8](https://wuhuikx.github.io/LLM-Booster/compass/kimik3_cellA_dashboard.html)，各并发的状态见「Kimi-K3 TP8 + DCP8」一节。
 - advice 并行寻优结果页：[MiniMax-M3.1-Flash 1P1D，decode A（TP4 + indexer CP）对 B（DEP4）](https://wuhuikx.github.io/LLM-Booster/compass/m31_1p1d_advice_dashboard.html)，见「MiniMax-M3.1-Flash 1P1D：advice 并行寻优」一节。
 - kernel 优化到位对比页：[MiniMax-M3.1-Flash 1P1D，step roofline 对 step-linear 和真跑](https://wuhuikx.github.io/LLM-Booster/compass/m31_1p1d_roofline_compare.html)，见「MiniMax-M3.1-Flash 1P1D：kernel 优化到位后的并行配置选择」一节。
 - 旧的多配置页（样本内定律）：[dashboard_v0_insample.html](https://wuhuikx.github.io/LLM-Booster/compass/dashboard_v0_insample.html)，见「旧多配置看板」一节。
@@ -37,7 +38,7 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
 
 - **没有收录：**
   - Cell C（4P4D C1228）：旧结果的仿真用的是这次实测自己拟合的定律（样本内）。Cell C 只用来检验多 P 多 D 的精度，真实数据不参与拟合，所以没有放进来；旧页面保留在下一节。DSv4.1 2P2D 的检验单独成页，见「Cell C：DSv4.1 2P2D 检验」一节。
-  - MiniMax-M3.1-Flash 的 Cell B（单机 1P1D，配置 integ3）和 Cell C（两机 1P2D）已有目标点和评分，但还没有闭环，暂不放进来；当前状态见总入口页的卡片和 [#868](https://github.com/wuhuikx/LLM-Booster/issues/868)。GLM-5.3-Flash、qwen3.8 flash 每个配置单独一页（见「GLM-5.3-Flash 与 qwen3.8 flash」一节），没有并进本页，因为本页已有 45 MB。Kimi-K3.1 已移交其它集群（[#835](https://github.com/wuhuikx/LLM-Booster/issues/835)），Kimi-K3 正在按 ROCm/ATOM CI 的配置重做。进度见 [#791](https://github.com/wuhuikx/LLM-Booster/issues/791)。
+  - MiniMax-M3.1-Flash 的 Cell B（单机 1P1D，配置 integ3）和 Cell C（两机 1P2D）已有目标点和评分，但还没有闭环，暂不放进来；当前状态见总入口页的卡片和 [#868](https://github.com/wuhuikx/LLM-Booster/issues/868)。GLM-5.3-Flash、qwen3.8 flash 每个配置单独一页（见「GLM-5.3-Flash 与 qwen3.8 flash」一节），没有并进本页，因为本页已有 45 MB。Kimi-K3.1 已移交其它集群（[#835](https://github.com/wuhuikx/LLM-Booster/issues/835)）；Kimi-K3 按 ROCm/ATOM CI 与 recipe 的配置重做，Cell A 单独一页（见「Kimi-K3 TP8 + DCP8」一节）。进度见 [#791](https://github.com/wuhuikx/LLM-Booster/issues/791)。
 - **生成方式：** g08 上建一个只放符号链接的扫描目录 `/var/tmp/perzhang_compass/dash_unified/`（布局同下），再用 jgong5/ATOM `752/dev` 的 `scripts/compass/compare_dashboard.py --scan` 生成本页；脚本为 g08 上的 `~perzhang/pz_snap/i791_task_1126/unified_dash.sh`，在 `perzhang_cellb2_cpu` 容器里运行（需要 Python 3.11+，且要同时挂载 Cell A 和 Cell B 的数据目录）。新配置按目录约定放进扫描目录、重跑脚本，就会出现在页面上： 2026-11-30 起脚本为 `~/agent_scratch/dash1130/unified_dash_1130.sh`（DEPA2 换成 PLF+BL、Cell B 换成 `v2gA_h0bsq_r3k`、DPA4 补上 c=128 的 real2）。
 
   ```
@@ -306,6 +307,28 @@ c=64：6 条真跑之间的标准差约 3.9 s，约一半是真跑噪声，另�
 c=512 按每 lane 预热 2 次加 3600 s 的 agentic 预热宽限录制，仿真用同样的预热。
 
 **qwen3.8 flash Cell B（1P1D）：只有仿真。** ATOM 不支持 Qwen3.8 的 P/D 分离（KV 传输需要 QSA 侧缓存和 PLE 状态），所以没有、也不可能有真跑。仿真按 InferenceX 风格单机 1P1D（P、D 各一个 TP1 实例，参数与 Cell A 相同，不开 Store），用默认关闭的开关 `COMPASS_SIM_STATE_PD=qwen4_exp` 给每次 P→D 写入按请求的 QSA 页和 PLE 状态定价，c=1…512 共 7 个并发。页面顶部有红色的「仅仿真」标识。
+
+<!-- k3-cellA:begin -->
+## Kimi-K3 TP8 + DCP8（单独页面）
+
+**交互式对比图：<https://wuhuikx.github.io/LLM-Booster/compass/kimik3_cellA_dashboard.html>**（总入口里选「Kimi」→「Kimi-K3 · 单机 PD 混合」）。不是 Kimi-K3.1：K3.1 的工作已移交其它集群（[#835](https://github.com/wuhuikx/LLM-Booster/issues/835)、[#768](https://github.com/wuhuikx/LLM-Booster/issues/768)），本站不放它的页面。
+
+- **配置：** 单机 8 卡 TP8 + DCP8（#791 的 Kimi-K3 Cell A），Kimi-K3 MXFP4 + online ptpc_fp8，fp8 KV。c=72 为 ROCm/ATOM CI 的 agg cell（不开 DSpark，LMCache 192 GiB）；c=1、8、16、32、64、128 按 recipe Agentic-Kimi-K3.md 的逐档表（见 #791 的 Kimi-K3 行）。
+- **页面规则（owner 11-30）：** 同 GLM-5.3-Flash 与 qwen3.8 flash：有有效真跑、且 TTFT P90、TPOT P90、每卡吞吐都在 10% 以内才叠加真跑；否则只画仿真，页头写明原因。K3 的真跑录制时没有开 CI 的 collector，没有 Prometheus 序列，所以即使达标也只能给逐请求指标和误差，面板只有仿真。
+- **评分：** `k3/sim/grade.py C --tag TAG --line 10`，误差 = 仿真 / 有效真跑平均 − 1，seed 平均；TTFT P90 按第一个 token（TTFT1，#835 §5）。依次为 TTFT P90 / TPOT P90 / 每卡吞吐（%），超过 10% 的加粗。
+
+| c | 有效真跑 | seed | 误差 |
+|---|---|--:|---|
+| 1 | — | — | 尚未评分 |
+| 8 | — | — | 尚未评分 |
+| 16 | — | — | 尚未评分 |
+| 32 | — | — | 尚未评分 |
+| 64 | — | — | 尚未评分 |
+| 72（CI agg） | real1、real2 | 6 | −2.7 / **+13.1** / −9.0（只画仿真）；命中率 +0.16 pt |
+| 128 | — | — | 尚未评分 |
+
+- **生成方式：** 登录节点 `bash /shared_nfs/perzhang/kimi/k3/dashboard_add.sh C`（新并发的真跑和仿真落到 `data/k3-cellA` 之后），重建本页、总入口的 Kimi 部分和本节；说明见 `/shared_nfs/perzhang/kimi/notes/K3_DASHBOARD.md`。本节 2026-12-02 08:58 UTC 生成。
+<!-- k3-cellA:end -->
 
 ## MiniMax-M3.1-Flash 1P1D：advice 并行寻优
 
