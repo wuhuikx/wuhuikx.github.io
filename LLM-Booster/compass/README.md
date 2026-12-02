@@ -330,4 +330,5 @@ c=512 按每 lane 预热 2 次加 3600 s 的 agentic 预热宽限录制，仿真
 
 - 结论：c8–c32 选 A，吞吐、p90 交互性和 TTFT 都领先；c64 各有所长（A 吞吐高 5%、TTFT 低一半，B 的 p90 交互性高 4%）；c140、c256 两者 TTFT 都超过 100 s，单机 1P1D 已过载。与当前 kernel 的结论一致。
 - 优化空间：p90 交互性约 1.8–2.3 倍，吞吐约 1.1–1.6 倍。
+- 敏感性：算力峰值和访存带宽打 8 折、6 折（kernel 只优化到七八成、六成）时，c8–c64 每档都是 A 的吞吐和交互性同时领先，c64 的“各有所长”只在满分 roofline 下出现。低并发时当前 kernel 的交互性约相当于 roofline 的六成。
 - 数据来源：`/share_nfs/xingjche/m31pd/roofline/full`（12 个点，每点 900 s、一个发送顺序）和 `roofline/compare/data.json`。step roofline 对 M3.1 的支持（稀疏注意力、NVFP4 cache、DSpark drafter、仅 roofline 定价）还在本地分支 `pit2/m31-roofline` 上，尚未推送到 jgong5/ATOM。说明见 LLM-Booster #596。
