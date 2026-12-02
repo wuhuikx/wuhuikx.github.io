@@ -95,6 +95,18 @@ p.secsub { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
 .legend { display: flex; gap: 8px 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); margin: 2px 0 10px; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.hmblk { padding: 8px 0 10px; border-top: 1px solid var(--line); }
+.hmblk:first-of-type { border-top: 0; }
+.hmblk .name { font-size: 13px; font-weight: 600; margin-bottom: 4px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.hmblk .name button { border: 0; background: none; padding: 0; cursor: pointer; text-align: left; font-weight: 650; font-size: 13.5px; }
+.hmblk .name button:hover { color: var(--accent); }
+.hmblk .name .cnt { font-weight: 400; color: var(--muted); font-size: 12px; }
+table.hm { border-collapse: separate; border-spacing: 3px; font-variant-numeric: tabular-nums; }
+table.hm th { font-size: 11.5px; color: var(--muted); font-weight: 600; text-align: center; padding: 0 2px; white-space: nowrap; }
+table.hm tbody th { text-align: left; padding-right: 8px; }
+table.hm td { padding: 0; }
+table.hm .tile { width: 100%; min-width: 66px; display: block; text-align: center; padding: 3px 6px; }
+table.hm .tile .val { font-size: 12.5px; }
 .strip { display: grid; grid-template-columns: 230px 1fr; gap: 6px 12px; align-items: center; padding: 5px 0; border-top: 1px solid var(--line); }
 .strip:first-of-type { border-top: 0; }
 .strip .name { font-size: 13px; font-weight: 600; }
@@ -334,27 +346,44 @@ function cardsHtml() {
       '<div class="row">' + main.map((e) => chipHtml(m, e)).join('') + '</div></div>';
   }).join('') + '</div>';
 }
+function metricName(c) {
+  const n = c[0];
+  if (n.startsWith('命中率误差')) return '命中率（pt）';
+  if (n.startsWith('未命中')) return '未命中量';
+  if (n.startsWith('吞吐')) return '吞吐';
+  return n;
+}
+function cellTile(kind, raw, link, tip) {
+  const v = num(raw);
+  if (v === null) return '<td><span class="tile t-none"><span class="val">–</span></span></td>';
+  const b = kind === 'p' ? binPt(v) : binErr(v);
+  const icon = b === 'good' ? '✓' : b === 'warn' ? '!' : '✕';
+  const txt = String(raw).replace(/^-/, '−').replace(/^~/, '') + (kind === 'p' ? ' pt' : '%');  // the table's own value, no re-rounding
+  return '<td><button class="tile t-' + b + '" ' + link + ' data-tip="' + esc(tip) + '"><span class="val">' + icon + ' ' + esc(txt) + '</span></button></td>';
+}
 function stripsHtml() {
-  let h = '<div class="panel"><div class="legend"><span><span class="sw" style="background:var(--good)"></span>✓ 5% 以内</span><span><span class="sw" style="background:var(--warn)"></span>! 5–10%</span><span><span class="sw" style="background:var(--crit)"></span>✕ 超过 10%</span><span><span class="sw" style="background:var(--axis)"></span>– 未评分 / 取消</span></div>';
+  let h = '<div class="panel"><div class="legend"><span><span class="sw" style="background:var(--good)"></span>✓ 5% 以内</span><span><span class="sw" style="background:var(--warn)"></span>! 5–10%</span><span><span class="sw" style="background:var(--crit)"></span>✕ 超过 10%</span><span><span class="sw" style="background:var(--axis)"></span>– 未评分 / 取消</span><span>命中率按 ±2 pt：1 pt 以内 ✓，1–2 pt !，超过 2 pt ✕</span></div>';
   for (const s of DATA.strips) {
     const t = DATA.tables[s[2]];
     const st = tableStats(t);
-    h += '<div class="strip"><div class="name"><button data-go="' + s[0] + '.' + s[1] + '" data-tbl="' + s[2] + '">' + esc(s[3]) + '</button><span class="cnt">' + st.ok + ' / ' + st.n + ' 在 10% 内' + (t.test ? '（检验）' : '') + '</span></div><div class="tiles">';
-    for (const r of t.rows) {
-      const p = pointOf(t, r);
-      let cls = 't-none', icon = '–', val = p.skip ? '取消' : '—';
-      if (!p.skip && p.worst !== null) { const b = binErr(p.worst); cls = 't-' + b; icon = b === 'good' ? '✓' : b === 'warn' ? '!' : '✕'; val = (p.worst > 0 ? '+' : '') + p.worst.toFixed(Math.abs(p.worst) < 10 ? 1 : 1) + '%'; }
-      let tip = '<b>' + esc(s[3] + ' · ' + p.label) + '</b>';
-      if (p.skip) tip += '<br>' + esc(p.why);
-      else {
+    const link = 'data-go="' + s[0] + '.' + s[1] + '" data-tbl="' + s[2] + '"';
+    const mcols = t.cols.map((c, i) => [c, i]).filter((x) => x[0][1] === 'e' || x[0][1] === 'u' || x[0][1] === 'p');
+    h += '<div class="hmblk"><div class="name"><button ' + link + '>' + esc(s[3]) + '</button><span class="cnt">' + st.ok + ' / ' + st.n + ' 个点各项都在 10% 内' + (t.test ? '（检验）' : '') + '</span></div>';
+    h += '<div class="tscroll"><table class="hm"><thead><tr><th></th>' + t.rows.map((r) => '<th>' + esc(String(r[0]).replace(/（.*$/, '')) + '</th>').join('') + '</tr></thead><tbody>';
+    for (const [c, i] of mcols) {
+      h += '<tr><th>' + esc(metricName(c)) + '</th>';
+      for (const r of t.rows) {
+        const p = pointOf(t, r);
+        if (p.skip) { h += '<td><span class="tile t-none" data-tip="' + esc('<b>' + esc(s[3] + ' · ' + p.label) + '</b><br>' + esc(p.why)) + '"><span class="val">取消</span></span></td>'; continue; }
+        let tip = '<b>' + esc(s[3] + ' · ' + p.label) + '</b><br>' + esc(metricName(c)) + '：' + esc(r[i]) + (c[1] === 'p' ? ' pt' : '%');
         if (p.parts.length) tip += '<br>' + esc(p.parts.join('，'));
-        if (p.worst !== null) tip += '<br>最差一项：' + esc(p.wname);
-        if (p.hit !== null) tip += '<br>命中率误差 ' + esc((p.hit > 0 ? '+' : '') + p.hit) + ' pt';
+        if (p.hit !== null && c[1] !== 'p') tip += '<br>命中率误差 ' + esc((p.hit > 0 ? '+' : '') + p.hit) + ' pt';
         if (p.mins) tip += '<br>真跑 / 仿真 ' + esc(p.mins) + ' 分钟' + (p.speed !== null ? '，提速 ' + fmtX(p.speed) : '');
+        h += cellTile(c[1], r[i], link, tip);
       }
-      h += '<button class="tile ' + cls + '" data-go="' + s[0] + '.' + s[1] + '" data-tbl="' + s[2] + '" data-tip="' + esc(tip) + '"><span class="pt">' + esc(p.label.replace(/（.*$/, '')) + '</span><span class="val">' + icon + ' ' + esc(val) + '</span></button>';
+      h += '</tr>';
     }
-    h += '</div></div>';
+    h += '</tbody></table></div></div>';
   }
   return h + '</div>';
 }
@@ -419,7 +448,7 @@ function renderOverview() {
   let h = '<p class="lead">选上方的模型或下面任一配置查看详情。误差 = 仿真 / 真跑 − 1；验收线为每个评分指标都在 10% 以内（owner 11-29），两机的 2P2D、1P2D 只做检验。交互式看板在各配置页里按需加载。</p>';
   h += kpiHtml();
   h += '<h2 class="sec">模型与配置</h2>' + cardsHtml();
-  h += '<h2 class="sec">精度一览</h2><p class="secsub">每个方块是一个评分点，显示 TTFT P90、TPOT P90、吞吐/GPU（及未命中量）中误差最大的一项；悬停看全部指标，点击进入该配置。</p>' + stripsHtml();
+  h += '<h2 class="sec">精度一览</h2><p class="secsub">每个配置一张小表：一行一项指标，一列一个评分点，每格是该项的误差（仿真 / 真跑 − 1）；悬停看该点的全部指标和耗时，点击进入该配置。</p>' + stripsHtml();
   h += '<h2 class="sec">仿真提速</h2><p class="secsub">每个点 = 一个并发的真跑耗时 ÷ 单个 seed 的仿真耗时（对数横轴）。MiniMax-M3.1 1P1D 的仿真比真跑慢，主要花在 PP 各级的授时上。</p>' + speedSvg();
   h += '<h2 class="sec">使用仿真前的一次性工作（校准 + 拟合）</h2><p class="secsub">每个配置录一次校准、拟合出 law，之后每个新的并发点只需仿真。</p>' + calSvg();
   h += '<h2 class="sec">精度表（#823，按实际数据更新）</h2><p class="secsub">点标题展开。</p>';
