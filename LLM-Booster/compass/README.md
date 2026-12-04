@@ -319,15 +319,15 @@ c=512 按每 lane 预热 2 次加 3600 s 的 agentic 预热宽限录制，仿真
 
 | c | 有效真跑 | seed | 误差 |
 |---|---|--:|---|
-| 1 | — | — | 尚未评分 |
-| 8 | — | — | 尚未评分 |
-| 16 | — | — | 尚未评分 |
-| 32 | — | — | 尚未评分 |
-| 64 | — | — | 尚未评分 |
-| 72（CI agg） | real1、real2 | 6 | −2.7 / **+13.1** / −9.0（只画仿真）；命中率 +0.16 pt |
+| 1 | real1、real2 | 3 | +3.7 / +1.1 / +0.1；命中率 +0.00 pt |
+| 8 | real1、real2 | 3 | +3.5 / −2.7 / +0.3；命中率 +0.00 pt |
+| 16 | real1、real2 | 3 | −4.1 / +0.0 / −0.7；命中率 +0.07 pt |
+| 32 | real2、real3 | 6 | −1.0 / +4.4 / −3.2；命中率 −0.07 pt |
+| 64 | real1、real2、real4 | 6 | −1.6 / −1.6 / −0.6；命中率 +0.04 pt |
+| 72（CI agg） | real1、real2 | 6 | −3.5 / +1.2 / −1.6；命中率 +0.09 pt |
 | 128 | — | — | 尚未评分 |
 
-- **生成方式：** 登录节点 `bash /shared_nfs/perzhang/kimi/k3/dashboard_add.sh C`（新并发的真跑和仿真落到 `data/k3-cellA` 之后），重建本页、总入口的 Kimi 部分和本节；说明见 `/shared_nfs/perzhang/kimi/notes/K3_DASHBOARD.md`。本节 2026-12-02 08:58 UTC 生成。
+- **生成方式：** 登录节点 `bash /shared_nfs/perzhang/kimi/k3/dashboard_add.sh C`（新并发的真跑和仿真落到 `data/k3-cellA` 之后），重建本页、总入口的 Kimi 部分和本节；说明见 `/shared_nfs/perzhang/kimi/notes/K3_DASHBOARD.md`。本节 2026-12-04 08:06 UTC 生成。
 <!-- k3-cellA:end -->
 
 ## MiniMax-M3.1-Flash 1P1D：advice 并行寻优
