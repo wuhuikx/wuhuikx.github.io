@@ -267,10 +267,10 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
 直接打开即可，不需要登录。
 
 - **规则：** Cell C 只做检验。真实数据只用来验证仿真、定位模型错误，不参与拟合，也不用来选 law（owner 11-26，11-30 重申）。DSv4.1 要闭环，Cell C 必须达标（owner 11-28）。
-- **对象：** 两台 MI355X（g24 + g27）上的 2P2D：2 个 P（TP2，DPA2 + EP2）、2 个 D（TP4，DPA4），Mooncake P/D，两台机器上都有 Store。负载 c600:900，seed 118。真跑 c2_r3（11-28，录制树与 law 相同，0510b4492，有效）；评分基准是 c2_r2、c2_r3 的平均，两者相差约 2%。c2_r2 没有 Prometheus 采集，所以页面上只画 c2_r3。
-- **当前结果 i3xC（3 个 seed）：** F1 按发送顺序接收、F7 DP 唤醒不对称、F8c 固定的转发延迟、F10 按 uvloop 建模的接收加 router 连接池及其确定性修正，加 F2′ 前向期间的设备拷贝争用和多 P 多 D 的网卡与 Store 分摊项，按 owner 12-01、12-02 的 seed 规则通过校准门槛。页面只画真跑 c2_r3 和 i3xC。
-- **结果（对两次真跑 c2_r2、c2_r3 平均）：** TTFT P90 **−11.0%**（−14.4 ~ −8.2），**还差 1.0 pt 进 10%**；TPOT P90 +1.7%，吞吐/GPU +0.8%，命中率 0.0 pt（仿真 95.90%），未命中量 −0.2%。误差在突发之后几分钟的回落：仿真消化积压太快。i3xC 加 law J、再加 cross_context law 的两组正在过门槛。逐项排查见 [#823](https://github.com/wuhuikx/LLM-Booster/issues/823)。
-- **生成方式：** g08 上 `~perzhang/agent_scratch/752/dash/1201/build/build_dash_1201.sh cellc`，由 DSv4.1 线维护；只含当前结果的页面 `dsv41_cellC_2p2d_current.html` 12-02 07:1x UTC 生成，多组仿真的完整页保留在 `dsv41_cellC_2p2d_test.html`。
+- **对象：** 两台 MI355X（g24 + g27）上的 2P2D：2 个 P（TP2，DPA2 + EP2）、2 个 D（TP4，DPA4），Mooncake P/D，两台机器上都有 Store。负载 c600:900，seed 118。真跑 c2_r3（11-28，录制树与 law 相同，0510b4492，有效）。评分基准：owner 12-04 裁定只用 c2_r3；c2_r2（旧引擎 aff81d67，未开 OFFLOAD_PROFILE，P0 在共享的 g08 上）降为参考，两者相差约 2%。页面上只画 c2_r3。
+- **当前结果 i3xC（6 个 seed）：** F1 按发送顺序接收、F7 DP 唤醒不对称、F8c 固定的转发延迟、F10 按 uvloop 建模的接收加 router 连接池及其确定性修正，加 F2′ 前向期间的设备拷贝争用和多 P 多 D 的网卡与 Store 分摊项，按 owner 12-01、12-02 的 seed 规则通过校准门槛。页面只画真跑 c2_r3 和 i3xC。
+- **结果（对 c2_r3，6 个 seed）：** TTFT P90 **−9.4%**（−13.5 ~ −5.0，SE 1.2），**进 10%**；TPOT P90 +1.0%，吞吐/GPU +0.7%，命中率 0.0 pt（仿真 95.90%），未命中量 0.0%。参考：对 c2_r2、c2_r3 平均 −10.3%。误差在突发分钟和随后几分钟的回落：仿真消化积压太快。law J、cross_context、host 争用列三组过门槛后未采用；修正链 i3xCA-IRS（只用校准数据）在做。逐项排查见 [#823](https://github.com/wuhuikx/LLM-Booster/issues/823)。
+- **生成方式：** g08 上 `~perzhang/agent_scratch/752/dash/1201/build/build_dash_1201.sh cellc`，由 DSv4.1 线维护；只含当前结果的页面 `dsv41_cellC_2p2d_current.html` 12-04 06:01 UTC 重建（owner 12-04 基准），多组仿真的完整页保留在 `dsv41_cellC_2p2d_test.html`。
 
 ## GLM-5.3-Flash 与 qwen3.8 flash（单独页面）
 
