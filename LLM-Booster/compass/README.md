@@ -5,6 +5,7 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
 ## 页面一览
 
 - **总入口（所有模型，在一个页面里选）：<https://wuhuikx.github.io/LLM-Booster/compass/index.html>**。「总览」页：评分点在 10% 以内的个数、仿真提速中位数、校准耗时等汇总数字；每个评分点一个色块的精度一览（悬停看各项误差，点击进入该配置）；各配置每个点的仿真提速图；使用仿真前的校准 + 拟合耗时图；以及 [#823](https://github.com/wuhuikx/LLM-Booster/issues/823) 的全部精度表（按各线最新的评分数据更新）。顶部选模型（DeepSeek-V4.1-Flash、MiniMax-M3.1-Flash、GLM-5.3-Flash、qwen3.8 flash、Kimi），再选 Cell 和配置：先显示该配置的精度表和说明，交互看板在同一页下方加载（3 MB 以下的自动加载，更大的点一下再加载，避免整页卡住）。还没有页面的配置（MiniMax-M3.1-Flash 的 Cell B / C、Kimi-K3 的 Cell B、已移交的 Kimi-K3.1）显示状态卡片。地址栏 `#v=模型.配置` 记录当前选择，可直接分享。
+- **新版总入口预览（InferenceX 格式，真跑 vs 仿真曲线）：<https://wuhuikx.github.io/LLM-Booster/compass/index_v2_preview.html>**。第一页「推理性能（真跑 vs 仿真）」：选模型和部署配置（可多选叠加），默认纵轴每 GPU 吞吐、横轴交互性（1/TPOT P90），两轴都可切换（TTFT、TPOT、E2E 等）；每个配置一条真跑曲线（实线）和一条仿真曲线（虚线，各 seed 平均，带 seed 范围），点按并发排列，悬停看真跑、仿真和误差，图下有逐点表。其余几页（精度表、校准开销、详细页面）与现在的总入口内容相同。确认后替换上面的总入口。
 - **统一看板（所有配置，可切换）：<https://wuhuikx.github.io/LLM-Booster/compass/dashboard.html>**，见下一节。
 - 详细页（每个配置单独一页，含旧定律的对照曲线）：[DSv4.1 DPA4](https://wuhuikx.github.io/LLM-Booster/compass/cellA_v2_dpa4_dashboard.html) · [DSv4.1 DEPA2](https://wuhuikx.github.io/LLM-Booster/compass/cellA_v2_depa2_dashboard.html) · [DSv4.1 1P1D / 2P1D](https://wuhuikx.github.io/LLM-Booster/compass/cellB_dashboard.html) · [M3.1 TP4](https://wuhuikx.github.io/LLM-Booster/compass/m31_cellA_dashboard.html)
 - DSv4.1 两机 2P2D 检验页（只做检验，不参与拟合）：[2P2D c600，当前结果 i3xC](https://wuhuikx.github.io/LLM-Booster/compass/cellC_2p2d_test_dashboard.html)，见「Cell C：DSv4.1 2P2D 检验」一节。
