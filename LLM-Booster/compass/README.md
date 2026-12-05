@@ -325,9 +325,9 @@ c=512 按每 lane 预热 2 次加 3600 s 的 agentic 预热宽限录制，仿真
 | 32 | real2、real3 | 6 | −1.0 / +4.4 / −3.2；命中率 −0.07 pt |
 | 64 | real1、real2、real4 | 6 | −1.6 / −1.6 / −0.6；命中率 +0.04 pt |
 | 72（CI agg） | real1、real2 | 6 | −3.5 / +1.2 / −1.6；命中率 +0.09 pt |
-| 128 | — | — | 尚未评分 |
+| 128 | real2、real3 | 6 | −1.6 / −8.8 / +3.7；命中率 −0.08 pt |
 
-- **生成方式：** 登录节点 `bash /shared_nfs/perzhang/kimi/k3/dashboard_add.sh C`（新并发的真跑和仿真落到 `data/k3-cellA` 之后），重建本页、总入口的 Kimi 部分和本节；说明见 `/shared_nfs/perzhang/kimi/notes/K3_DASHBOARD.md`。本节 2026-12-04 08:06 UTC 生成。
+- **生成方式：** 登录节点 `bash /shared_nfs/perzhang/kimi/k3/dashboard_add.sh C`（新并发的真跑和仿真落到 `data/k3-cellA` 之后），重建本页、总入口的 Kimi 部分和本节；说明见 `/shared_nfs/perzhang/kimi/notes/K3_DASHBOARD.md`。本节 2026-12-05 02:40 UTC 生成。
 <!-- k3-cellA:end -->
 
 ## MiniMax-M3.1-Flash 1P1D：advice 并行寻优
