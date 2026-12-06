@@ -77,7 +77,7 @@ footer { border-top: 1px solid var(--rule); padding-top: 1rem; }
   <h1>DSv4.1 PD c32 / c64 配置寻优</h1>
   <p class="lede">按 <a href="https://github.com/ROCm/ATOM/blob/main/recipes/DeepSeek-V4.1-Flash-PD.md">ROCm/ATOM recipes/DeepSeek-V4.1-Flash-PD.md</a>
   的 c32、c64 配置做 Compass 仿真，再在仿真里换其它并行形状和 P/D 配比，找比 recipe 更优的部署。</p>
-  <p class="status"><span class="chip ok">最终报告</span> <span class="chip pend">真机验证待补</span> 数据截至 2026-12-06 06:19 UTC。仿真部分已定稿（只作参考的开关对比已按要求砍掉）；3 段同节点对真机验证在 GPU 队列中，结果出来后补入本页。</p>
+  <p class="status"><span class="chip ok">最终报告</span> <span class="chip pend">真机验证待补</span> 数据截至 2026-12-06 06:33 UTC。仿真部分已定稿（只作参考的开关对比已按要求砍掉）；3 段同节点对真机验证在 GPU 队列中，结果出来后补入本页。</p>
 </header>
 
 <section>
@@ -141,6 +141,9 @@ footer { border-top: 1px solid var(--rule); padding-top: 1rem; }
   “盲测”是打开留出点之前登记哈希的预测（final1，sha256 28b41174b0fa…）；“事后”是诊断修正之后（final3）用 seed 42 重算，不是盲测。</p>
   <div class="tbl"><table><thead><tr><th>留出点</th><th>conc</th><th>配置（GPU）</th><th>实测 x</th><th>实测 y</th><th>x 盲测</th><th>x 事后</th><th>y 盲测</th><th>y 事后</th><th>TTFT P50 盲测</th><th>TTFT P50 事后</th><th>TTFT P90 盲测</th><th>TTFT P90 事后</th><th>ITL P90 盲测</th><th>ITL P90 事后</th></tr></thead><tbody><tr><td><b>A12H</b></td><td>c32</td><td>P DEP4 + D TP8（12）</td><td class="n">285.3</td><td class="n">20,821</td><td class="n ">+3.6%</td><td class="n bad">+26.2%</td><td class="n ">+0.3%</td><td class="n ">+0.9%</td><td class="n bad">+14.8%</td><td class="n ">+0.3%</td><td class="n warn">+9.8%</td><td class="n ">+0.8%</td><td class="n ">−3.4%</td><td class="n bad">−20.7%</td></tr><tr><td><b>BP12</b></td><td>c32</td><td>P DEP2 + D TP8（10）</td><td class="n">266.1</td><td class="n">24,964</td><td class="n bad">+17.0%</td><td class="n bad">+50.4%</td><td class="n ">+0.5%</td><td class="n ">+0.8%</td><td class="n bad">+11.9%</td><td class="n ">−0.3%</td><td class="n warn">+6.5%</td><td class="n ">+0.8%</td><td class="n bad">−14.5%</td><td class="n bad">−33.5%</td></tr><tr><td><b>A34</b></td><td>c64</td><td>P DEP4 + D DEP8（12）</td><td class="n">342.1</td><td class="n">38,546</td><td class="n warn">+8.6%</td><td class="n ">+4.9%</td><td class="n ">−0.7%</td><td class="n ">+0.2%</td><td class="n bad">+14.3%</td><td class="n ">+0.4%</td><td class="n bad">+12.3%</td><td class="n ">+2.6%</td><td class="n warn">−7.9%</td><td class="n ">−4.7%</td></tr><tr><td><b>BP3MX</b></td><td>c64</td><td>P DEP2 + D DEP8（10）</td><td class="n">354.4</td><td class="n">46,223</td><td class="n ">+0.7%</td><td class="n ">−0.4%</td><td class="n ">−0.8%</td><td class="n ">−0.6%</td><td class="n bad">+12.0%</td><td class="n ">+2.1%</td><td class="n warn">+6.2%</td><td class="n ">+0.1%</td><td class="n ">−0.7%</td><td class="n ">+0.4%</td></tr></tbody></table></div>
   <p class="note">标色：|误差| &gt; 5% 黄，&gt; 10% 红。4 点的事后预测都用 final3g01L 定律集（c32 的 D TP8 按 g01 类节点定价，D 都在 g01；D DEP8 的定律与节点无关）。c32 两点的 x 事后误差仍有 +26% / +50%：这个并发下 x 是刀刃指标（见下），单个 seed 的 x 波动很大。A12H、BP12 的 seed 43–47 正在补跑，跑完后给出事后预测的波动范围，看实测是否落在其中。</p>
+  <p><b>Prometheus 实测对仿真时间序列：</b><a href="dsv41_pd_c32c64_prom.html">4 个留出点的对比页</a>（每个留出点 21 个面板：TTFT、ITL、P/D 队列与排队时间、KV 块、decode batch、KV 传输等待、缓存命中、每步前向时间等；
+  两边都从第一个计分请求起对齐，0–1800 s，5 s 一点；仿真为 final3g01L、seed 42 的事后运行）。Decode ITL 每分钟 P50 的窗口均值误差：A12H −2.1%、BP12 −5.9%、A34 −5.1%、BP3MX −3.6%。</p>
+  <p class="note">逐请求对照只有 A12H 有：另外三条记录在整次服务期间（窗口之外）记录过 JIT 编译，对照工具按规则拒绝生成；这三个 1800 s 窗口本身的 JIT 检查都是 0 次。Overall TTFT 面板只有实测曲线（路由器按墙钟计时，仿真没有这条序列）。</p>
   <h3>c32 的 x：单个 seed 与 seed 波动</h3>
   <p>c32 的 x 随 seed 变化很大，所以单看 seed 42 的误差不够；下表把实测 x 放到盲测和事后预测的 seed 42–47 范围里看。</p>
   <div class="tbl"><table><thead><tr><th>留出点</th><th>实测 x</th><th>盲测 x（seed 42–47 范围）</th><th>事后 x（seed 42）</th><th>事后 x 范围（seed 数）</th><th>事后 x 均值（误差）</th><th>实测在事后范围内</th></tr></thead><tbody><tr><td><b>A12H</b></td><td class="n">285.3</td><td class="n">291–584</td><td class="n">359.9</td><td class="n">跑中（已完成 1/6）</td><td class="n">–</td><td>–</td></tr><tr><td><b>BP12</b></td><td class="n">266.1</td><td class="n">306–585</td><td class="n">400.2</td><td class="n">跑中（已完成 1/6）</td><td class="n">–</td><td>–</td></tr></tbody></table></div>
@@ -210,7 +213,7 @@ footer { border-top: 1px solid var(--rule); padding-top: 1rem; }
     <li><b>已砍掉（只作参考，不影响结论）：</b>Store 128 / 512 GiB 开关，c32 的 early handoff 与 Store 开关，2P1D / 1P2D / D TP8@c64 的多 seed 复核，c64 两个留出点事后预测的多 seed。这些形状在单 seed 下都没有显示增益。</li>
   </ul>
 </section>
-<footer class="note">生成：2026-12-06 06:19 UTC。Compass 任务跟踪见 <a href="https://github.com/wuhuikx/LLM-Booster/issues/791">#791</a>；其它看板见 <a href="index.html">总入口</a>。</footer>
+<footer class="note">生成：2026-12-06 06:33 UTC。Compass 任务跟踪见 <a href="https://github.com/wuhuikx/LLM-Booster/issues/791">#791</a>；其它看板见 <a href="index.html">总入口</a>。</footer>
 </main>
 <script>(function () {
   var tip = document.getElementById('tip');
