@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Step roofline 对比</title>
+<style>
+:root {
+  color-scheme: light;
+  --surface: #ffffff; --surface-2: #f6f6f6; --band: #ececec; --rule: #dddddd; --grid: #e6e6e6;
+  --text: #191919; --text-2: #666666; --link: #1757ac;
+  --law: #257de0; --roof: #f47230; --conn: #b3b3b3;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --surface: #191919; --surface-2: #222222; --band: #2c2c2c; --rule: #3a3a3a; --grid: #2e2e2e;
+    --text: #efefef; --text-2: #9c9c9c; --link: #84b9f3;
+    --law: #338ced; --roof: #e76624; --conn: #5c5c5c;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #191919; --surface-2: #222222; --band: #2c2c2c; --rule: #3a3a3a; --grid: #2e2e2e;
+  --text: #efefef; --text-2: #9c9c9c; --link: #84b9f3;
+  --law: #338ced; --roof: #e76624; --conn: #5c5c5c;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface); color: var(--text);
+  font: 14px/1.6 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 24px; margin: 0 0 6px; }
+h2 { font-size: 18px; margin: 36px 0 10px; padding-top: 8px; border-top: 1px solid var(--rule); }
+h3 { font-size: 15px; margin: 22px 0 8px; }
+p, li { max-width: 960px; }
+a { color: var(--link); }
+code { font: 12.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--surface-2);
+  padding: 1px 4px; border-radius: 3px; word-break: break-all; }
+.lead { font-size: 15px; }
+.meta { color: var(--text-2); font-size: 13px; }
+.scroll { overflow-x: auto; }
+table.t { border-collapse: collapse; margin: 6px 0 4px; font-size: 13px; }
+table.t th, table.t td { padding: 4px 9px; border-bottom: 1px solid var(--rule); vertical-align: top; text-align: left; }
+table.t th { font-weight: 600; background: var(--surface-2); white-space: nowrap; }
+table.t th.c { text-align: center; }
+table.t .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.t td.note { color: var(--text-2); min-width: 220px; }
+table.t tr.sub td { color: var(--text-2); }
+table.t tr.sub td b { color: var(--text); }
+.legend { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; font-size: 13px; margin: 6px 0 4px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.bandsw { width: 18px; height: 10px; background: var(--band); display: inline-block; }
+.facets { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px 20px; }
+.facet h4 { margin: 4px 0 2px; font-size: 14px; }
+.facet svg { width: 100%; height: auto; display: block; }
+.facet svg text { fill: var(--text-2); font-size: 10.5px; }
+.facet svg text.grp { fill: var(--text); font-weight: 600; font-size: 11px; }
+.facet svg text.dl { font-size: 10px; fill: var(--text); }
+.hit { fill: transparent; }
+.row:hover .hit { fill: var(--surface-2); }
+#tip { position: fixed; pointer-events: none; z-index: 10; background: var(--surface); color: var(--text);
+  border: 1px solid var(--rule); border-radius: 6px; padding: 6px 9px; font-size: 12.5px; line-height: 1.5;
+  box-shadow: 0 2px 10px rgba(0,0,0,.15); display: none; max-width: 300px; }
+#tip .k { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+.theme { float: right; font-size: 12px; }
+.theme button { font: inherit; background: var(--surface-2); color: var(--text); border: 1px solid var(--rule);
+  border-radius: 4px; padding: 2px 8px; cursor: pointer; }
+ul.tight li { margin: 2px 0; }
+</style>
+</head>
+<body>
+<main>
+<div class="theme"><button id="themeBtn" type="button">切换深浅色</button></div>
+<h1>Step roofline：#791 配置只换 step 定价</h1>
+<p class="meta">2026-12-06 · 已完成 4 个模型（DeepSeek-V4.1-Flash、GLM-5.3-Flash、Qwen3.8-Flash-Next、Kimi-K3），MiniMax-M3.1-Flash 的 Cell B / C 重跑中 · 任务见 <a href="https://github.com/wuhuikx/LLM-Booster/issues/791">#791</a>，正式精度表见 <a href="https://github.com/wuhuikx/LLM-Booster/issues/823">#823</a></p>
+
+<p class="lead">把 #791 每个已评分配置的仿真重跑一遍，<b>只把 step law 换成 step roofline</b>（<code>--step-roofline</code>，每个模块取 kernel 下限、FLOPs / 峰值算力、访存量 / 带宽和通信时间中的最大值，不拟合任何参数），其余全部不变：代码树（只加 roofline 代码）、host law、KV 链路和 Store law、负载、发送顺序、部署参数。用各条线自己的评分工具，对比 #823 用的同一批有效真跑。</p>
+<p class="lead"><b>结论：</b>只用 roofline，step 普遍被算快，decode 尤其明显，TPOT P90 在大多数点偏快 20–85%；闭环客户端因此多发请求：GLM、Qwen 在高并发下仿真吞吐是真跑的 2–5.5 倍，DSv4.1 吞吐误差 −12% ~ +21%，Kimi +32% ~ +51%。正式 law 在同样的点上多数在 5% 以内。roofline 给的是“每个 kernel 都跑到硬件上限”时的下界，不能代替按当前 kernel 校准的 law 来预测真跑。</p>
+
+<h2>汇总</h2>
+<p>每格是平均绝对误差（左 law，右 roofline），最后两列是 TTFT P90、TPOT P90、吞吐三项都在 10% 以内的点数。</p>
+<div class="scroll"><table class=t><thead><tr><th rowspan=2>模型</th><th rowspan=2>范围</th><th rowspan=2 class=num>点数</th><th colspan=2 class=c>TTFT P90</th><th colspan=2 class=c>TPOT P90</th><th colspan=2 class=c>吞吐/GPU</th><th colspan=2 class=c>三项都在 10% 内</th></tr><tr><th class=num>law</th><th class=num>roofline</th><th class=num>law</th><th class=num>roofline</th><th class=num>law</th><th class=num>roofline</th><th class=num>law</th><th class=num>roofline</th></tr></thead><tbody>
+<tr><td>DeepSeek-V4.1-Flash</td><td>全部</td><td class=num>21</td><td class=num>3.6%</td><td class=num><b>14.0%</b></td><td class=num>2.7%</td><td class=num><b>23.8%</b></td><td class=num>1.1%</td><td class=num><b>9.1%</b></td><td class=num>20/21</td><td class=num><b>5/21</b></td></tr>
+<tr class=sub><td></td><td>Cell A v2 DPA4</td><td class=num>7</td><td class=num>2.9%</td><td class=num><b>13.3%</b></td><td class=num>3.4%</td><td class=num><b>20.0%</b></td><td class=num>1.4%</td><td class=num><b>11.3%</b></td><td class=num>7/7</td><td class=num><b>2/7</b></td></tr>
+<tr class=sub><td></td><td>Cell A v2 DEPA2</td><td class=num>7</td><td class=num>3.0%</td><td class=num><b>9.8%</b></td><td class=num>3.8%</td><td class=num><b>14.9%</b></td><td class=num>1.6%</td><td class=num><b>6.5%</b></td><td class=num>7/7</td><td class=num><b>3/7</b></td></tr>
+<tr class=sub><td></td><td>Cell B 1P1D / 2P1D</td><td class=num>6</td><td class=num>4.0%</td><td class=num><b>17.4%</b></td><td class=num>0.9%</td><td class=num><b>34.5%</b></td><td class=num>0.2%</td><td class=num><b>9.2%</b></td><td class=num>5/6</td><td class=num><b>0/6</b></td></tr>
+<tr class=sub><td></td><td>Cell C 2P2D</td><td class=num>1</td><td class=num>9.4%</td><td class=num><b>27.5%</b></td><td class=num>1.0%</td><td class=num><b>47.9%</b></td><td class=num>0.7%</td><td class=num><b>11.6%</b></td><td class=num>1/1</td><td class=num><b>0/1</b></td></tr>
+<tr><td>GLM-5.3-Flash</td><td>全部</td><td class=num>14</td><td class=num>3.3%</td><td class=num><b>43.6%</b></td><td class=num>3.4%</td><td class=num><b>60.4%</b></td><td class=num>1.4%</td><td class=num><b>112.0%</b></td><td class=num>14/14</td><td class=num><b>0/14</b></td></tr>
+<tr class=sub><td></td><td>Cell A TP4 + MTP3</td><td class=num>7</td><td class=num>4.0%</td><td class=num><b>47.8%</b></td><td class=num>4.0%</td><td class=num><b>61.8%</b></td><td class=num>1.7%</td><td class=num><b>95.9%</b></td><td class=num>7/7</td><td class=num><b>0/7</b></td></tr>
+<tr class=sub><td></td><td>Cell B 1P1D</td><td class=num>7</td><td class=num>2.6%</td><td class=num><b>39.3%</b></td><td class=num>2.9%</td><td class=num><b>59.0%</b></td><td class=num>1.2%</td><td class=num><b>128.2%</b></td><td class=num>7/7</td><td class=num><b>0/7</b></td></tr>
+<tr><td>Qwen3.8-Flash-Next</td><td>全部</td><td class=num>7</td><td class=num>2.0%</td><td class=num><b>62.0%</b></td><td class=num>3.8%</td><td class=num><b>64.5%</b></td><td class=num>1.0%</td><td class=num><b>148.0%</b></td><td class=num>7/7</td><td class=num><b>0/7</b></td></tr>
+<tr><td>Kimi-K3</td><td>全部</td><td class=num>3</td><td class=num>2.9%</td><td class=num><b>47.0%</b></td><td class=num>1.3%</td><td class=num><b>34.9%</b></td><td class=num>0.8%</td><td class=num><b>42.7%</b></td><td class=num>3/3</td><td class=num><b>0/3</b></td></tr>
+</tbody></table></div>
+
+<h2>逐点误差</h2>
+<div class="legend">
+  <span><i class="sw" style="background:var(--law)"></i>正式 law（#823 的 seed 平均）</span>
+  <span><i class="sw" style="background:var(--roof)"></i>step roofline（1 个 seed）</span>
+  <span><i class="bandsw"></i>±10%</span>
+  <span class="meta">误差 = 仿真 / 有效真跑平均 − 1。悬停看数值，完整数字见下方各模型表格。</span>
+</div>
+<div class="facets" id="facets"></div>
+
+<h2>误差从哪里来</h2>
+<p>把真跑记录里每个 step 用 roofline 重新定价，和实测的设备时间比（各模型 agent 的 step 对比工具；1.00 表示定价等于实测，越小越被低估）：</p>
+<div class=scroll><table class=t><thead><tr><th>模型</th><th>decode：roofline / 实测</th><th>prefill：roofline / 实测</th><th>draft</th><th>说明</th></tr></thead><tbody>
+<tr><td>DeepSeek-V4.1-Flash</td><td>0.37（DPA4，1 条序列）· 0.60–0.67（DEPA2）· 0.66–0.93（5–30 条）</td><td>16–32k：1.00–1.06 · 1–16k：0.80–0.95 · ≤1k：0.53–0.58</td><td>0.52–0.70</td><td class=note>decode 的定价几乎全是读权重（DPA4：GEMM 1.5 ms、MoE 1.0 ms、LM head 0.2 ms），实测多出的部分应是受延迟限制的小 kernel 和集合通信</td></tr>
+<tr><td>GLM-5.3-Flash</td><td>0.29（rung 1：2.98 / 10.3 ms）· 0.38–0.49（rung 2–8）· 0.32（rung 16）· 0.49（rung 64）</td><td>8k chunk：0.45 · &lt;64 token：0.05–0.17（由 host law 的 ~70 ms 启动项兜住）</td><td>0.21（rung 1：0.35 / 1.7 ms）</td><td class=note>约 580 个模块各按一次 roofline 加 1.54 µs floor 计，还原不出真跑每个 kernel 的开销</td></tr>
+<tr><td>Qwen3.8-Flash-Next</td><td>0.57（c8 中位）· 0.72（c128 中位）· 0.49（c1：4.17 / 8.52 ms）</td><td>约 0.25（c8、c128 中位 3.98、4.23 倍）</td><td>约 0.6（c1：0.62 / ~1.0 ms）</td><td class=note>c1 decode 的定价：GEMM 1.71 ms（floor + 读权重）、MoE 1.15、stream kernel 0.50、LM head 0.20</td></tr>
+<tr><td>Kimi-K3</td><td>0.58–0.64（c64、c128 合计 1.56–1.71 倍）</td><td>0.51–0.57（合计 1.74–1.97 倍）</td><td>0.41（2.4 倍）</td><td class=note>低估最多的是 DCP8 下的 MLA 注意力（decode 约 3.5 倍）和每层的小 kernel（约 8 倍），MoE 不是主要缺口</td></tr>
+</tbody></table></div>
+<ul class="tight">
+<li><b>decode 普遍被低估。</b>roofline 算出的 decode 几乎只有读权重的时间；实测多出来的是每层大量小 kernel 的启动和 floor 开销、集合通信，以及 MLA / 稀疏注意力等不到峰值的 kernel。</li>
+<li><b>prefill 因模型而异。</b>DSv4.1 的大 chunk 基本准；GLM、Kimi 少算约一半；Qwen 少算到约四分之一。</li>
+<li><b>闭环放大。</b>step 算快了，aiperf 的闭环客户端更早发下一轮请求：中低并发时排队变短，TTFT 跟着偏低；高并发时同样窗口里多处理 2–4 倍请求，缓存状态随之不同，吞吐和 TTFT 偏得比单个 step 还多。</li>
+<li><b>排队饱和的点方向相反。</b>GLM、Qwen 的 c512 以及 DSv4.1 的高负载 P/D 点（r240、Cell B c256 / c307、2P2D），TTFT 由积压决定，roofline 多塞进来的请求让积压更长，TTFT 反而偏高 10–31%。</li>
+</ul>
+
+<h2>DeepSeek-V4.1-Flash（21 个点）</h2>
+<p class="meta">roofline 每个点被拒定价的 step 都是 0。逐条核对过确实是 roofline 定价：<code>run.json</code> 里 <code>step_roofline: true</code>，运行文件没有任何 step law，约 1.2 亿个定价项全部是 <code>roofline.*</code>。粗体为 roofline 超过 ±10% 的格子。</p>
+<div class=scroll><table class=t><thead><tr><th rowspan=2>配置</th><th rowspan=2>点</th><th rowspan=2>有效真跑</th><th colspan=2 class=c>TTFT P90</th><th colspan=2 class=c>TPOT P90</th><th colspan=2 class=c>吞吐/GPU</th><th colspan=2 class=c>命中率（pt）</th><th rowspan=2>说明</th></tr><tr><th class=num>law</th><th class=num>roofline</th><th class=num>law</th><th class=num>roofline</th><th class=num>law</th><th class=num>roofline</th><th class=num>law</th><th class=num>roofline</th></tr></thead><tbody>
+<tr><td>Cell A v2 DPA4</td><td>c1</td><td>real1</td><td class=num>−1.6</td><td class=num>−6.2</td><td class=num>−1.1</td><td class=num><b>−43.0</b></td><td class=num>+0.8</td><td class=num><b>+21.2</b></td><td class=num>+0.00</td><td class=num>+0.00</td><td class=note></td></tr>
+<tr><td>Cell A v2 DPA4</td><td>c8</td><td>real2</td><td class=num>−3.8</td><td class=num><b>−28.4</b></td><td class=num>+2.5</td><td class=num><b>−42.4</b></td><td class=num>+0.4</td><td class=num><b>+10.2</b></td><td class=num>−0.30</td><td class=num>−1.40</td><td class=note></td></tr>
+<tr><td>Cell A v2 DPA4</td><td>c32</td><td>real1, real2</td><td class=num>−2.8</td><td class=num><b>−23.6</b></td><td class=num>−2.7</td><td class=num><b>−19.6</b></td><td class=num>+1.3</td><td class=num><b>+14.1</b></td><td class=num>+0.00</td><td class=num>+0.00</td><td class=note></td></tr>
+<tr><td>Cell A v2 DPA4</td><td>c64</td><td>real2, real3</td><td class=num>+3.7</td><td class=num>−6.7</td><td class=num>+5.0</td><td class=num>−6.8</td><td class=num>−0.1</td><td class=num>+4.7</td><td class=num>−0.40</td><td class=num>−0.25</td><td class=note></td></tr>
+<tr><td>Cell A v2 DPA4</td><td>c128</td><td>real1, real2</td><td class=num>+4.2</td><td class=num>+3.5</td><td class=num>−1.6</td><td class=num><b>−11.2</b></td><td class=num>+0.8</td><td class=num>+5.9</td><td class=num>+0.10</td><td class=num>+0.00</td><td class=note></td></tr>
+<tr><td>Cell A v2 DPA4</td><td>c256</td><td>real1, real2</td><td class=num>+0.8</td><td class=num><b>−16.4</b></td><td class=num>−5.7</td><td class=num><b>−11.6</b></td><td class=num>+2.5</td><td class=num><b>+14.3</b></td><td class=num>+0.10</td><td class=num>+0.30</td><td class=note></td></tr>
+<tr><td>Cell A v2 DPA4</td><td>c512</td><td>real2, real3</td><td class=num>−3.5</td><td class=num>−8.2</td><td class=num>−4.9</td><td class=num>−5.0</td><td class=num>+4.2</td><td class=num>+9.2</td><td class=num>+0.00</td><td class=num>−0.85</td><td class=note></td></tr>
+<tr><td>Cell A v2 DEPA2</td><td>c1</td><td>real1, real2</td><td class=num>+3.5</td><td class=num>−4.4</td><td class=num>−1.6</td><td class=num><b>−34.1</b></td><td class=num>+0.6</td><td class=num><b>+14.5</b></td><td class=num>+0.20</td><td class=num>−0.25</td><td class=note></td></tr>
+<tr><td>Cell A v2 DEPA2</td><td>c8</td><td>real1</td><td class=num>+3.1</td><td class=num><b>−26.5</b></td><td class=num>−3.5</td><td class=num><b>−34.7</b></td><td class=num>−0.6</td><td class=num>+4.1</td><td class=num>−0.20</td><td class=num>−0.10</td><td class=note></td></tr>
+<tr><td>Cell A v2 DEPA2</td><td>c32</td><td>real1, real2, real3</td><td class=num>−2.2</td><td class=num><b>−18.5</b></td><td class=num>−2.5</td><td class=num>−6.3</td><td class=num>+0.8</td><td class=num>+8.6</td><td class=num>−0.20</td><td class=num>−0.17</td><td class=note></td></tr>
+<tr><td>Cell A v2 DEPA2</td><td>c64</td><td>real1, real2, real3</td><td class=num>+0.6</td><td class=num>+2.5</td><td class=num>+2.0</td><td class=num>−9.3</td><td class=num>+0.6</td><td class=num>+3.4</td><td class=num>−0.20</td><td class=num>+0.07</td><td class=note></td></tr>
+<tr><td>Cell A v2 DEPA2</td><td>c128</td><td>real1, real2</td><td class=num>−8.5</td><td class=num>−3.1</td><td class=num>−9.3</td><td class=num>−2.6</td><td class=num>+5.5</td><td class=num>+2.1</td><td class=num>+0.50</td><td class=num>+0.00</td><td class=note></td></tr>
+<tr><td>Cell A v2 DEPA2</td><td>c256</td><td>real1</td><td class=num>−1.8</td><td class=num>+4.8</td><td class=num>+1.1</td><td class=num>+6.1</td><td class=num>+0.5</td><td class=num>−0.5</td><td class=num>+0.90</td><td class=num>+4.70</td><td class=note></td></tr>
+<tr><td>Cell A v2 DEPA2</td><td>c512</td><td>real1, real2, real3</td><td class=num>−1.4</td><td class=num>−8.9</td><td class=num>+6.5</td><td class=num><b>+11.4</b></td><td class=num>+2.4</td><td class=num><b>−12.1</b></td><td class=num>+1.20</td><td class=num>+0.00</td><td class=note></td></tr>
+<tr><td>Cell B 1P1D / 2P1D</td><td>w1 c16</td><td>w1, w1r2</td><td class=num>+13.2</td><td class=num><b>−24.1</b></td><td class=num>−0.2</td><td class=num><b>−38.5</b></td><td class=num>−0.1</td><td class=num><b>+12.2</b></td><td class=num>+0.00</td><td class=num>−0.03</td><td class=note>law 的 +13.2 是已知未闭环项（D 端 PrefillDelayer 竞争）</td></tr>
+<tr><td>Cell B 1P1D / 2P1D</td><td>w1 c64</td><td>w1</td><td class=num>+3.4</td><td class=num><b>−16.1</b></td><td class=num>−1.7</td><td class=num><b>−19.6</b></td><td class=num>−0.1</td><td class=num>+7.1</td><td class=num>+0.00</td><td class=num>+0.09</td><td class=note></td></tr>
+<tr><td>Cell B 1P1D / 2P1D</td><td>2P1D c128</td><td>r2p1d2</td><td class=num>−1.9</td><td class=num>−1.2</td><td class=num>−0.7</td><td class=num><b>−21.9</b></td><td class=num>+0.1</td><td class=num>+4.9</td><td class=num>+0.01</td><td class=num>+0.09</td><td class=note></td></tr>
+<tr><td>Cell B 1P1D / 2P1D</td><td>r240</td><td>r240</td><td class=num>+3.4</td><td class=num><b>+15.7</b></td><td class=num>+1.3</td><td class=num><b>−36.3</b></td><td class=num>−0.6</td><td class=num>+8.2</td><td class=num>+0.00</td><td class=num>+0.08</td><td class=note></td></tr>
+<tr><td>Cell B 1P1D / 2P1D</td><td>c256</td><td>hi</td><td class=num>+0.8</td><td class=num><b>+16.4</b></td><td class=num>+0.6</td><td class=num><b>−40.9</b></td><td class=num>+0.2</td><td class=num>+9.5</td><td class=num>−0.01</td><td class=num>+0.10</td><td class=note></td></tr>
+<tr><td>Cell B 1P1D / 2P1D</td><td>c307</td><td>hi</td><td class=num>−1.3</td><td class=num><b>+30.9</b></td><td class=num>−1.1</td><td class=num><b>−49.5</b></td><td class=num>+0.1</td><td class=num><b>+13.1</b></td><td class=num>+0.02</td><td class=num>+0.19</td><td class=note></td></tr>
+<tr><td>Cell C 2P2D</td><td>c600</td><td>c2_r3</td><td class=num>−9.4</td><td class=num><b>+27.5</b></td><td class=num>+1.0</td><td class=num><b>−47.9</b></td><td class=num>+0.7</td><td class=num><b>+11.6</b></td><td class=num>+0.00</td><td class=num>+0.20</td><td class=note>law 列为 i3xC（6 seed，只比 c2_r3，owner 12-04）</td></tr>
+</tbody></table></div>
+
+<h2>GLM-5.3-Flash（14 个点）</h2>
+<p class="meta">同样逐条核对为 roofline 定价，被拒定价的 step 为 0。law 列是正式 law 的 seed 平均。</p>
+<div class=scroll><table class=t><thead><tr><th rowspan=2>配置</th><th rowspan=2>点</th><th rowspan=2>有效真跑</th><th colspan=2 class=c>TTFT P90</th><th colspan=2 class=c>TPOT P90</th><th colspan=2 class=c>吞吐/GPU</th><th colspan=2 class=c>命中率（pt）</th><th rowspan=2>说明</th></tr><tr><th class=num>law</th><th class=num>roofline</th><th class=num>law</th><th class=num>roofline</th><th class=num>law</th><th class=num>roofline</th><th class=num>law</th><th class=num>roofline</th></tr></thead><tbody>
+<tr><td>Cell A TP4 + MTP3</td><td>c1</td><td>real1, real2, real3</td><td class=num>+0.6</td><td class=num><b>−55.5</b></td><td class=num>−3.9</td><td class=num><b>−54.5</b></td><td class=num>+0.5</td><td class=num><b>+28.1</b></td><td class=num>+0.00</td><td class=num>+0.76</td><td class=note></td></tr>
+<tr><td>Cell A TP4 + MTP3</td><td>c8</td><td>real1, real2</td><td class=num>+1.8</td><td class=num><b>−28.0</b></td><td class=num>−1.2</td><td class=num><b>−57.9</b></td><td class=num>−0.6</td><td class=num><b>+24.9</b></td><td class=num>+0.00</td><td class=num>+0.03</td><td class=note></td></tr>
+<tr><td>Cell A TP4 + MTP3</td><td>c32</td><td>real1, real2, real3</td><td class=num>−6.6</td><td class=num><b>−47.4</b></td><td class=num>−5.3</td><td class=num><b>−68.1</b></td><td class=num>+0.6</td><td class=num><b>+70.2</b></td><td class=num>+0.00</td><td class=num>+0.43</td><td class=note></td></tr>
+<tr><td>Cell A TP4 + MTP3</td><td>c64</td><td>real1, real2, real3, real4, real5, real6, real7, real8, real9</td><td class=num>−5.6</td><td class=num><b>−84.1</b></td><td class=num>−3.1</td><td class=num><b>−75.5</b></td><td class=num>+0.9</td><td class=num><b>+155.4</b></td><td class=num>+0.20</td><td class=num>+5.35</td><td class=note></td></tr>
+<tr><td>Cell A TP4 + MTP3</td><td>c128</td><td>real1, real2</td><td class=num>+3.8</td><td class=num><b>−59.4</b></td><td class=num>−6.7</td><td class=num><b>−51.3</b></td><td class=num>−0.5</td><td class=num><b>+120.2</b></td><td class=num>−1.80</td><td class=num>+0.43</td><td class=note></td></tr>
+<tr><td>Cell A TP4 + MTP3</td><td>c256</td><td>real1, real2</td><td class=num>−0.6</td><td class=num><b>−50.1</b></td><td class=num>+5.9</td><td class=num><b>−65.5</b></td><td class=num>−0.7</td><td class=num><b>+139.2</b></td><td class=num>+0.00</td><td class=num>+1.84</td><td class=note></td></tr>
+<tr><td>Cell A TP4 + MTP3</td><td>c512</td><td>real1, real2</td><td class=num>+9.1</td><td class=num><b>+10.3</b></td><td class=num>−1.9</td><td class=num><b>−59.9</b></td><td class=num>+7.9</td><td class=num><b>+133.2</b></td><td class=num>−1.20</td><td class=num>−3.42</td><td class=note></td></tr>
+<tr><td>Cell B 1P1D</td><td>c1</td><td>real1</td><td class=num>−3.1</td><td class=num><b>−29.5</b></td><td class=num>−0.1</td><td class=num><b>−52.1</b></td><td class=num>+0.4</td><td class=num><b>+28.7</b></td><td class=num>+0.00</td><td class=num>+0.79</td><td class=note></td></tr>
+<tr><td>Cell B 1P1D</td><td>c8</td><td>real1</td><td class=num>−2.9</td><td class=num><b>−24.1</b></td><td class=num>+0.6</td><td class=num><b>−62.6</b></td><td class=num>+0.3</td><td class=num><b>+25.1</b></td><td class=num>+0.00</td><td class=num>−0.00</td><td class=note></td></tr>
+<tr><td>Cell B 1P1D</td><td>c32</td><td>real1</td><td class=num>−1.0</td><td class=num><b>−20.5</b></td><td class=num>+2.3</td><td class=num><b>−71.4</b></td><td class=num>−1.7</td><td class=num><b>+57.4</b></td><td class=num>+0.00</td><td class=num>−0.42</td><td class=note></td></tr>
+<tr><td>Cell B 1P1D</td><td>c64</td><td>real2</td><td class=num>+2.7</td><td class=num><b>−87.9</b></td><td class=num>−0.2</td><td class=num><b>−59.5</b></td><td class=num>−2.2</td><td class=num><b>+447.1</b></td><td class=num>−0.80</td><td class=num>+39.57</td><td class=note>真跑 prefill 饱和（TTFT P90 298 s，命中率 42%），roofline 不排队</td></tr>
+<tr><td>Cell B 1P1D</td><td>c128w5</td><td>real1</td><td class=num>−2.4</td><td class=num><b>−56.3</b></td><td class=num>−2.6</td><td class=num><b>−70.3</b></td><td class=num>+1.9</td><td class=num><b>+97.4</b></td><td class=num>+0.40</td><td class=num>−4.21</td><td class=note></td></tr>
+<tr><td>Cell B 1P1D</td><td>c256</td><td>real1, real2, real3, real4</td><td class=num>−6.2</td><td class=num><b>−45.9</b></td><td class=num>−6.2</td><td class=num><b>−50.1</b></td><td class=num>−1.8</td><td class=num><b>+127.6</b></td><td class=num>−1.30</td><td class=num>+3.19</td><td class=note></td></tr>
+<tr><td>Cell B 1P1D</td><td>c512</td><td>real1</td><td class=num>+0.1</td><td class=num><b>+11.1</b></td><td class=num>+8.0</td><td class=num><b>−47.0</b></td><td class=num>−0.1</td><td class=num><b>+113.8</b></td><td class=num>−0.90</td><td class=num>−1.05</td><td class=note></td></tr>
+</tbody></table></div>
+
+<h2>Qwen3.8-Flash-Next</h2>
+<h3>Cell A TP1 + MTP2（7 个点，对真跑评分）</h3>
+<div class=scroll><table class=t><thead><tr><th rowspan=2>配置</th><th rowspan=2>点</th><th rowspan=2>有效真跑</th><th colspan=2 class=c>TTFT P90</th><th colspan=2 class=c>TPOT P90</th><th colspan=2 class=c>吞吐/GPU</th><th colspan=2 class=c>命中率（pt）</th><th rowspan=2>说明</th></tr><tr><th class=num>law</th><th class=num>roofline</th><th class=num>law</th><th class=num>roofline</th><th class=num>law</th><th class=num>roofline</th><th class=num>law</th><th class=num>roofline</th></tr></thead><tbody>
+<tr><td>Cell A TP1 + MTP2</td><td>c1</td><td>real1, real2</td><td class=num>−3.1</td><td class=num><b>−65.8</b></td><td class=num>+1.7</td><td class=num><b>−47.3</b></td><td class=num>+2.4</td><td class=num><b>+38.1</b></td><td class=num>−0.01</td><td class=num>+0.45</td><td class=note></td></tr>
+<tr><td>Cell A TP1 + MTP2</td><td>c8</td><td>real1, real2</td><td class=num>−3.7</td><td class=num><b>−52.4</b></td><td class=num>−3.8</td><td class=num><b>−35.3</b></td><td class=num>−0.7</td><td class=num><b>+16.2</b></td><td class=num>+0.16</td><td class=num>−0.32</td><td class=note></td></tr>
+<tr><td>Cell A TP1 + MTP2</td><td>c32</td><td>real1, real2</td><td class=num>−2.7</td><td class=num><b>−80.8</b></td><td class=num>−3.9</td><td class=num><b>−59.3</b></td><td class=num>+2.5</td><td class=num><b>+47.8</b></td><td class=num>+0.40</td><td class=num>+1.24</td><td class=note></td></tr>
+<tr><td>Cell A TP1 + MTP2</td><td>c64</td><td>real1, real2</td><td class=num>−0.6</td><td class=num><b>−72.0</b></td><td class=num>+1.2</td><td class=num><b>−68.4</b></td><td class=num>−0.1</td><td class=num><b>+174.1</b></td><td class=num>−0.50</td><td class=num>−15.21</td><td class=note></td></tr>
+<tr><td>Cell A TP1 + MTP2</td><td>c128</td><td>real1, real2</td><td class=num>−0.2</td><td class=num><b>−68.1</b></td><td class=num>+2.3</td><td class=num><b>−76.5</b></td><td class=num>+0.4</td><td class=num><b>+254.5</b></td><td class=num>−1.57</td><td class=num>+7.46</td><td class=note></td></tr>
+<tr><td>Cell A TP1 + MTP2</td><td>c256</td><td>real1</td><td class=num>−0.5</td><td class=num><b>−65.5</b></td><td class=num>−4.7</td><td class=num><b>−80.5</b></td><td class=num>+0.5</td><td class=num><b>+261.3</b></td><td class=num>−0.49</td><td class=num>+5.43</td><td class=note></td></tr>
+<tr><td>Cell A TP1 + MTP2</td><td>c512</td><td>real1</td><td class=num>−3.5</td><td class=num><b>−29.4</b></td><td class=num>−8.8</td><td class=num><b>−84.5</b></td><td class=num>+0.2</td><td class=num><b>+243.9</b></td><td class=num>−1.97</td><td class=num>−2.54</td><td class=note>c512 为 w2、grace 3600</td></tr>
+</tbody></table></div>
+<h3>Cell B 1P1D（只做仿真，没有真跑）：roofline 对正式 law 仿真</h3>
+<p class="meta">ATOM 不支持 Qwen3.8 的 P/D 分离，没有真跑；这里比较的是同一点上 roofline 仿真相对 law 仿真的差异，不是精度。</p>
+<div class=scroll><table class=t><thead><tr><th>点</th><th class=num>TTFT P90 ms（law / roofline）</th><th class=num>差异</th><th class=num>TPOT P90 ms</th><th class=num>差异</th><th class=num>吞吐/GPU tok/s</th><th class=num>差异</th><th class=num>命中率 %</th><th class=num>差异（pt）</th></tr></thead><tbody>
+<tr><td>c1</td><td class=num>1,343 / 719</td><td class=num><b>−46.5%</b></td><td class=num>5.50 / 3.12</td><td class=num><b>−43.2%</b></td><td class=num>5,914 / 8,086</td><td class=num><b>+36.7%</b></td><td class=num>91.71 / 92.05</td><td class=num>+0.34</td></tr>
+<tr><td>c8</td><td class=num>1,147 / 717</td><td class=num><b>−37.5%</b></td><td class=num>6.90 / 4.53</td><td class=num><b>−34.4%</b></td><td class=num>21,710 / 24,710</td><td class=num><b>+13.8%</b></td><td class=num>94.89 / 94.59</td><td class=num>−0.30</td></tr>
+<tr><td>c32</td><td class=num>9,764 / 1,824</td><td class=num><b>−81.3%</b></td><td class=num>12.93 / 9.93</td><td class=num><b>−23.2%</b></td><td class=num>64,680 / 82,710</td><td class=num><b>+27.9%</b></td><td class=num>90.28 / 90.29</td><td class=num>+0.01</td></tr>
+<tr><td>c64</td><td class=num>303,400 / 57,030</td><td class=num><b>−81.2%</b></td><td class=num>9.17 / 11.80</td><td class=num><b>+28.6%</b></td><td class=num>18,790 / 78,110</td><td class=num><b>+315.8%</b></td><td class=num>37.24 / 48.88</td><td class=num>+11.63</td></tr>
+<tr><td>c128</td><td class=num>588,500 / 138,500</td><td class=num><b>−76.5%</b></td><td class=num>14.26 / 11.61</td><td class=num><b>−18.6%</b></td><td class=num>21,160 / 65,760</td><td class=num><b>+210.7%</b></td><td class=num>37.28 / 27.30</td><td class=num>−9.98</td></tr>
+<tr><td>c256</td><td class=num>1,171,000 / 297,200</td><td class=num><b>−74.6%</b></td><td class=num>7.23 / 12.22</td><td class=num><b>+69.2%</b></td><td class=num>14,870 / 66,370</td><td class=num><b>+346.4%</b></td><td class=num>11.20 / 20.68</td><td class=num>+9.48</td></tr>
+<tr><td>c512</td><td class=num>1,210,000 / 603,700</td><td class=num><b>−50.1%</b></td><td class=num>6.92 / 9.09</td><td class=num><b>+31.4%</b></td><td class=num>13,910 / 56,910</td><td class=num><b>+309.3%</b></td><td class=num>4.89 / 6.48</td><td class=num>+1.58</td></tr>
+</tbody></table></div>
+
+<h2>Kimi-K3（3 个点）</h2>
+<p class="meta">真跑数据取自 K3 看板里每条真跑的指标（用它算出的正式 law 误差与公布值一致）。TTFT P90 和命中率用看板口径：c72 的正式 law 按看板口径是 −9.4%，按 #823 的首 token 口径是 −3.5%。</p>
+<div class=scroll><table class=t><thead><tr><th rowspan=2>配置</th><th rowspan=2>点</th><th rowspan=2>有效真跑</th><th colspan=2 class=c>TTFT P90</th><th colspan=2 class=c>TPOT P90</th><th colspan=2 class=c>吞吐/GPU</th><th colspan=2 class=c>命中率（pt）</th><th rowspan=2>说明</th></tr><tr><th class=num>law</th><th class=num>roofline</th><th class=num>law</th><th class=num>roofline</th><th class=num>law</th><th class=num>roofline</th><th class=num>law</th><th class=num>roofline</th></tr></thead><tbody>
+<tr><td>Cell A TP8 + DCP8</td><td>c1</td><td>real1, real2</td><td class=num>+3.7</td><td class=num><b>−43.4</b></td><td class=num>+1.1</td><td class=num><b>−34.6</b></td><td class=num>+0.1</td><td class=num><b>+44.4</b></td><td class=num>+0.00</td><td class=num>+1.05</td><td class=note>DCP1、mono、DSpark 7</td></tr>
+<tr><td>Cell A TP8 + DCP8</td><td>c64</td><td>real1, real2, real4</td><td class=num>−1.6</td><td class=num><b>−61.7</b></td><td class=num>−1.6</td><td class=num><b>−40.7</b></td><td class=num>−0.6</td><td class=num><b>+51.4</b></td><td class=num>+0.04</td><td class=num>+1.04</td><td class=note>DCP8、DSpark 4、LMCache 192</td></tr>
+<tr><td>Cell A TP8 + DCP8</td><td>c72 agg</td><td>real1, real2</td><td class=num>−3.5</td><td class=num><b>−36.0</b></td><td class=num>+1.2</td><td class=num><b>−29.5</b></td><td class=num>−1.6</td><td class=num><b>+32.4</b></td><td class=num>+0.09</td><td class=num>+0.31</td><td class=note>CI agg，不开 DSpark；law 的 TTFT 按看板口径为 −9.4</td></tr>
+</tbody></table></div>
+
+<h2>没有跑的点</h2>
+<ul class="tight">
+<li>Kimi-K3 c8 / c16 / c32：它们的 host law 和 offload 配置只在 Crusoe 集群上，没有用别的 host law 顶替（否则就不是“只换 step 定价”）。</li>
+<li>Kimi-K3 c128：跑的时候还没有公布的有效真跑（12-05 已评分，可补跑）；Kimi-K3 Cell B：没有 kit，也没有真跑。</li>
+<li>所有模型都只跑 1 个 seed（roofline 的误差是几十个百分点，远大于 seed 波动）。</li>
+<li>MiniMax-M3.1-Flash：Cell A 6 个点已完成（TTFT P90 −28 ~ −45%，TPOT P90 −3 ~ −71%，吞吐 +3 ~ +92%）；Cell B / C 第一轮实际按 law 定价（脚本环境变量名不一致），已修复并加了定价方式检查，正在重跑，完成后补进本页。另一组 M3.1 1P1D 的 roofline 对比见 <a href="m31_1p1d_roofline_compare.html">kernel 优化到位对比页</a>。</li>
+</ul>
+
+<h2>代码</h2>
+<p>只用 roofline 给 step 定价时，主线 <code>feature/atomcompass_new</code> 对这 4 个模型都会拒绝定价（各模型的 roofline 类、drafter 布局都缺），下面的分支补齐了。每个分支都有手算单元测试；同一代码树上换回 law 定价时，结果和正式运行逐字节一致。都在 g08 本地，没有 push。</p>
+<div class=scroll><table class=t><thead><tr><th>模型</th><th>分支（只在本地，未 push）</th><th>g08 路径</th><th>内容</th></tr></thead><tbody>
+<tr><td>DeepSeek-V4.1-Flash</td><td><code>rl791/dsv41-ab（09121af34 + 4 个提交）、rl791/dsv41-c（i3xC 48b146eff + 同 4 个）</code></td><td><code>/var/tmp/perzhang_rl791/dsv41/ATOM</code></td><td class=note>主线的 roofline 不能单独给 DSv4.1 定价，补了 4 处：仅 roofline 的运行方式；fp8 KV 下的 Attention / DraftAttention；DP 下 DSpark 的 MoE 汇总行；P/D 中 P 端整组空跑 step。344 + 295 个测试通过</td></tr>
+<tr><td>GLM-5.3-Flash</td><td><code>rl791-glm（16c7fd146、8aaa3fbcd，基于 #4180 / #4179 / #4177）</code></td><td><code>/var/tmp/perzhang_rl791/glm/ATOM</code></td><td class=note>kpool 索引、indexer 的 FWHT fp8、fp32 router gate、SwiGLU；Glm5NextMTP 进串行 drafter（#4186）。新增 14 个测试</td></tr>
+<tr><td>Qwen3.8-Flash-Next</td><td><code>rl791/qwen-roofline（986d558d3、a6636604a，基于 #4179）</code></td><td><code>/var/tmp/perzhang_rl791/qwen/ATOM</code></td><td class=note>qsa_attention、hc_mix 两种定价和 Qwen4-Exp 走查（PLE、分组 / 门控 norm、Qwen4ExpMTP，#4187）；Qwen P/D 沿用 fork-slot GDN checkpoint 的开关。新增 16 个测试</td></tr>
+<tr><td>Kimi-K3</td><td><code>rl791/kimi（9b41f5a58，基于 K3 仿真树 c2ee1db10）</code></td><td><code>/var/tmp/perzhang_rl791/kimi/repo</code></td><td class=note>KDA（#4177）、DCP8 下的 MLA、fp8 prefill 注意力、K3 的 MLA DSpark draft（建在 rl791/dspark 3164da694 之上，#4184）。新增 11 个手算测试</td></tr>
+</tbody></table></div>
+
+<h2>口径与数据来源</h2>
+<ul class="tight">
+<li>设备规格：沿用各正式运行的 <code>--device mi355x --ptl disabled</code>，它组合 store 里在 MI355X 上实测的平台读数（kernel floor 约 1.54 µs、带宽曲线、各精度 derate），roofline 需要的字段都有。<code>tests/compass/machines/mi355x-gpu40.json</code> 不被 <code>--device</code> 接受（是机器规格，不是 datasheet），读数与它相差 2–5%。</li>
+<li>评分：各线自己的评分工具和 #823 的有效真跑；误差 = 仿真 / 有效真跑平均 − 1；命中率误差为百分点。law 列为 #823 的 seed 平均（DSv4.1 Cell C 为 i3xC 6 个 seed，只比 c2_r3）。</li>
+<li>仿真只用 CPU，跑在 MI308 机器上（低优先级，只用空闲 CPU），每个新环境先和 g08 做过逐字节一致的比对。</li>
+<li>结果文件：<code>~/agent_scratch/rl791/{dsv41,glm,qwen,kimi}/</code>（results.tsv、LOG.md）；Qwen 的完整表在 g08 <code>/var/tmp/perzhang_rl791/qwen/grade/</code>。本页由 <code>~/agent_scratch/rl791/page/gen_page.py</code> 生成。</li>
+</ul>
+</main>
+<div id="tip"></div>
+<script>
+const DATA = {"rows": [{"model": "DeepSeek-V4.1-Flash", "cell": "Cell A v2 DPA4", "point": "c1", "law": {"ttft": -1.6, "tpot": -1.1, "thr": 0.8, "hit": 0.0}, "roof": {"ttft": -6.16, "tpot": -42.99, "thr": 21.17, "hit": 0.0}, "reals": "real1", "note": "", "refused": "0"}, {"model": "DeepSeek-V4.1-Flash", "cell": "Cell A v2 DPA4", "point": "c8", "law": {"ttft": -3.8, "tpot": 2.5, "thr": 0.4, "hit": -0.3}, "roof": {"ttft": -28.43, "tpot": -42.42, "thr": 10.17, "hit": -1.4}, "reals": "real2", "note": "", "refused": "0"}, {"model": "DeepSeek-V4.1-Flash", "cell": "Cell A v2 DPA4", "point": "c32", "law": {"ttft": -2.8, "tpot": -2.7, "thr": 1.3, "hit": 0.0}, "roof": {"ttft": -23.64, "tpot": -19.63, "thr": 14.07, "hit": 0.0}, "reals": "real1, real2", "note": "", "refused": "0"}, {"model": "DeepSeek-V4.1-Flash", "cell": "Cell A v2 DPA4", "point": "c64", "law": {"ttft": 3.7, "tpot": 5.01, "thr": -0.1, "hit": -0.4}, "roof": {"ttft": -6.73, "tpot": -6.84, "thr": 4.65, "hit": -0.25}, "reals": "real2, real3", "note": "", "refused": "0"}, {"model": "DeepSeek-V4.1-Flash", "cell": "Cell A v2 DPA4", "point": "c128", "law": {"ttft": 4.2, "tpot": -1.6, "thr": 0.8, "hit": 0.1}, "roof": {"ttft": 3.48, "tpot": -11.17, "thr": 5.86, "hit": 0.0}, "reals": "real1, real2", "note": "", "refused": "0"}, {"model": "DeepSeek-V4.1-Flash", "cell": "Cell A v2 DPA4", "point": "c256", "law": {"ttft": 0.8, "tpot": -5.7, "thr": 2.5, "hit": 0.1}, "roof": {"ttft": -16.37, "tpot": -11.57, "thr": 14.28, "hit": 0.3}, "reals": "real1, real2", "note": "", "refused": "0"}, {"model": "DeepSeek-V4.1-Flash", "cell": "Cell A v2 DPA4", "point": "c512", "law": {"ttft": -3.5, "tpot": -4.9, "thr": 4.2, "hit": 0.0}, "roof": {"ttft": -8.17, "tpot": -5.04, "thr": 9.15, "hit": -0.85}, "reals": "real2, real3", "note": "", "refused": "0"}, {"model": "DeepSeek-V4.1-Flash", "cell": "Cell A v2 DEPA2", "point": "c1", "law": {"ttft": 3.5, "tpot": -1.6, "thr": 0.6, "hit": 0.2}, "roof": {"ttft": -4.38, "tpot": -34.15, "thr": 14.53, "hit": -0.25}, "reals": "real1, real2", "note": "", "refused": "0"}, {"model": "DeepSeek-V4.1-Flash", "cell": "Cell A v2 DEPA2", "point": "c8", "law": {"ttft": 3.1, "tpot": -3.5, "thr": -0.6, "hit": -0.2}, "roof": {"ttft": -26.48, "tpot": -34.67, "thr": 4.08, "hit": -0.1}, "reals": "real1", "note": "", "refused": "0"}, {"model": "DeepSeek-V4.1-Flash", "cell": "Cell A v2 DEPA2", "point": "c32", "law": {"ttft": -2.2, "tpot": -2.5, "thr": 0.8, "hit": -0.2}, "roof": {"ttft": -18.46, "tpot": -6.31, "thr": 8.58, "hit": -0.17}, "reals": "real1, real2, real3", "note": "", "refused": "0"}, {"model": "DeepSeek-V4.1-Flash", "cell": "Cell A v2 DEPA2", "point": "c64", "law": {"ttft": 0.6, "tpot": 2.0, "thr": 0.6, "hit": -0.2}, "roof": {"ttft": 2.48, "tpot": -9.26, "thr": 3.44, "hit": 0.07}, "reals": "real1, real2, real3", "note": "", "refused": "0"}, {"model": "DeepSeek-V4.1-Flash", "cell": "Cell A v2 DEPA2", "point": "c128", "law": {"ttft": -8.5, "tpot": -9.3, "thr": 5.5, "hit": 0.5}, "roof": {"ttft": -3.1, "tpot": -2.59, "thr": 2.13, "hit": 0.0}, "reals": "real1, real2", "note": "", "refused": "0"}, {"model": "DeepSeek-V4.1-Flash", "cell": "Cell A v2 DEPA2", "point": "c256", "law": {"ttft": -1.8, "tpot": 1.1, "thr": 0.5, "hit": 0.9}, "roof": {"ttft": 4.8, "tpot": 6.09, "thr": -0.46, "hit": 4.7}, "reals": "real1", "note": "", "refused": "0（另 1 个 http 接收拒绝，正式运行同样有）"}, {"model": "DeepSeek-V4.1-Flash", "cell": "Cell A v2 DEPA2", "point": "c512", "law": {"ttft": -1.4, "tpot": 6.5, "thr": 2.4, "hit": 1.2}, "roof": {"ttft": -8.94, "tpot": 11.42, "thr": -12.12, "hit": 0.0}, "reals": "real1, real2, real3", "note": "", "refused": "0（另 1 个 http 接收拒绝，正式运行同样有）"}, {"model": "DeepSeek-V4.1-Flash", "cell": "Cell B 1P1D / 2P1D", "point": "w1 c16", "law": {"ttft": 13.2, "tpot": -0.2, "thr": -0.1, "hit": 0.0}, "roof": {"ttft": -24.05, "tpot": -38.45, "thr": 12.21, "hit": -0.03}, "reals": "w1, w1r2", "note": "law 的 +13.2 是已知未闭环项（D 端 PrefillDelayer 竞争）", "refused": "0"}, {"model": "DeepSeek-V4.1-Flash", "cell": "Cell B 1P1D / 2P1D", "point": "w1 c64", "law": {"ttft": 3.4, "tpot": -1.7, "thr": -0.1, "hit": 0.0}, "roof": {"ttft": -16.11, "tpot": -19.56, "thr": 7.1, "hit": 0.09}, "reals": "w1", "note": "", "refused": "0"}, {"model": "DeepSeek-V4.1-Flash", "cell": "Cell B 1P1D / 2P1D", "point": "2P1D c128", "law": {"ttft": -1.9, "tpot": -0.7, "thr": 0.1, "hit": 0.01}, "roof": {"ttft": -1.18, "tpot": -21.95, "thr": 4.89, "hit": 0.09}, "reals": "r2p1d2", "note": "", "refused": "0"}, {"model": "DeepSeek-V4.1-Flash", "cell": "Cell B 1P1D / 2P1D", "point": "r240", "law": {"ttft": 3.4, "tpot": 1.3, "thr": -0.6, "hit": 0.0}, "roof": {"ttft": 15.7, "tpot": -36.32, "thr": 8.19, "hit": 0.08}, "reals": "r240", "note": "", "refused": "0"}, {"model": "DeepSeek-V4.1-Flash", "cell": "Cell B 1P1D / 2P1D", "point": "c256", "law": {"ttft": 0.8, "tpot": 0.6, "thr": 0.2, "hit": -0.01}, "roof": {"ttft": 16.36, "tpot": -40.93, "thr": 9.54, "hit": 0.1}, "reals": "hi", "note": "", "refused": "0"}, {"model": "DeepSeek-V4.1-Flash", "cell": "Cell B 1P1D / 2P1D", "point": "c307", "law": {"ttft": -1.3, "tpot": -1.1, "thr": 0.1, "hit": 0.02}, "roof": {"ttft": 30.89, "tpot": -49.52, "thr": 13.14, "hit": 0.19}, "reals": "hi", "note": "", "refused": "0"}, {"model": "DeepSeek-V4.1-Flash", "cell": "Cell C 2P2D", "point": "c600", "law": {"ttft": -9.4, "tpot": 1.0, "thr": 0.7, "hit": 0.0}, "roof": {"ttft": 27.5, "tpot": -47.9, "thr": 11.6, "hit": 0.2}, "reals": "c2_r3", "note": "law 列为 i3xC（6 seed，只比 c2_r3，owner 12-04）", "refused": "0"}, {"model": "GLM-5.3-Flash", "cell": "Cell A TP4 + MTP3", "point": "c1", "law": {"ttft": 0.6, "tpot": -3.9, "thr": 0.5, "hit": 0.0}, "roof": {"ttft": -55.5, "tpot": -54.5, "thr": 28.1, "hit": 0.76}, "reals": "real1, real2, real3", "note": "", "refused": "0"}, {"model": "GLM-5.3-Flash", "cell": "Cell A TP4 + MTP3", "point": "c8", "law": {"ttft": 1.8, "tpot": -1.2, "thr": -0.6, "hit": 0.0}, "roof": {"ttft": -28.0, "tpot": -57.9, "thr": 24.9, "hit": 0.03}, "reals": "real1, real2", "note": "", "refused": "0"}, {"model": "GLM-5.3-Flash", "cell": "Cell A TP4 + MTP3", "point": "c32", "law": {"ttft": -6.6, "tpot": -5.3, "thr": 0.6, "hit": 0.0}, "roof": {"ttft": -47.4, "tpot": -68.1, "thr": 70.2, "hit": 0.43}, "reals": "real1, real2, real3", "note": "", "refused": "0"}, {"model": "GLM-5.3-Flash", "cell": "Cell A TP4 + MTP3", "point": "c64", "law": {"ttft": -5.6, "tpot": -3.1, "thr": 0.9, "hit": 0.2}, "roof": {"ttft": -84.1, "tpot": -75.5, "thr": 155.4, "hit": 5.35}, "reals": "real1, real2, real3, real4, real5, real6, real7, real8, real9", "note": "", "refused": "0"}, {"model": "GLM-5.3-Flash", "cell": "Cell A TP4 + MTP3", "point": "c128", "law": {"ttft": 3.8, "tpot": -6.7, "thr": -0.5, "hit": -1.8}, "roof": {"ttft": -59.4, "tpot": -51.3, "thr": 120.2, "hit": 0.43}, "reals": "real1, real2", "note": "", "refused": "0"}, {"model": "GLM-5.3-Flash", "cell": "Cell A TP4 + MTP3", "point": "c256", "law": {"ttft": -0.6, "tpot": 5.9, "thr": -0.7, "hit": 0.0}, "roof": {"ttft": -50.1, "tpot": -65.5, "thr": 139.2, "hit": 1.84}, "reals": "real1, real2", "note": "", "refused": "0"}, {"model": "GLM-5.3-Flash", "cell": "Cell A TP4 + MTP3", "point": "c512", "law": {"ttft": 9.1, "tpot": -1.9, "thr": 7.9, "hit": -1.2}, "roof": {"ttft": 10.3, "tpot": -59.9, "thr": 133.2, "hit": -3.42}, "reals": "real1, real2", "note": "", "refused": "0"}, {"model": "GLM-5.3-Flash", "cell": "Cell B 1P1D", "point": "c1", "law": {"ttft": -3.1, "tpot": -0.1, "thr": 0.4, "hit": 0.0}, "roof": {"ttft": -29.5, "tpot": -52.1, "thr": 28.7, "hit": 0.79}, "reals": "real1", "note": "", "refused": "0"}, {"model": "GLM-5.3-Flash", "cell": "Cell B 1P1D", "point": "c8", "law": {"ttft": -2.9, "tpot": 0.6, "thr": 0.3, "hit": 0.0}, "roof": {"ttft": -24.1, "tpot": -62.6, "thr": 25.1, "hit": -0.0}, "reals": "real1", "note": "", "refused": "0"}, {"model": "GLM-5.3-Flash", "cell": "Cell B 1P1D", "point": "c32", "law": {"ttft": -1.0, "tpot": 2.3, "thr": -1.7, "hit": 0.0}, "roof": {"ttft": -20.5, "tpot": -71.4, "thr": 57.4, "hit": -0.42}, "reals": "real1", "note": "", "refused": "0"}, {"model": "GLM-5.3-Flash", "cell": "Cell B 1P1D", "point": "c64", "law": {"ttft": 2.7, "tpot": -0.2, "thr": -2.2, "hit": -0.8}, "roof": {"ttft": -87.9, "tpot": -59.5, "thr": 447.1, "hit": 39.57}, "reals": "real2", "note": "真跑 prefill 饱和（TTFT P90 298 s，命中率 42%），roofline 不排队", "refused": "0"}, {"model": "GLM-5.3-Flash", "cell": "Cell B 1P1D", "point": "c128w5", "law": {"ttft": -2.4, "tpot": -2.6, "thr": 1.9, "hit": 0.4}, "roof": {"ttft": -56.3, "tpot": -70.3, "thr": 97.4, "hit": -4.21}, "reals": "real1", "note": "", "refused": "0"}, {"model": "GLM-5.3-Flash", "cell": "Cell B 1P1D", "point": "c256", "law": {"ttft": -6.2, "tpot": -6.2, "thr": -1.8, "hit": -1.3}, "roof": {"ttft": -45.9, "tpot": -50.1, "thr": 127.6, "hit": 3.19}, "reals": "real1, real2, real3, real4", "note": "", "refused": "0"}, {"model": "GLM-5.3-Flash", "cell": "Cell B 1P1D", "point": "c512", "law": {"ttft": 0.1, "tpot": 8.0, "thr": -0.1, "hit": -0.9}, "roof": {"ttft": 11.1, "tpot": -47.0, "thr": 113.8, "hit": -1.05}, "reals": "real1", "note": "", "refused": "0"}, {"model": "Qwen3.8-Flash-Next", "cell": "Cell A TP1 + MTP2", "point": "c1", "law": {"ttft": -3.1, "tpot": 1.7, "thr": 2.4, "hit": -0.01}, "roof": {"ttft": -65.8, "tpot": -47.3, "thr": 38.1, "hit": 0.45}, "reals": "real1, real2", "note": "", "refused": "0"}, {"model": "Qwen3.8-Flash-Next", "cell": "Cell A TP1 + MTP2", "point": "c8", "law": {"ttft": -3.7, "tpot": -3.8, "thr": -0.7, "hit": 0.16}, "roof": {"ttft": -52.4, "tpot": -35.3, "thr": 16.2, "hit": -0.32}, "reals": "real1, real2", "note": "", "refused": "0"}, {"model": "Qwen3.8-Flash-Next", "cell": "Cell A TP1 + MTP2", "point": "c32", "law": {"ttft": -2.7, "tpot": -3.9, "thr": 2.5, "hit": 0.4}, "roof": {"ttft": -80.8, "tpot": -59.3, "thr": 47.8, "hit": 1.24}, "reals": "real1, real2", "note": "", "refused": "0"}, {"model": "Qwen3.8-Flash-Next", "cell": "Cell A TP1 + MTP2", "point": "c64", "law": {"ttft": -0.6, "tpot": 1.2, "thr": -0.1, "hit": -0.5}, "roof": {"ttft": -72.0, "tpot": -68.4, "thr": 174.1, "hit": -15.21}, "reals": "real1, real2", "note": "", "refused": "0"}, {"model": "Qwen3.8-Flash-Next", "cell": "Cell A TP1 + MTP2", "point": "c128", "law": {"ttft": -0.2, "tpot": 2.3, "thr": 0.4, "hit": -1.57}, "roof": {"ttft": -68.1, "tpot": -76.5, "thr": 254.5, "hit": 7.46}, "reals": "real1, real2", "note": "", "refused": "0"}, {"model": "Qwen3.8-Flash-Next", "cell": "Cell A TP1 + MTP2", "point": "c256", "law": {"ttft": -0.5, "tpot": -4.7, "thr": 0.5, "hit": -0.49}, "roof": {"ttft": -65.5, "tpot": -80.5, "thr": 261.3, "hit": 5.43}, "reals": "real1", "note": "", "refused": "0"}, {"model": "Qwen3.8-Flash-Next", "cell": "Cell A TP1 + MTP2", "point": "c512", "law": {"ttft": -3.5, "tpot": -8.8, "thr": 0.2, "hit": -1.97}, "roof": {"ttft": -29.4, "tpot": -84.5, "thr": 243.9, "hit": -2.54}, "reals": "real1", "note": "c512 为 w2、grace 3600", "refused": "0"}, {"model": "Kimi-K3", "cell": "Cell A TP8 + DCP8", "point": "c1", "law": {"ttft": 3.7, "tpot": 1.1, "thr": 0.1, "hit": 0.0}, "roof": {"ttft": -43.4, "tpot": -34.6, "thr": 44.4, "hit": 1.05}, "reals": "real1, real2", "note": "DCP1、mono、DSpark 7", "refused": "0"}, {"model": "Kimi-K3", "cell": "Cell A TP8 + DCP8", "point": "c64", "law": {"ttft": -1.6, "tpot": -1.6, "thr": -0.6, "hit": 0.04}, "roof": {"ttft": -61.7, "tpot": -40.7, "thr": 51.4, "hit": 1.04}, "reals": "real1, real2, real4", "note": "DCP8、DSpark 4、LMCache 192", "refused": "0"}, {"model": "Kimi-K3", "cell": "Cell A TP8 + DCP8", "point": "c72 agg", "law": {"ttft": -3.5, "tpot": 1.2, "thr": -1.6, "hit": 0.09}, "roof": {"ttft": -36.0, "tpot": -29.5, "thr": 32.4, "hit": 0.31}, "reals": "real1, real2", "note": "CI agg，不开 DSpark；law 的 TTFT 按看板口径为 −9.4", "refused": "0"}], "summary": [{"model": "DeepSeek-V4.1-Flash", "group": "全部", "n": 21, "law_ttft": 3.566666666666667, "law_tpot": 2.6957142857142857, "law_thr": 1.0952380952380953, "roof_ttft": 13.971904761904764, "roof_tpot": 23.751428571428573, "roof_thr": 9.112380952380953, "law_w10": 20, "roof_w10": 5}, {"model": "DeepSeek-V4.1-Flash", "group": "Cell A v2 DPA4", "n": 7, "law_ttft": 2.914285714285714, "law_tpot": 3.358571428571429, "law_thr": 1.4428571428571428, "roof_ttft": 13.282857142857143, "roof_tpot": 19.951428571428572, "roof_thr": 11.335714285714287, "law_w10": 7, "roof_w10": 2}, {"model": "DeepSeek-V4.1-Flash", "group": "Cell A v2 DEPA2", "n": 7, "law_ttft": 3.0142857142857147, "law_tpot": 3.7857142857142856, "law_thr": 1.5714285714285714, "roof_ttft": 9.805714285714286, "roof_tpot": 14.927142857142856, "roof_thr": 6.477142857142857, "law_w10": 7, "roof_w10": 3}, {"model": "DeepSeek-V4.1-Flash", "group": "Cell B 1P1D / 2P1D", "n": 6, "law_ttft": 4.0, "law_tpot": 0.9333333333333332, "law_thr": 0.19999999999999998, "roof_ttft": 17.381666666666668, "roof_tpot": 34.455000000000005, "roof_thr": 9.178333333333333, "law_w10": 5, "roof_w10": 0}, {"model": "DeepSeek-V4.1-Flash", "group": "Cell C 2P2D", "n": 1, "law_ttft": 9.4, "law_tpot": 1.0, "law_thr": 0.7, "roof_ttft": 27.5, "roof_tpot": 47.9, "roof_thr": 11.6, "law_w10": 1, "roof_w10": 0}, {"model": "GLM-5.3-Flash", "group": "全部", "n": 14, "law_ttft": 3.3214285714285716, "law_tpot": 3.4285714285714284, "law_thr": 1.4357142857142857, "roof_ttft": 43.57857142857143, "roof_tpot": 60.40714285714286, "roof_thr": 112.02142857142857, "law_w10": 14, "roof_w10": 0}, {"model": "GLM-5.3-Flash", "group": "Cell A TP4 + MTP3", "n": 7, "law_ttft": 4.014285714285714, "law_tpot": 4.0, "law_thr": 1.6714285714285715, "roof_ttft": 47.82857142857143, "roof_tpot": 61.81428571428571, "roof_thr": 95.88571428571429, "law_w10": 7, "roof_w10": 0}, {"model": "GLM-5.3-Flash", "group": "Cell B 1P1D", "n": 7, "law_ttft": 2.6285714285714286, "law_tpot": 2.857142857142857, "law_thr": 1.2, "roof_ttft": 39.32857142857143, "roof_tpot": 59.0, "roof_thr": 128.15714285714287, "law_w10": 7, "roof_w10": 0}, {"model": "Qwen3.8-Flash-Next", "group": "全部", "n": 7, "law_ttft": 2.042857142857143, "law_tpot": 3.7714285714285714, "law_thr": 0.9714285714285714, "roof_ttft": 62.0, "roof_tpot": 64.54285714285714, "roof_thr": 147.9857142857143, "law_w10": 7, "roof_w10": 0}, {"model": "Kimi-K3", "group": "全部", "n": 3, "law_ttft": 2.9333333333333336, "law_tpot": 1.3, "law_thr": 0.7666666666666667, "roof_ttft": 47.03333333333333, "roof_tpot": 34.93333333333334, "roof_thr": 42.73333333333333, "law_w10": 3, "roof_w10": 0}], "qwen_b": [{"c": 1, "ttft": [1343.0, 718.9, -46.5], "tpot": [5.496, 3.12, -43.2], "thr": [5914.0, 8086.0, 36.7], "ttft50": [583.4, 407.3, -30.2], "tpot50": [5.016, 2.669, -46.8], "hit": [91.71, 92.05, 0.34]}, {"c": 8, "ttft": [1147.0, 716.8, -37.5], "tpot": [6.9, 4.527, -34.4], "thr": [21710.0, 24710.0, 13.8], "ttft50": [530.7, 475.6, -10.4], "tpot50": [6.141, 3.552, -42.2], "hit": [94.89, 94.59, -0.3]}, {"c": 32, "ttft": [9764.0, 1824.0, -81.3], "tpot": [12.93, 9.932, -23.2], "thr": [64680.0, 82710.0, 27.9], "ttft50": [1211.0, 748.8, -38.2], "tpot50": [10.63, 6.986, -34.3], "hit": [90.28, 90.29, 0.01]}, {"c": 64, "ttft": [303400.0, 57030.0, -81.2], "tpot": [9.173, 11.8, 28.6], "thr": [18790.0, 78110.0, 315.8], "ttft50": [244200.0, 9314.0, -96.2], "tpot50": [6.217, 7.063, 13.6], "hit": [37.24, 48.88, 11.63]}, {"c": 128, "ttft": [588500.0, 138500.0, -76.5], "tpot": [14.26, 11.61, -18.6], "thr": [21160.0, 65760.0, 210.7], "ttft50": [36070.0, 126000.0, 249.2], "tpot50": [8.607, 7.971, -7.4], "hit": [37.28, 27.3, -9.98]}, {"c": 256, "ttft": [1171000.0, 297200.0, -74.6], "tpot": [7.226, 12.22, 69.2], "thr": [14870.0, 66370.0, 346.4], "ttft50": [362900.0, 271200.0, -25.3], "tpot50": [6.117, 7.517, 22.9], "hit": [11.2, 20.68, 9.48]}, {"c": 512, "ttft": [1210000.0, 603700.0, -50.1], "tpot": [6.922, 9.092, 31.4], "thr": [13910.0, 56910.0, 309.3], "ttft50": [715500.0, 573000.0, -19.9], "tpot50": [5.712, 6.631, 16.1], "hit": [4.89, 6.48, 1.58]}]};
+(function () {
+  const btn = document.getElementById("themeBtn");
+  btn.addEventListener("click", () => {
+    const r = document.documentElement;
+    const dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    r.dataset.theme = dark ? "light" : "dark";
+  });
+  const SHORT = {"Cell A v2 DPA4": "DPA4", "Cell A v2 DEPA2": "DEPA2", "Cell B 1P1D / 2P1D": "B", "Cell C 2P2D": "C 2P2D",
+    "Cell A TP4 + MTP3": "A", "Cell B 1P1D": "B", "Cell A TP1 + MTP2": "A", "Cell A TP8 + DCP8": "A"};
+  const MSHORT = {"DeepSeek-V4.1-Flash": "DeepSeek-V4.1-Flash", "GLM-5.3-Flash": "GLM-5.3-Flash",
+    "Qwen3.8-Flash-Next": "Qwen3.8-Flash-Next（Cell A）", "Kimi-K3": "Kimi-K3"};
+  const FACETS = [
+    {k: "tpot", name: "TPOT P90 误差", lo: -100, hi: 80, ticks: [-100, -50, 0, 50]},
+    {k: "ttft", name: "TTFT P90 误差", lo: -100, hi: 40, ticks: [-100, -50, 0]},
+    {k: "thr", name: "每 GPU 吞吐误差", lo: -25, hi: 460, ticks: [0, 100, 200, 300, 400]},
+  ];
+  const rows = DATA.rows;
+  const W = 340, LAB = 92, R = 14, TOP = 22, RH = 15, GH = 22;
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+  const tip = document.getElementById("tip");
+  const fmt = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1) + "%";
+  // layout rows with group headers
+  const lay = []; let y = TOP, prev = null;
+  rows.forEach(r => {
+    if (r.model !== prev) { lay.push({hdr: MSHORT[r.model], y: y + 14}); y += GH; prev = r.model; }
+    lay.push({r, y: y + RH / 2}); y += RH;
+  });
+  const H = y + 6;
+  const host = document.getElementById("facets");
+  FACETS.forEach((F, fi) => {
+    const box = document.createElement("div"); box.className = "facet";
+    box.innerHTML = `<h4>${F.name}</h4>`;
+    host.appendChild(box);
+    const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": F.name + "：law 与 roofline 的逐点误差"}, box);
+    const x = v => LAB + (Math.max(F.lo, Math.min(F.hi, v)) - F.lo) / (F.hi - F.lo) * (W - LAB - R);
+    el("rect", {x: x(-10), y: TOP - 4, width: x(10) - x(-10), height: H - TOP, fill: "var(--band)"}, svg);
+    F.ticks.forEach(t => {
+      el("line", {x1: x(t), x2: x(t), y1: TOP - 4, y2: H - 2, stroke: t === 0 ? "var(--text-2)" : "var(--grid)", "stroke-width": t === 0 ? 1 : 1}, svg);
+      const tx = el("text", {x: x(t), y: 12, "text-anchor": "middle"}, svg); tx.textContent = (t > 0 ? "+" : t < 0 ? "−" : "") + Math.abs(t) + "%";
+    });
+    lay.forEach((L, i) => {
+      if (L.hdr) { const t = el("text", {x: 2, y: L.y, class: "grp"}, svg); t.textContent = L.hdr; return; }
+      const r = L.r, a = r.law[F.k], b = r.roof[F.k];
+      const g = el("g", {class: "row", tabindex: 0}, svg);
+      el("rect", {class: "hit", x: 0, y: L.y - RH / 2, width: W, height: RH}, g);
+      const lab = el("text", {x: LAB - 6, y: L.y + 3.5, "text-anchor": "end"}, g);
+      lab.textContent = (SHORT[r.cell] || r.cell) + " " + r.point;
+      el("line", {x1: x(a), x2: x(b), y1: L.y, y2: L.y, stroke: "var(--conn)", "stroke-width": 2}, g);
+      el("circle", {cx: x(a), cy: L.y, r: 4.5, fill: "var(--law)", stroke: "var(--surface)", "stroke-width": 2}, g);
+      el("circle", {cx: x(b), cy: L.y, r: 4.5, fill: "var(--roof)", stroke: "var(--surface)", "stroke-width": 2}, g);
+      if (b > F.hi) { const t = el("text", {x: W - 2, y: L.y - 6, "text-anchor": "end", class: "dl"}, g); t.textContent = "▶ " + fmt(b); }
+      if (fi === 0 && i === 1) {  // direct labels on the first row of the first facet
+        const tl = el("text", {x: x(a) + 8, y: L.y + 3.5, class: "dl"}, g); tl.textContent = "law";
+        const tr = el("text", {x: x(b) - 8, y: L.y + 3.5, class: "dl", "text-anchor": "end"}, g); tr.textContent = "roofline";
+      }
+      const show = ev => {
+        tip.innerHTML = `<b>${r.model}</b><br>${r.cell} · ${r.point}<br>` +
+          `<span class="k" style="background:var(--law)"></span>law ${fmt(a)}<br>` +
+          `<span class="k" style="background:var(--roof)"></span>roofline ${fmt(b)}` +
+          (r.note ? `<br><span style="color:var(--text-2)">${r.note}</span>` : "");
+        tip.style.display = "block";
+        const px = ev.clientX ?? (g.getBoundingClientRect().left + 40), py = ev.clientY ?? g.getBoundingClientRect().top;
+        tip.style.left = Math.min(px + 14, innerWidth - tip.offsetWidth - 8) + "px";
+        tip.style.top = Math.min(py + 14, innerHeight - tip.offsetHeight - 8) + "px";
+      };
+      g.addEventListener("mousemove", show); g.addEventListener("focus", show);
+      g.addEventListener("mouseleave", () => tip.style.display = "none"); g.addEventListener("blur", () => tip.style.display = "none");
+    });
+  });
+})();
+</script>
+</body>
+</html>
