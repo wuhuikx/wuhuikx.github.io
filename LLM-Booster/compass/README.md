@@ -13,7 +13,7 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
 - advice 并行寻优结果页：[MiniMax-M3.1-Flash 1P1D，decode A（TP4 + indexer CP）对 B（DEP4）](https://wuhuikx.github.io/LLM-Booster/compass/m31_1p1d_advice_dashboard.html)，见「MiniMax-M3.1-Flash 1P1D：advice 并行寻优」一节。
 - kernel 优化到位对比页：[MiniMax-M3.1-Flash 1P1D，step roofline 对 step-linear 和真跑](https://wuhuikx.github.io/LLM-Booster/compass/m31_1p1d_roofline_compare.html)，见「MiniMax-M3.1-Flash 1P1D：kernel 优化到位后的并行配置选择」一节。
 - step roofline 对比页（#791 配置只换 step 定价，4 个模型）：[DeepSeek-V4.1-Flash、GLM-5.3-Flash、Qwen3.8-Flash-Next、Kimi-K3](https://wuhuikx.github.io/LLM-Booster/compass/roofline_791.html)，见「Step roofline：#791 配置只换 step 定价」一节。结论：只用 roofline 时 TPOT P90 在大多数点偏快 20–85%，三项都在 10% 内的点从 44 / 45 降到 5 / 45。
-- DSv4.1 PD c32 / c64 配置寻优页（最终报告，同节点对真机验证到后补入）：[DeepSeek-V4.1-Flash PD，c32 与 c64 换并行形状与 P/D 配比](https://wuhuikx.github.io/LLM-Booster/compass/dsv41_pd_c32c64_search.html)。结论：两个并发下 recipe 都不是最优，P 从 DEP4 缩到 DEP2（12 → 10 GPU）总吞吐和 x 不变，每 GPU 吞吐约 +20%。4 个留出点的 Prometheus 实测对仿真：[对比页](https://wuhuikx.github.io/LLM-Booster/compass/dsv41_pd_c32c64_prom.html)。
+- DSv4.1 PD c32 / c64 配置寻优页（最终报告，含同节点对真机验证）：[DeepSeek-V4.1-Flash PD，c32 与 c64 换并行形状与 P/D 配比](https://wuhuikx.github.io/LLM-Booster/compass/dsv41_pd_c32c64_search.html)。结论：两个并发下 recipe 都不是最优，P 从 DEP4 缩到 DEP2（12 → 10 GPU）总吞吐不变，每 GPU 吞吐约 +20%；真机同节点对 c32 y +20.1%、x +1.7%，c64 y +19.8%、x 在实测波动内。4 个留出点的 Prometheus 实测对仿真：[对比页](https://wuhuikx.github.io/LLM-Booster/compass/dsv41_pd_c32c64_prom.html)。
 - 旧的多配置页（样本内定律）：[dashboard_v0_insample.html](https://wuhuikx.github.io/LLM-Booster/compass/dashboard_v0_insample.html)，见「旧多配置看板」一节。
 
 ## 统一看板（所有配置，按模型 / 部署方式 / 配置 / 并发切换）

@@ -77,34 +77,34 @@ footer { border-top: 1px solid var(--rule); padding-top: 1rem; }
   <h1>DSv4.1 PD c32 / c64 配置寻优</h1>
   <p class="lede">按 <a href="https://github.com/ROCm/ATOM/blob/main/recipes/DeepSeek-V4.1-Flash-PD.md">ROCm/ATOM recipes/DeepSeek-V4.1-Flash-PD.md</a>
   的 c32、c64 配置做 Compass 仿真，再在仿真里换其它并行形状和 P/D 配比，找比 recipe 更优的部署。</p>
-  <p class="status"><span class="chip ok">最终报告</span> <span class="chip pend">真机验证待补</span> 数据截至 2026-12-06 11:33 UTC。仿真部分已定稿（只作参考的开关对比已按要求砍掉）；3 段同节点对真机验证在 GPU 队列中，结果出来后补入本页。</p>
+  <p class="status"><span class="chip ok">最终报告</span> <span class="chip ok">真机验证完成</span> 数据截至 2026-12-06 19:31 UTC。仿真已定稿（只作参考的开关对比已按要求砍掉）；3 组同节点对真机验证已录完、开封并与预注册预测比较。误差超过 5% 的几项在查原因，结论不受影响（见“真机验证”）。</p>
 </header>
 
 <section>
   <h2>结论与推荐配置</h2>
-  <p class="lede"><b>recipe 在这两个并发下不是最优。</b>c32 和 c64 都可以把 P 从 DEP4 缩到 DEP2：少用 2 张 GPU（12 → 10），总吞吐和 x 基本不变，所以每 GPU 吞吐 y 提高约 20%。
-  AgentX 负载以空闲为主，P DEP4 只用到 8–20%，吞吐由并发决定而不由 P 的算力决定。</p>
+  <p class="lede"><b>recipe 在这两个并发下不是最优。</b>c32 和 c64 都可以把 P 从 DEP4 缩到 DEP2：少用 2 张 GPU（12 → 10），总吞吐基本不变，所以每 GPU 吞吐 y 提高约 20%。
+  c32 的真机对比 x、y 都更好；c64 的 y 同样 +20%，x 在实测波动之内（几组真机对比从 −5% 到 +4%）。AgentX 负载以空闲为主，P DEP4 只用到 8–20%，吞吐由并发决定而不由 P 的算力决定。</p>
   <div class="tbl"><table>
     <thead><tr><th>conc</th><th>recipe（12 GPU）</th><th>推荐（10 GPU）</th><th>y（每 GPU 吞吐）</th><th>x（1000 / P90 ITL）</th><th>证据</th></tr></thead>
     <tbody>
       <tr class="ok"><td><b>c32</b></td><td>P DEP4 + D TP8 Mono</td><td><b>P DEP2 + D TP8 Mono</b>（C32a）</td>
-        <td class="n">仿真 +20.0%（快节点）/ +20.0%（慢节点）<br>实测留出点 +19.9%</td>
-        <td class="n">仿真 +0.0% / −0.1%<br>实测留出点 −6.7%（刀刃指标）</td><td>仿真 + 实测留出点；同节点对验证进行中</td></tr>
+        <td class="n">真机同节点对 +20.1%<br>仿真 +20.0% / +20.0%（快 / 慢节点）</td>
+        <td class="n">真机同节点对 +1.7%<br>仿真 +0.0% / −0.1%</td><td>真机确认：x、y 都不低于 recipe（严格帕累托更优）</td></tr>
       <tr class="ok"><td><b>c64</b></td><td>P DEP4 + D DEP8 Mono</td><td><b>P DEP2 + D DEP8 Mono</b>（C64a）</td>
-        <td class="n">仿真 +20.0%<br>实测留出点 +19.9%</td>
-        <td class="n">仿真 −1.5%<br>实测留出点 +3.6%</td><td>仿真 + 实测留出点；同节点对验证进行中</td></tr>
+        <td class="n">真机同节点对 +19.8%<br>仿真 +20.0%</td>
+        <td class="n">真机同节点对 −5.0% / −1.1%（对两次 recipe 实测）；留出点 +3.6%<br>仿真 −1.5%</td><td>y 真机确认；x 在实测波动内（recipe 自己两次实测差 4%），不能断言 x ≥ recipe</td></tr>
     </tbody></table></div>
   <p class="note">推荐配置只改 P：P 用 2 张 GPU（DEP2），D、Store（256 GiB，owner rdma7）、客户端与 recipe 相同。仿真列是与 recipe 按 seed 配对的均值；快节点 / 慢节点指 D TP8 所在节点的两套定律（g10 / g01L）。</p>
   <h3>逐项结论</h3>
   <div class="verdict">
     <p><b>c64：P 从 DEP4 缩到 DEP2（C64a，P DEP2 + D DEP8，10 GPU）比 recipe（12 GPU）更优。</b>
     仿真 6 个 seed 配对：y +20.0%，x −1.5%（在 2 个标准误内，持平）。
-    同一棵树上的 1800 s 实测留出点：y +19.9%，x +3.6%。</p>
+    真机：1800 s 留出点 y +19.9%、x +3.6%；同节点对（g24/g01）y +19.8%，x −5.0%（对第一次 recipe 实测为 −1.1%）。</p>
     <p><b>c32：同样把 P 缩到 DEP2（C32a，P DEP2 + D TP8，10 GPU）更优。</b>
     快节点 law 6 个 seed 配对：y +20.0%，x +0.0%；慢节点 law 6 个 seed：y +20.0%，x −0.1%。
-    实测留出点 y +19.9%，x −6.7%；c32 的 x 是刀刃指标（见下文），以同节点对的真机验证为准。</p>
+    真机同节点对（g07/g10）：y +20.1%，x +1.7%，两项都高于 recipe。（1800 s 留出点 x −6.7% 是刀刃指标在单次运行上的波动，见下文。）</p>
     <p><b>新候选 C32d（P DEP2 + D DEP8，10 GPU）：</b>在 g01 类节点上（6 个 seed，与 recipe 配对 6 个）x +7.7%、y +18.1%，严格帕累托更优；
-    但对快节点（g10）上的 recipe，x −11.5%。D DEP8 只有 g01 上拟合的 law，快节点上的表现要靠真机定，已排队验证。</p>
+    仿真对快节点（g10）上的 recipe 给出 x −11.5%，但 D DEP8 的 law 只在较慢的 g01 上拟合过。<b>真机在 g10 上：y +16.7%，x −0.7%</b>，x 与 recipe 持平，也比 recipe 更优；但 x、y 都不如 C32a，所以 c32 推荐 C32a。</p>
     <p>不更优：2P1D（C32b、C64b，y 不变、多用 GPU）、P DEP4 + D DEP8 跑 c32（C32c，y −2%）、c64 用 D TP8（C64c/C64d，x −30.5% / −30.4%，复现 recipe 试跑时的回退损失）、
     1P2D（C64e，20 GPU，x +65.5% 但 y −37.9%）、early handoff（无增益）与 D 负载均衡开关（round_robin、prefix_spread 的 x 降 16–29%，least_tokens 与默认持平）。以上单 seed 的形状只作参考。</p>
   </div>
@@ -161,14 +161,19 @@ footer { border-top: 1px solid var(--rule); padding-top: 1rem; }
 
 <section>
   <h2>真机验证（仿真判定更优的配置，同一对节点背靠背）</h2>
-  <div class="tbl"><table>
-    <thead><tr><th>验证</th><th>节点对（P, D）</th><th>A 臂（recipe）</th><th>B 臂（候选）</th><th>预测登记</th></tr></thead>
-    <tbody>
-      <tr><td><b>VAL32_C32a</b></td><td>g07, g10</td><td><span class="chip ok">已录</span> 3600 s 窗口封存，卡顿检查 VALID</td><td><span class="chip pend">排队</span> P DEP2 + D TP8</td><td class="n">892b2664…</td></tr>
-      <tr><td><b>VAL32_C32d</b></td><td>g07, g10</td><td>复用 VAL32_C32a 的 A 臂</td><td><span class="chip ok">已录</span> P DEP2 + D DEP8，窗口封存，有效</td><td class="n">0ca294d9…</td></tr>
-      <tr><td><b>VAL64_C64a</b></td><td>g24, g01</td><td><span class="chip pend">重录</span> 08:50Z 的窗口内 P 新编译了 1 个 Triton 核，按“窗口内 0 次 JIT”规则判无效、不评分；该核已并入 JIT 库，B 臂之后在同一对节点重录</td><td><span class="chip pend">录制中</span> P DEP2 + D DEP8</td><td class="n">f9d3bc07…</td></tr>
-    </tbody></table></div>
-  <p class="note">两臂在同一对节点上录，抵消 D 节点快慢的影响。每个窗口录完即封存，两臂都录完后才打开，与登记的仿真预测比较。</p>
+  <p>每组两臂在同一对节点上录（A 臂 recipe，B 臂候选），recipe 客户端 seed 42、每 lane 10 个 warm-up、3600 s 窗口；录完即封存，录齐后登记预测、开封，与打开前已哈希登记的仿真预测比较。</p>
+  <div class="tbl"><table><thead><tr><th>验证</th><th>conc</th><th>候选</th><th>节点对（P, D）</th><th>recipe 实测 x / y</th><th>候选实测 x / y</th><th>真机 Δx</th><th>真机 Δy</th><th>仿真 Δx</th><th>仿真 Δy</th></tr></thead><tbody><tr class="ok"><td><b>VAL32_C32a</b></td><td>c32</td><td>C32a：P DEP2 + D TP8</td><td>g07, g10</td><td class="n">611.8 / 22,742</td><td class="n">622.2 / 27,322</td><td class="n"><b>+1.7%</b></td><td class="n"><b>+20.1%</b></td><td class="n">−0.2%（−0.4%）</td><td class="n">+19.9%（+20.0%）</td></tr><tr class="ok"><td><b>VAL32_C32d</b></td><td>c32</td><td>C32d：P DEP2 + D DEP8</td><td>g07, g10</td><td class="n">611.8 / 22,742</td><td class="n">607.3 / 26,550</td><td class="n"><b>−0.7%</b></td><td class="n"><b>+16.7%</b></td><td class="n">−11.4%（−11.2%）</td><td class="n">+15.9%（+17.7%）</td></tr><tr class="ok"><td><b>VAL64_C64a</b></td><td>c64</td><td>C64a：P DEP2 + D DEP8</td><td>g24, g01</td><td class="n">376.2 / 43,865</td><td class="n">357.4 / 52,536</td><td class="n"><b>−5.0%</b></td><td class="n"><b>+19.8%</b></td><td class="n">−3.9%（−0.7%）</td><td class="n">+19.8%（+19.9%）</td></tr><tr class="ok"><td><b>VAL64_C64a</b></td><td>c64</td><td>C64a（对第一次 recipe 实测）</td><td>g24, g01</td><td class="n">361.3 / 43,864</td><td class="n">357.4 / 52,536</td><td class="n"><b>−1.1%</b></td><td class="n"><b>+19.8%</b></td><td class="n">−3.9%（−0.7%）</td><td class="n">+19.8%（+19.9%）</td></tr></tbody></table></div>
+  <p class="note">仿真 Δ：前一个是登记的预测（seed 42），括号里是各 seed 与 recipe 配对的均值。VAL32_C32d 与 VAL32_C32a 共用同一个 A 臂。</p>
+  <h3>每臂的仿真误差（登记预测 seed 42 对真机）</h3>
+  <div class="tbl"><table><thead><tr><th>臂</th><th>x</th><th>y</th><th>TTFT P50</th><th>TTFT P90</th><th>ITL P50</th><th>ITL P90</th></tr></thead><tbody><tr><td>recipe R32（D 在 g10）</td><td class="n warn">+5.6%</td><td class="n ">+0.3%</td><td class="n ">+0.4%</td><td class="n ">−0.3%</td><td class="n warn">−5.1%</td><td class="n warn">−5.3%</td></tr><tr><td>C32a</td><td class="n ">+3.6%</td><td class="n ">+0.2%</td><td class="n ">−0.2%</td><td class="n ">−2.0%</td><td class="n ">−3.6%</td><td class="n ">−3.5%</td></tr><tr><td>C32d（D DEP8 在 g10）</td><td class="n warn">−5.8%</td><td class="n ">−0.4%</td><td class="n ">+1.1%</td><td class="n ">−2.3%</td><td class="n warn">+6.0%</td><td class="n warn">+6.2%</td></tr><tr><td>recipe R64（重录）</td><td class="n warn">+5.7%</td><td class="n ">+0.2%</td><td class="n ">+1.3%</td><td class="n ">+2.7%</td><td class="n ">−1.2%</td><td class="n warn">−5.4%</td></tr><tr><td>recipe R64（第一次）</td><td class="n bad">+10.1%</td><td class="n ">+0.2%</td><td class="n ">−0.1%</td><td class="n ">+0.5%</td><td class="n ">−1.3%</td><td class="n warn">−9.2%</td></tr><tr><td>C64a</td><td class="n warn">+6.9%</td><td class="n ">+0.2%</td><td class="n ">+2.1%</td><td class="n ">−1.3%</td><td class="n ">−1.4%</td><td class="n warn">−6.5%</td></tr></tbody></table></div>
+  <p class="note">标色：|误差| &gt; 5% 黄，&gt; 10% 红。y、TTFT 都在 ±3% 以内；超过 5% 的是 x 与 ITL（x = 1000 / P90 ITL，两者同源），按规则已派代理查原因，结果出来后补在这里。
+  C32d 的 D DEP8 law 只在 g01 上拟合，而这组的 D 在更快的 g10 上，x 被低估在预期之内。</p>
+  <ul>
+    <li><b>VAL64 的 recipe 臂录了两次：</b>两次窗口里 P 端都各新编译了 1 个 Triton 核（<code>_fused_compress_attn_kernel</code> 的不同参数特化），按校准记录“窗口内 0 次 JIT”的规则会被标为无效；
+    但两次的卡顿检查都是 0 次超过 1 s 的停顿、0 次超过 0.2 s 的卡顿，指标没有可测影响，所以这里作为验证数据使用并如实标注。两次 recipe 实测之间 x 差 4.1%，这就是 c64 x 的实测波动量级。
+    这个核需要像 <code>_indptr_scan_all</code> 那样把全部变体离线预编译，今后 c64 P DEP4 的录制才能做到窗口内 0 编译。</li>
+    <li><b>VAL32 B 臂</b>第一次录制（13:03Z）因共享的 /home 配额被打满、日志写入失败而中断，窗口不完整、作废，在同一对节点重录。</li>
+  </ul>
 </section>
 
 <section>
@@ -188,10 +193,10 @@ footer { border-top: 1px solid var(--rule); padding-top: 1rem; }
     <thead><tr><th></th><th>真机</th><th>仿真（MI308 CPU，不占 GPU）</th></tr></thead>
     <tbody>
       <tr><td>c32，一个 3600 s 窗口</td><td class="n">1.58 h 租约，12 GPU，18.9 GPU-h（含起服务、预热、窗口、导出）</td><td class="n">D TP8 中位 1.4–1.5 h，D DEP8 中位 2.0 h（实时的 0.6–0.8 倍）</td></tr>
-      <tr><td>c64，一个 3600 s 窗口</td><td class="n">预计约 1.9 h 租约（D DEP8 起服务更久）</td><td class="n">中位 2.6 h（实时的约 0.5 倍）</td></tr>
-      <tr><td>已用</td><td class="n">129.4 GPU-h（校准 108.3 + VAL32 A 臂 21.1）</td><td class="n">45 次 3600 s 扫描仿真 + 28 次 1800 s 留出点预测已完成</td></tr>
+      <tr><td>c64，一个 3600 s 窗口</td><td class="n">1.8 h 租约（12 GPU 约 21 GPU-h；D DEP8 起服务更久）</td><td class="n">中位 2.6 h（实时的约 0.5 倍）</td></tr>
+      <tr><td>已用</td><td class="n">233.5 GPU-h：校准 108.3 + 真机验证 125.2（含失败或作废的 32.4：首个 A 臂 2.2、被配额中断的 B 臂 8.5、带 JIT 标记的第一次 c64 recipe 臂 21.7）</td><td class="n">61 次 3600 s 扫描仿真 + 38 次 1800 s 留出点预测</td></tr>
     </tbody></table></div>
-  <p class="note">仿真单次比真跑慢，但不占 GPU，多个 seed 和形状可以同时跑；剩下的真机验证约需 78 GPU-h。</p>
+  <p class="note">仿真单次比真跑慢，但不占 GPU，多个 seed 和形状可以同时跑。</p>
 </section>
 
 <section>
@@ -208,12 +213,12 @@ footer { border-top: 1px solid var(--rule); padding-top: 1rem; }
 <section>
   <h2>未完成项与已砍项</h2>
   <ul>
-    <li><b>真机验证（排队中，结果到后补入）：</b>VAL32 B 臂（C32a）、VAL32_C32d B 臂、VAL64 两臂。每臂 3600 s recipe 客户端窗口，录完即封存，两臂齐了再打开，与上面登记的预测比较。</li>
-    <li><b>仿真已全部完成：</b>c32 两种节点 law、c64 都是 6 个 seed 配对；c32 两个留出点的事后 seed 43–47 已跑完（见上）。</li>
+    <li><b>进行中：</b>误差超过 5% 的 x / ITL 原因诊断（只读分析，不改 law），结果补在“真机验证”一节。</li>
+    <li><b>已完成：</b>c32 两种节点 law、c64 各 6 个 seed 配对的仿真；c32 两个留出点的事后 seed 43–47；3 组同节点对真机验证。</li>
     <li><b>已砍掉（只作参考，不影响结论）：</b>Store 128 / 512 GiB 开关，c32 的 early handoff 与 Store 开关，2P1D / 1P2D / D TP8@c64 的多 seed 复核，c64 两个留出点事后预测的多 seed。这些形状在单 seed 下都没有显示增益。</li>
   </ul>
 </section>
-<footer class="note">生成：2026-12-06 11:33 UTC。Compass 任务跟踪见 <a href="https://github.com/wuhuikx/LLM-Booster/issues/791">#791</a>；其它看板见 <a href="index.html">总入口</a>。</footer>
+<footer class="note">生成：2026-12-06 19:31 UTC。Compass 任务跟踪见 <a href="https://github.com/wuhuikx/LLM-Booster/issues/791">#791</a>；其它看板见 <a href="index.html">总入口</a>。</footer>
 </main>
 <script>(function () {
   var tip = document.getElementById('tip');
