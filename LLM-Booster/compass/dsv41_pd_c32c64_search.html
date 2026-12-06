@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSv4.1 PD c32/c64 配置寻优</title>
+<style>:root {
+  --bg: #f6f7f8; --surface: #ffffff; --fg: #1b2228; --muted: #5a6670; --rule: #d9dee3;
+  --link: #1f63b5; --series: #257de0; --other: #8b9096; --good: #2e7d4f; --warn: #9a6210; --bad: #b03a2e;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12171b; --surface: #182026; --fg: #e3e8ec; --muted: #9aa7b1; --rule: #2b353d;
+  --link: #6fb0f5; --series: #338ced; --other: #80868c; --good: #6cc28f; --warn: #e0a64a; --bad: #e57a6c; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12171b; --surface: #182026; --fg: #e3e8ec; --muted: #9aa7b1; --rule: #2b353d;
+  --link: #6fb0f5; --series: #338ced; --other: #80868c; --good: #6cc28f; --warn: #e0a64a; --bad: #e57a6c; color-scheme: dark }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.65 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+main { max-width: 72rem; margin: 0 auto; padding-block: 2rem 4rem; display: grid; gap: 2.25rem; }
+a { color: var(--link); }
+header { display: grid; gap: .5rem; border-bottom: 1px solid var(--rule); padding-bottom: 1.25rem; }
+.eyebrow { margin: 0; font-size: .78rem; letter-spacing: .06em; color: var(--muted); }
+h1 { margin: 0; font-size: 1.9rem; line-height: 1.25; text-wrap: balance; }
+h2 { margin: 0; font-size: 1.3rem; line-height: 1.3; text-wrap: balance; }
+h3 { margin: .5rem 0 0; font-size: 1rem; }
+section { display: grid; gap: .9rem; min-width: 0; }
+p { margin: 0; max-width: 75ch; }
+.lede { font-size: 1.05rem; }
+.status { color: var(--muted); }
+.verdict { background: var(--surface); border: 1px solid var(--rule); border-left: 4px solid var(--series); padding: 1rem 1.25rem; display: grid; gap: .6rem; }
+.verdict p { max-width: none; }
+ul { margin: 0; padding-left: 1.2rem; display: grid; gap: .35rem; max-width: 80ch; }
+.note { color: var(--muted); font-size: .86rem; }
+.chip { display: inline-block; font-size: .75rem; line-height: 1; padding: .22rem .45rem; border: 1px solid currentColor; border-radius: 3px; white-space: nowrap; }
+.chip.ok { color: var(--good); } .chip.pend { color: var(--warn); }
+.tbl { overflow-x: auto; border: 1px solid var(--rule); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: .88rem; }
+th, td { padding: .45rem .7rem; text-align: left; border-bottom: 1px solid var(--rule); white-space: nowrap; vertical-align: top; }
+th { font-size: .76rem; font-weight: 600; color: var(--muted); }
+td.n { font-variant-numeric: tabular-nums; text-align: right; }
+tbody tr:last-child td { border-bottom: 0; }
+tr.rec td { background: color-mix(in srgb, var(--fg) 5%, transparent); }
+tr.ok td:first-child { box-shadow: inset 3px 0 0 var(--series); }
+td.warn { color: var(--warn); } td.bad { color: var(--bad); font-weight: 600; }
+.legend { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; font-size: .86rem; color: var(--muted); }
+.legend li { display: flex; align-items: center; gap: .4rem; }
+.sw { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.sw.recipe { border: 2px solid var(--fg); background: var(--surface); }
+.sw.better { background: var(--series); }
+.sw.other { background: var(--other); }
+.panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+.panel { margin: 0; background: var(--surface); border: 1px solid var(--rule); padding: .75rem .75rem .25rem; min-width: 0; display: grid; gap: .25rem; }
+.panel figcaption { display: grid; gap: .1rem; font-size: .9rem; }
+.panel figcaption span { color: var(--muted); font-size: .78rem; }
+.panel svg { width: 100%; height: auto; display: block; overflow: visible; }
+.grid { stroke: var(--rule); stroke-width: 1; }
+.axis { stroke: var(--muted); stroke-width: 1; }
+.tick { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.axlab { fill: var(--muted); font-size: 11px; }
+.ref { stroke: var(--fg); stroke-width: 1; stroke-dasharray: 2 4; opacity: .45; }
+.err { stroke: var(--muted); stroke-width: 1.5; }
+.pt { stroke: var(--surface); stroke-width: 2; cursor: pointer; }
+.pt.recipe { fill: var(--surface); stroke: var(--fg); stroke-width: 2.5; }
+.pt.better { fill: var(--series); }
+.pt.other { fill: var(--other); }
+.pt:focus { outline: none; stroke: var(--fg); stroke-width: 3; }
+.lab { fill: var(--fg); font-size: 11.5px; font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.lab.other { fill: var(--muted); font-weight: 500; }
+#tip { position: fixed; z-index: 10; pointer-events: none; background: var(--surface); color: var(--fg); border: 1px solid var(--rule);
+  box-shadow: 0 4px 14px rgba(0,0,0,.14); padding: .5rem .7rem; font-size: .82rem; line-height: 1.45; max-width: 20rem; border-radius: 4px; }
+#tip b { display: block; margin-bottom: .15rem; }
+#tip .k { color: var(--muted); }
+footer { border-top: 1px solid var(--rule); padding-top: 1rem; }
+</style></head>
+<body><main>
+<header>
+  <p class="eyebrow">DeepSeek-V4.1-Flash · P/D 分离 · MI355X · AgentX 负载 · Compass 仿真</p>
+  <h1>DSv4.1 PD c32 / c64 配置寻优</h1>
+  <p class="lede">按 <a href="https://github.com/ROCm/ATOM/blob/main/recipes/DeepSeek-V4.1-Flash-PD.md">ROCm/ATOM recipes/DeepSeek-V4.1-Flash-PD.md</a>
+  的 c32、c64 配置做 Compass 仿真，再在仿真里换其它并行形状和 P/D 配比，找比 recipe 更优的部署。</p>
+  <p class="status"><span class="chip pend">中间结果</span> 数据截至 2026-12-06 02:30 UTC。仿真扫描还没跑完，真机验证在排队；本页会在结果补齐后更新。</p>
+</header>
+
+<section>
+  <h2>当前结论</h2>
+  <div class="verdict">
+    <p><b>c64：P 从 DEP4 缩到 DEP2（C64a，P DEP2 + D DEP8，10 GPU）比 recipe（12 GPU）更优。</b>
+    仿真 3 个 seed 配对：y +19.9%，x −0.7%（标准误内持平）。
+    同一棵树上的 1800 s 实测留出点：y +19.9%，x +3.6%。</p>
+    <p><b>c32：同样把 P 缩到 DEP2（C32a，P DEP2 + D TP8，10 GPU）更优。</b>
+    快节点 law 5 个 seed 配对：y +20.0%，x +0.1%；慢节点 law 3 个 seed：y +20.0%，x +1.0%。
+    实测留出点 y +19.9%，x −6.7%；c32 的 x 是刀刃指标（见下文），以同节点对的真机验证为准。</p>
+    <p><b>新候选 C32d（P DEP2 + D DEP8，10 GPU）：</b>在 g01 类节点上（6 个 seed，与 recipe 配对 3 个）x +9.3%、y +17.9%，严格帕累托更优；
+    但对快节点（g10）上的 recipe，x −11.2%。D DEP8 只有 g01 上拟合的 law，快节点上的表现要靠真机定，已排队验证。</p>
+    <p>不更优：2P1D（C32b、C64b，y 不变、多用 GPU）、P DEP4 + D DEP8 跑 c32（C32c，y −2%）、c64 用 D TP8（C64c/C64d，x −30.5% / −30.4%，复现 recipe 试跑时的回退损失）、
+    1P2D（C64e，20 GPU，x +65.5% 但 y −37.9%）、early handoff（无增益）与 D 负载均衡开关（round_robin、prefix_spread 的 x 降 16–23%）。以上单 seed 的形状只作参考。</p>
+  </div>
+</section>
+
+<section>
+  <h2>仿真扫描：x–y 平面</h2>
+  <p>每个点是一个配置在 3600 s recipe 客户端（seed 42–47，每 lane 10 个 warm-up）下的均值，十字线是 ±1 标准误；虚线穿过 recipe 点，右上方为两项都不低于 recipe。
+  鼠标悬停或用 Tab 聚焦到点上可看数值。</p>
+  <ul class="legend">
+    <li><span class="sw recipe"></span>recipe 基线</li>
+    <li><span class="sw better"></span>比 recipe 更优（按判据）</li>
+    <li><span class="sw other"></span>不更优 / 单 seed</li>
+  </ul>
+  <div class="panels"><figure class="panel"><figcaption><b>c32 · D TP8 按快节点 law（g10）</b><span>C32c / C32d 的 D DEP8 law 只在 g01 上拟合，这里是跨节点比较</span></figcaption><svg viewBox="0 0 420 320" role="img" aria-label="c32 · D TP8 按快节点 law（g10）"><line class="grid" x1="52" x2="406" y1="278.0" y2="278.0"/><text class="tick" x="46" y="282.0" text-anchor="end">20k</text><line class="grid" x1="52" x2="406" y1="198.9" y2="198.9"/><text class="tick" x="46" y="202.9" text-anchor="end">22k</text><line class="grid" x1="52" x2="406" y1="119.8" y2="119.8"/><text class="tick" x="46" y="123.8" text-anchor="end">24k</text><line class="grid" x1="52" x2="406" y1="40.7" y2="40.7"/><text class="tick" x="46" y="44.7" text-anchor="end">26k</text><line class="grid" y1="14" y2="278" x1="119.4" x2="119.4"/><text class="tick" x="119.4" y="293" text-anchor="middle">580</text><line class="grid" y1="14" y2="278" x1="193.1" x2="193.1"/><text class="tick" x="193.1" y="293" text-anchor="middle">600</text><line class="grid" y1="14" y2="278" x1="266.7" x2="266.7"/><text class="tick" x="266.7" y="293" text-anchor="middle">620</text><line class="grid" y1="14" y2="278" x1="340.4" x2="340.4"/><text class="tick" x="340.4" y="293" text-anchor="middle">640</text><line class="axis" x1="52" x2="406" y1="278" y2="278"/><text class="axlab" x="229.0" y="314" text-anchor="middle">x = 1000 / P90 ITL（越右越好）</text><text class="axlab" transform="translate(12 146.0) rotate(-90)" text-anchor="middle">y = tok/s/GPU（越上越好）</text><line class="ref" x1="351.5" x2="351.5" y1="14" y2="278"/><line class="ref" x1="52" x2="406" y1="227.7" y2="227.7"/><circle class="pt other" cx="372.1" cy="166.8" r="5" tabindex="0" data-tip="{&quot;id&quot;: &quot;C32b&quot;, &quot;shape&quot;: &quot;2×P DEP2 + D TP8（2P1D）&quot;, &quot;gpus&quot;: 12, &quot;n&quot;: 1, &quot;x&quot;: 648.6, &quot;xse&quot;: null, &quot;y&quot;: 22810.0, &quot;yse&quot;: null, &quot;dxp&quot;: 0.4, &quot;dyp&quot;: -0.0, &quot;v&quot;: &quot;单 seed，仅参考&quot;}"/><line class="err" x1="91.4" x2="104.7" y1="241.0" y2="241.0"/><line class="err" y1="252.5" y2="229.5" x1="98.1" x2="98.1"/><circle class="pt other" cx="98.1" cy="241.0" r="5" tabindex="0" data-tip="{&quot;id&quot;: &quot;C32c&quot;, &quot;shape&quot;: &quot;P DEP4 + D DEP8&quot;, &quot;gpus&quot;: 12, &quot;n&quot;: 6, &quot;x&quot;: 574.2, &quot;xse&quot;: 1.8, &quot;y&quot;: 20935.0, &quot;yse&quot;: 290.0, &quot;dxp&quot;: -10.8, &quot;dyp&quot;: -2.0, &quot;v&quot;: &quot;不更优（跨节点比较）&quot;}"/><line class="err" x1="338.2" x2="367.7" y1="59.2" y2="59.2"/><line class="err" y1="78.9" y2="39.5" x1="352.9" x2="352.9"/><circle class="pt better" cx="352.9" cy="59.2" r="5" tabindex="0" data-tip="{&quot;id&quot;: &quot;C32a&quot;, &quot;shape&quot;: &quot;P DEP2 + D TP8&quot;, &quot;gpus&quot;: 10, &quot;n&quot;: 5, &quot;x&quot;: 643.4, &quot;xse&quot;: 4.0, &quot;y&quot;: 25530.0, &quot;yse&quot;: 498.0, &quot;dxp&quot;: 0.1, &quot;dyp&quot;: 20.0, &quot;v&quot;: &quot;更优（按判据）&quot;}"/><line class="err" x1="81.5" x2="99.9" y1="75.8" y2="75.8"/><line class="err" y1="89.4" y2="62.1" x1="90.7" x2="90.7"/><circle class="pt better" cx="90.7" cy="75.8" r="5" tabindex="0" data-tip="{&quot;id&quot;: &quot;C32d&quot;, &quot;shape&quot;: &quot;P DEP2 + D DEP8&quot;, &quot;gpus&quot;: 10, &quot;n&quot;: 6, &quot;x&quot;: 572.2, &quot;xse&quot;: 2.5, &quot;y&quot;: 25112.0, &quot;yse&quot;: 345.0, &quot;dxp&quot;: -11.2, &quot;dyp&quot;: 17.6, &quot;v&quot;: &quot;更优（按判据）（跨节点比较）&quot;}"/><line class="err" x1="326.4" x2="376.5" y1="227.7" y2="227.7"/><line class="err" y1="244.3" y2="211.1" x1="351.5" x2="351.5"/><circle class="pt recipe" cx="351.5" cy="227.7" r="6" tabindex="0" data-tip="{&quot;id&quot;: &quot;R32&quot;, &quot;shape&quot;: &quot;P DEP4 + D TP8&quot;, &quot;gpus&quot;: 12, &quot;n&quot;: 5, &quot;x&quot;: 643.0, &quot;xse&quot;: 6.8, &quot;y&quot;: 21270.0, &quot;yse&quot;: 420.0, &quot;dxp&quot;: 0.0, &quot;dyp&quot;: 0.0, &quot;v&quot;: &quot;recipe 基线&quot;}"/><text class="lab recipe" x="359.5" y="220.7" text-anchor="start">R32</text><text class="lab better" x="360.9" y="52.2" text-anchor="start">C32a</text><text class="lab better" x="98.7" y="68.8" text-anchor="start">C32d</text><text class="lab other" x="364.1" y="159.8" text-anchor="end">C32b</text><text class="lab other" x="106.1" y="234.0" text-anchor="start">C32c</text></svg></figure><figure class="panel"><figcaption><b>c32 · D TP8 按慢节点 law（g01L）</b><span>同节点比较（D 都按 g01 类节点定价）</span></figcaption><svg viewBox="0 0 420 320" role="img" aria-label="c32 · D TP8 按慢节点 law（g01L）"><line class="grid" x1="52" x2="406" y1="275.8" y2="275.8"/><text class="tick" x="46" y="279.8" text-anchor="end">20k</text><line class="grid" x1="52" x2="406" y1="203.3" y2="203.3"/><text class="tick" x="46" y="207.3" text-anchor="end">22k</text><line class="grid" x1="52" x2="406" y1="130.9" y2="130.9"/><text class="tick" x="46" y="134.9" text-anchor="end">24k</text><line class="grid" x1="52" x2="406" y1="58.4" y2="58.4"/><text class="tick" x="46" y="62.4" text-anchor="end">26k</text><line class="grid" y1="14" y2="278" x1="100.7" x2="100.7"/><text class="tick" x="100.7" y="293" text-anchor="middle">520</text><line class="grid" y1="14" y2="278" x1="199.2" x2="199.2"/><text class="tick" x="199.2" y="293" text-anchor="middle">540</text><line class="grid" y1="14" y2="278" x1="297.7" x2="297.7"/><text class="tick" x="297.7" y="293" text-anchor="middle">560</text><line class="grid" y1="14" y2="278" x1="396.2" x2="396.2"/><text class="tick" x="396.2" y="293" text-anchor="middle">580</text><line class="axis" x1="52" x2="406" y1="278" y2="278"/><text class="axlab" x="229.0" y="314" text-anchor="middle">x = 1000 / P90 ITL（越右越好）</text><text class="axlab" transform="translate(12 146.0) rotate(-90)" text-anchor="middle">y = tok/s/GPU（越上越好）</text><line class="ref" x1="117.0" x2="117.0" y1="14" y2="278"/><line class="ref" x1="52" x2="406" y1="217.8" y2="217.8"/><line class="err" x1="358.8" x2="376.5" y1="241.9" y2="241.9"/><line class="err" y1="252.5" y2="231.4" x1="367.6" x2="367.6"/><circle class="pt other" cx="367.6" cy="241.9" r="5" tabindex="0" data-tip="{&quot;id&quot;: &quot;C32c&quot;, &quot;shape&quot;: &quot;P DEP4 + D DEP8&quot;, &quot;gpus&quot;: 12, &quot;n&quot;: 6, &quot;x&quot;: 574.2, &quot;xse&quot;: 1.8, &quot;y&quot;: 20935.0, &quot;yse&quot;: 290.0, &quot;dxp&quot;: 9.5, &quot;dyp&quot;: -1.8, &quot;v&quot;: &quot;不更优&quot;}"/><line class="err" x1="112.5" x2="175.6" y1="61.2" y2="61.2"/><line class="err" y1="82.8" y2="39.5" x1="144.0" x2="144.0"/><circle class="pt better" cx="144.0" cy="61.2" r="5" tabindex="0" data-tip="{&quot;id&quot;: &quot;C32a&quot;, &quot;shape&quot;: &quot;P DEP2 + D TP8&quot;, &quot;gpus&quot;: 10, &quot;n&quot;: 3, &quot;x&quot;: 528.8, &quot;xse&quot;: 6.4, &quot;y&quot;: 25923.0, &quot;yse&quot;: 597.0, &quot;dxp&quot;: 1.0, &quot;dyp&quot;: 20.0, &quot;v&quot;: &quot;更优（按判据）&quot;}"/><line class="err" x1="345.5" x2="370.1" y1="90.6" y2="90.6"/><line class="err" y1="103.1" y2="78.1" x1="357.8" x2="357.8"/><circle class="pt better" cx="357.8" cy="90.6" r="5" tabindex="0" data-tip="{&quot;id&quot;: &quot;C32d&quot;, &quot;shape&quot;: &quot;P DEP2 + D DEP8&quot;, &quot;gpus&quot;: 10, &quot;n&quot;: 6, &quot;x&quot;: 572.2, &quot;xse&quot;: 2.5, &quot;y&quot;: 25112.0, &quot;yse&quot;: 345.0, &quot;dxp&quot;: 9.3, &quot;dyp&quot;: 17.9, &quot;v&quot;: &quot;严格帕累托更优&quot;}"/><line class="err" x1="81.5" x2="152.4" y1="217.8" y2="217.8"/><line class="err" y1="235.9" y2="199.8" x1="117.0" x2="117.0"/><circle class="pt recipe" cx="117.0" cy="217.8" r="6" tabindex="0" data-tip="{&quot;id&quot;: &quot;R32&quot;, &quot;shape&quot;: &quot;P DEP4 + D TP8&quot;, &quot;gpus&quot;: 12, &quot;n&quot;: 3, &quot;x&quot;: 523.3, &quot;xse&quot;: 7.2, &quot;y&quot;: 21600.0, &quot;yse&quot;: 499.0, &quot;dxp&quot;: 0.0, &quot;dyp&quot;: 0.0, &quot;v&quot;: &quot;recipe 基线&quot;}"/><text class="lab recipe" x="125.0" y="210.8" text-anchor="start">R32</text><text class="lab better" x="152.0" y="54.2" text-anchor="start">C32a</text><text class="lab better" x="365.8" y="83.6" text-anchor="start">C32d</text><text class="lab other" x="375.6" y="234.9" text-anchor="start">C32c</text></svg></figure><figure class="panel"><figcaption><b>c64 · D DEP8（law 与节点无关）</b><span>C64c/d/e 为 D TP8，单 seed，与 R64 seed 42 配对</span></figcaption><svg viewBox="0 0 420 320" role="img" aria-label="c64 · D DEP8（law 与节点无关）"><line class="grid" x1="52" x2="406" y1="230.0" y2="230.0"/><text class="tick" x="46" y="234.0" text-anchor="end">30k</text><line class="grid" x1="52" x2="406" y1="146.0" y2="146.0"/><text class="tick" x="46" y="150.0" text-anchor="end">40k</text><line class="grid" x1="52" x2="406" y1="62.0" y2="62.0"/><text class="tick" x="46" y="66.0" text-anchor="end">50k</text><line class="grid" y1="14" y2="278" x1="99.8" x2="99.8"/><text class="tick" x="99.8" y="293" text-anchor="middle">300</text><line class="grid" y1="14" y2="278" x1="177.0" x2="177.0"/><text class="tick" x="177.0" y="293" text-anchor="middle">400</text><line class="grid" y1="14" y2="278" x1="254.2" x2="254.2"/><text class="tick" x="254.2" y="293" text-anchor="middle">500</text><line class="grid" y1="14" y2="278" x1="331.3" x2="331.3"/><text class="tick" x="331.3" y="293" text-anchor="middle">600</text><line class="axis" x1="52" x2="406" y1="278" y2="278"/><text class="axlab" x="229.0" y="314" text-anchor="middle">x = 1000 / P90 ITL（越右越好）</text><text class="axlab" transform="translate(12 146.0) rotate(-90)" text-anchor="middle">y = tok/s/GPU（越上越好）</text><line class="ref" x1="170.0" x2="170.0" y1="14" y2="278"/><line class="ref" x1="52" x2="406" y1="115.9" y2="115.9"/><circle class="pt other" cx="171.0" cy="39.5" r="5" tabindex="0" data-tip="{&quot;id&quot;: &quot;C64aeh&quot;, &quot;shape&quot;: &quot;C64a + early handoff&quot;, &quot;gpus&quot;: 10, &quot;n&quot;: 1, &quot;x&quot;: 392.3, &quot;xse&quot;: null, &quot;y&quot;: 52680.0, &quot;yse&quot;: null, &quot;dxp&quot;: -1.4, &quot;dyp&quot;: 20.0, &quot;v&quot;: &quot;单 seed，仅参考&quot;}"/><circle class="pt other" cx="178.1" cy="112.8" r="5" tabindex="0" data-tip="{&quot;id&quot;: &quot;C64b&quot;, &quot;shape&quot;: &quot;2×P DEP2 + D DEP8（2P1D）&quot;, &quot;gpus&quot;: 12, &quot;n&quot;: 1, &quot;x&quot;: 401.4, &quot;xse&quot;: null, &quot;y&quot;: 43950.0, &quot;yse&quot;: null, &quot;dxp&quot;: 0.9, &quot;dyp&quot;: -0.0, &quot;v&quot;: &quot;单 seed，仅参考&quot;}"/><circle class="pt other" cx="167.7" cy="112.8" r="5" tabindex="0" data-tip="{&quot;id&quot;: &quot;R64eh&quot;, &quot;shape&quot;: &quot;recipe + early handoff&quot;, &quot;gpus&quot;: 12, &quot;n&quot;: 1, &quot;x&quot;: 388.0, &quot;xse&quot;: null, &quot;y&quot;: 43960.0, &quot;yse&quot;: null, &quot;dxp&quot;: -2.5, &quot;dyp&quot;: 0.0, &quot;v&quot;: &quot;单 seed，仅参考&quot;}"/><circle class="pt other" cx="173.1" cy="113.2" r="5" tabindex="0" data-tip="{&quot;id&quot;: &quot;R64lt&quot;, &quot;shape&quot;: &quot;recipe + D LB least_tokens&quot;, &quot;gpus&quot;: 12, &quot;n&quot;: 1, &quot;x&quot;: 395.0, &quot;xse&quot;: null, &quot;y&quot;: 43910.0, &quot;yse&quot;: null, &quot;dxp&quot;: -0.7, &quot;dyp&quot;: -0.1, &quot;v&quot;: &quot;单 seed，仅参考&quot;}"/><circle class="pt other" cx="106.7" cy="120.3" r="5" tabindex="0" data-tip="{&quot;id&quot;: &quot;R64ps&quot;, &quot;shape&quot;: &quot;recipe + D LB prefix_spread&quot;, &quot;gpus&quot;: 12, &quot;n&quot;: 1, &quot;x&quot;: 308.9, &quot;xse&quot;: null, &quot;y&quot;: 43060.0, &quot;yse&quot;: null, &quot;dxp&quot;: -22.7, &quot;dyp&quot;: -2.1, &quot;v&quot;: &quot;单 seed，仅参考&quot;}"/><circle class="pt other" cx="126.0" cy="118.9" r="5" tabindex="0" data-tip="{&quot;id&quot;: &quot;R64rr&quot;, &quot;shape&quot;: &quot;recipe + D LB round_robin&quot;, &quot;gpus&quot;: 12, &quot;n&quot;: 1, &quot;x&quot;: 334.0, &quot;xse&quot;: null, &quot;y&quot;: 43230.0, &quot;yse&quot;: null, &quot;dxp&quot;: -16.3, &quot;dyp&quot;: -1.7, &quot;v&quot;: &quot;单 seed，仅参考&quot;}"/><circle class="pt other" cx="81.5" cy="121.9" r="5" tabindex="0" data-tip="{&quot;id&quot;: &quot;C64c&quot;, &quot;shape&quot;: &quot;P DEP4 + D TP8&quot;, &quot;gpus&quot;: 12, &quot;n&quot;: 1, &quot;x&quot;: 276.3, &quot;xse&quot;: null, &quot;y&quot;: 42870.0, &quot;yse&quot;: null, &quot;dxp&quot;: -30.542986425339368, &quot;dyp&quot;: -2.4795268425841677, &quot;v&quot;: &quot;单 seed，仅参考&quot;}"/><circle class="pt other" cx="82.0" cy="50.4" r="5" tabindex="0" data-tip="{&quot;id&quot;: &quot;C64d&quot;, &quot;shape&quot;: &quot;P DEP2 + D TP8&quot;, &quot;gpus&quot;: 10, &quot;n&quot;: 1, &quot;x&quot;: 277.0, &quot;xse&quot;: null, &quot;y&quot;: 51390.0, &quot;yse&quot;: null, &quot;dxp&quot;: -30.367018602312722, &quot;dyp&quot;: 16.901728844403998, &quot;v&quot;: &quot;单 seed，仅参考&quot;}"/><circle class="pt other" cx="376.5" cy="252.5" r="5" tabindex="0" data-tip="{&quot;id&quot;: &quot;C64e&quot;, &quot;shape&quot;: &quot;P DEP4 + 2×D TP8（1P2D）&quot;, &quot;gpus&quot;: 20, &quot;n&quot;: 1, &quot;x&quot;: 658.5, &quot;xse&quot;: null, &quot;y&quot;: 27320.0, &quot;yse&quot;: null, &quot;dxp&quot;: 65.53544494720964, &quot;dyp&quot;: -37.85259326660601, &quot;v&quot;: &quot;单 seed，仅参考&quot;}"/><line class="err" x1="158.8" x2="176.9" y1="43.0" y2="43.0"/><line class="err" y1="45.5" y2="40.4" x1="167.9" x2="167.9"/><circle class="pt better" cx="167.9" cy="43.0" r="5" tabindex="0" data-tip="{&quot;id&quot;: &quot;C64a&quot;, &quot;shape&quot;: &quot;P DEP2 + D DEP8&quot;, &quot;gpus&quot;: 10, &quot;n&quot;: 3, &quot;x&quot;: 388.2, &quot;xse&quot;: 11.7, &quot;y&quot;: 52273.0, &quot;yse&quot;: 301.0, &quot;dxp&quot;: -0.7, &quot;dyp&quot;: 19.9, &quot;v&quot;: &quot;更优（按判据）&quot;}"/><line class="err" x1="161.5" x2="178.6" y1="115.9" y2="115.9"/><line class="err" y1="118.2" y2="113.7" x1="170.0" x2="170.0"/><circle class="pt recipe" cx="170.0" cy="115.9" r="6" tabindex="0" data-tip="{&quot;id&quot;: &quot;R64&quot;, &quot;shape&quot;: &quot;P DEP4 + D DEP8&quot;, &quot;gpus&quot;: 12, &quot;n&quot;: 3, &quot;x&quot;: 391.0, &quot;xse&quot;: 11.1, &quot;y&quot;: 43583.0, &quot;yse&quot;: 270.0, &quot;dxp&quot;: 0.0, &quot;dyp&quot;: 0.0, &quot;v&quot;: &quot;recipe 基线&quot;}"/><text class="lab recipe" x="178.0" y="130.9" text-anchor="start">R64</text><text class="lab better" x="175.9" y="58.0" text-anchor="start">C64a</text><text class="lab other" x="179.0" y="32.5" text-anchor="start">C64aeh</text><text class="lab other" x="186.1" y="105.8" text-anchor="start">C64b</text><text class="lab other" x="159.7" y="105.8" text-anchor="end">R64eh</text><text class="lab other" x="114.7" y="135.3" text-anchor="start">R64ps</text><text class="lab other" x="118.0" y="111.9" text-anchor="end">R64rr</text><text class="lab other" x="81.5" y="141.9" text-anchor="middle">C64c</text><text class="lab other" x="90.0" y="43.4" text-anchor="start">C64d</text><text class="lab other" x="368.5" y="245.5" text-anchor="end">C64e</text></svg></figure></div>
+  <div id="tip" role="status" hidden></div>
+</section>
+
+<section>
+  <h2>判定表</h2>
+  <p class="note">判据（预先写定）：按 seed 与 recipe 配对；“y 更高”= Δy 均值 &gt; 0 且 &gt; 2 SE；“x 不更低”= Δx 均值 ≥ −max(2 SE, 仿真 x 误差 × recipe x)。
+  x 误差取盲测留出点的值（c32 0.17，c64 0.086），所以 C32d 在快节点 law 下 −11% 仍判为“更优（按判据）”，这一项以真机验证为准。</p>
+  <h3>c32 · 快节点 law（g10）</h3>
+  <div class="tbl"><table><thead><tr><th>配置</th><th>形状</th><th>GPU</th><th>seed（配对）</th><th>x 均值 ± SE</th><th>y 均值 ± SE</th><th>Δx %</th><th>Δy %</th><th>TTFT P90 ms</th><th>判定</th></tr></thead><tbody><tr class="rec"><td><b>R32</b></td><td>P DEP4 + D TP8</td><td class="n">12</td><td class="n">5（5）</td><td class="n">643.0 ± 6.8</td><td class="n">21,270 ± 420</td><td class="n">+0.0</td><td class="n">+0.0</td><td class="n">781</td><td>recipe 基线</td></tr><tr class="ok"><td><b>C32a</b></td><td>P DEP2 + D TP8</td><td class="n">10</td><td class="n">5（5）</td><td class="n">643.4 ± 4.0</td><td class="n">25,530 ± 498</td><td class="n">+0.1</td><td class="n">+20.0</td><td class="n">806</td><td>更优（按判据）</td></tr><tr class="ok"><td><b>C32d</b></td><td>P DEP2 + D DEP8</td><td class="n">10</td><td class="n">6（5）</td><td class="n">572.2 ± 2.5</td><td class="n">25,112 ± 345</td><td class="n">−11.2</td><td class="n">+17.6</td><td class="n">818</td><td>更优（按判据）（跨节点）</td></tr><tr class=""><td><b>C32b</b></td><td>2×P DEP2 + D TP8（2P1D）</td><td class="n">12</td><td class="n">1（1）</td><td class="n">648.6 ± –</td><td class="n">22,810 ± –</td><td class="n">+0.4</td><td class="n">−0.0</td><td class="n">732</td><td>单 seed，仅参考</td></tr><tr class=""><td><b>C32c</b></td><td>P DEP4 + D DEP8</td><td class="n">12</td><td class="n">6（5）</td><td class="n">574.2 ± 1.8</td><td class="n">20,935 ± 290</td><td class="n">−10.8</td><td class="n">−2.0</td><td class="n">797</td><td>不更优（跨节点）</td></tr></tbody></table></div>
+  <h3>c32 · 慢节点 law（g01L）</h3>
+  <div class="tbl"><table><thead><tr><th>配置</th><th>形状</th><th>GPU</th><th>seed（配对）</th><th>x 均值 ± SE</th><th>y 均值 ± SE</th><th>Δx %</th><th>Δy %</th><th>TTFT P90 ms</th><th>判定</th></tr></thead><tbody><tr class="rec"><td><b>R32</b></td><td>P DEP4 + D TP8</td><td class="n">12</td><td class="n">3（3）</td><td class="n">523.3 ± 7.2</td><td class="n">21,600 ± 499</td><td class="n">+0.0</td><td class="n">+0.0</td><td class="n">788</td><td>recipe 基线</td></tr><tr class="ok"><td><b>C32a</b></td><td>P DEP2 + D TP8</td><td class="n">10</td><td class="n">3（3）</td><td class="n">528.8 ± 6.4</td><td class="n">25,923 ± 597</td><td class="n">+1.0</td><td class="n">+20.0</td><td class="n">812</td><td>更优（按判据）</td></tr><tr class="ok"><td><b>C32d</b></td><td>P DEP2 + D DEP8</td><td class="n">10</td><td class="n">6（3）</td><td class="n">572.2 ± 2.5</td><td class="n">25,112 ± 345</td><td class="n">+9.3</td><td class="n">+17.9</td><td class="n">818</td><td>严格帕累托更优</td></tr><tr class=""><td><b>C32c</b></td><td>P DEP4 + D DEP8</td><td class="n">12</td><td class="n">6（3）</td><td class="n">574.2 ± 1.8</td><td class="n">20,935 ± 290</td><td class="n">+9.5</td><td class="n">−1.8</td><td class="n">797</td><td>不更优</td></tr></tbody></table></div>
+  <h3>c64</h3>
+  <div class="tbl"><table><thead><tr><th>配置</th><th>形状</th><th>GPU</th><th>seed（配对）</th><th>x 均值 ± SE</th><th>y 均值 ± SE</th><th>Δx %</th><th>Δy %</th><th>TTFT P90 ms</th><th>判定</th></tr></thead><tbody><tr class="rec"><td><b>R64</b></td><td>P DEP4 + D DEP8</td><td class="n">12</td><td class="n">3（3）</td><td class="n">391.0 ± 11.1</td><td class="n">43,583 ± 270</td><td class="n">+0.0</td><td class="n">+0.0</td><td class="n">851</td><td>recipe 基线</td></tr><tr class="ok"><td><b>C64a</b></td><td>P DEP2 + D DEP8</td><td class="n">10</td><td class="n">3（3）</td><td class="n">388.2 ± 11.7</td><td class="n">52,273 ± 301</td><td class="n">−0.7</td><td class="n">+19.9</td><td class="n">895</td><td>更优（按判据）</td></tr><tr class=""><td><b>C64aeh</b></td><td>C64a + early handoff</td><td class="n">10</td><td class="n">1（1）</td><td class="n">392.3 ± –</td><td class="n">52,680 ± –</td><td class="n">−1.4</td><td class="n">+20.0</td><td class="n">861</td><td>单 seed，仅参考</td></tr><tr class=""><td><b>C64d</b></td><td>P DEP2 + D TP8</td><td class="n">10</td><td class="n">1（1）</td><td class="n">277.0 ± –</td><td class="n">51,390 ± –</td><td class="n">−30.4</td><td class="n">+16.9</td><td class="n">882</td><td>单 seed，仅参考</td></tr><tr class=""><td><b>C64b</b></td><td>2×P DEP2 + D DEP8（2P1D）</td><td class="n">12</td><td class="n">1（1）</td><td class="n">401.4 ± –</td><td class="n">43,950 ± –</td><td class="n">+0.9</td><td class="n">−0.0</td><td class="n">826</td><td>单 seed，仅参考</td></tr><tr class=""><td><b>R64eh</b></td><td>recipe + early handoff</td><td class="n">12</td><td class="n">1（1）</td><td class="n">388.0 ± –</td><td class="n">43,960 ± –</td><td class="n">−2.5</td><td class="n">+0.0</td><td class="n">817</td><td>单 seed，仅参考</td></tr><tr class=""><td><b>R64lt</b></td><td>recipe + D LB least_tokens</td><td class="n">12</td><td class="n">1（1）</td><td class="n">395.0 ± –</td><td class="n">43,910 ± –</td><td class="n">−0.7</td><td class="n">−0.1</td><td class="n">854</td><td>单 seed，仅参考</td></tr><tr class=""><td><b>R64rr</b></td><td>recipe + D LB round_robin</td><td class="n">12</td><td class="n">1（1）</td><td class="n">334.0 ± –</td><td class="n">43,230 ± –</td><td class="n">−16.3</td><td class="n">−1.7</td><td class="n">855</td><td>单 seed，仅参考</td></tr><tr class=""><td><b>R64ps</b></td><td>recipe + D LB prefix_spread</td><td class="n">12</td><td class="n">1（1）</td><td class="n">308.9 ± –</td><td class="n">43,060 ± –</td><td class="n">−22.7</td><td class="n">−2.1</td><td class="n">847</td><td>单 seed，仅参考</td></tr><tr class=""><td><b>C64c</b></td><td>P DEP4 + D TP8</td><td class="n">12</td><td class="n">1（1）</td><td class="n">276.3 ± –</td><td class="n">42,870 ± –</td><td class="n">−30.5</td><td class="n">−2.5</td><td class="n">842</td><td>单 seed，仅参考</td></tr><tr class=""><td><b>C64e</b></td><td>P DEP4 + 2×D TP8（1P2D）</td><td class="n">20</td><td class="n">1（1）</td><td class="n">658.5 ± –</td><td class="n">27,320 ± –</td><td class="n">+65.5</td><td class="n">−37.9</td><td class="n">836</td><td>单 seed，仅参考</td></tr></tbody></table></div>
+</section>
+
+<section>
+  <h2>仿真精度：4 个封存留出点</h2>
+  <p>4 个 1800 s 留出点在同一棵树上录制，客户端 seed 42，录制窗口内 0 次 JIT 编译，卡顿检查全部 VALID。
+  “盲测”是打开留出点之前登记哈希的预测（final1，sha256 28b41174b0fa…）；“事后”是诊断修正之后（final3）用 seed 42 重算，不是盲测。</p>
+  <div class="tbl"><table><thead><tr><th>留出点</th><th>conc</th><th>配置（GPU）</th><th>实测 x</th><th>实测 y</th><th>x 盲测</th><th>x 事后</th><th>y 盲测</th><th>y 事后</th><th>TTFT P50 盲测</th><th>TTFT P50 事后</th><th>TTFT P90 盲测</th><th>TTFT P90 事后</th><th>ITL P90 盲测</th><th>ITL P90 事后</th></tr></thead><tbody><tr><td><b>A12H</b></td><td>c32</td><td>P DEP4 + D TP8（12）</td><td class="n">285.3</td><td class="n">20,821</td><td class="n ">+3.6%</td><td class="n bad">+26.2%</td><td class="n ">+0.3%</td><td class="n ">+0.9%</td><td class="n bad">+14.8%</td><td class="n ">+0.3%</td><td class="n warn">+9.8%</td><td class="n ">+0.8%</td><td class="n ">−3.4%</td><td class="n bad">−20.7%</td></tr><tr><td><b>BP12</b></td><td>c32</td><td>P DEP2 + D TP8（10）</td><td class="n">266.1</td><td class="n">24,964</td><td class="n bad">+17.0%</td><td class="n bad">+50.4%</td><td class="n ">+0.5%</td><td class="n ">+0.8%</td><td class="n bad">+11.9%</td><td class="n ">−0.3%</td><td class="n warn">+6.5%</td><td class="n ">+0.8%</td><td class="n bad">−14.5%</td><td class="n bad">−33.5%</td></tr><tr><td><b>A34</b></td><td>c64</td><td>P DEP4 + D DEP8（12）</td><td class="n">342.1</td><td class="n">38,546</td><td class="n warn">+8.6%</td><td class="n ">+4.9%</td><td class="n ">−0.7%</td><td class="n ">+0.2%</td><td class="n bad">+14.3%</td><td class="n ">+0.4%</td><td class="n bad">+12.3%</td><td class="n ">+2.6%</td><td class="n warn">−7.9%</td><td class="n ">−4.7%</td></tr><tr><td><b>BP3MX</b></td><td>c64</td><td>P DEP2 + D DEP8（10）</td><td class="n">354.4</td><td class="n">46,223</td><td class="n ">+0.7%</td><td class="n ">−0.4%</td><td class="n ">−0.8%</td><td class="n ">−0.6%</td><td class="n bad">+12.0%</td><td class="n ">+2.1%</td><td class="n warn">+6.2%</td><td class="n ">+0.1%</td><td class="n ">−0.7%</td><td class="n ">+0.4%</td></tr></tbody></table></div>
+  <p class="note">标色：|误差| &gt; 5% 黄，&gt; 10% 红。c32 两点（A12H、BP12）的事后预测用的是 final3g01 的 D TP8 law；按节点细分的 g01L law 的事后重算还没跑，c32 的 x 误差待更新。</p>
+  <h3>关键效应：P DEP2 对 P DEP4</h3>
+  <div class="tbl"><table><thead><tr><th>P DEP2 对 P DEP4</th><th>Δy 实测</th><th>Δy 仿真（6 seed 配对）</th><th>Δx 实测</th><th>Δx 仿真（6 seed 配对）</th></tr></thead><tbody><tr><td>c32（BP12 − A12H）</td><td class="n">+19.9%</td><td class="n">+20.0% ± 0.1</td><td class="n">−6.7%</td><td class="n">+2.7% ± 1.3</td></tr><tr><td>c64（BP3MX − A34）</td><td class="n">+19.9%</td><td class="n">+20.1% ± 0.2</td><td class="n">+3.6%</td><td class="n">−0.2% ± 0.8</td></tr></tbody></table></div>
+  <p>y 是主判据，仿真与实测的差在 0.2 个百分点以内。x 的符号在两个并发上都与实测相反，但实测 Δx 落在单次运行的波动之内：</p>
+  <ul>
+    <li><b>c32 的 x 是刀刃指标：</b>P90 ITL 正好落在两群请求的交界，快群约 1.3 ms，慢群约 3.5–3.9 ms（D TP8 中请求数超过 8 时 Mono 回退到标准路径，每步约 14 ms）。
+    慢群占比低于 8% 时 x 约 560–590，11–15% 时约 290–360，只改发送顺序就能让 x 变约 12%。</li>
+    <li><b>D TP8 的步时随节点不同：</b>同一棵树，g10 上的 D 比 g01 快，Mono 档快 5–13%，回退档快约 20%。recipe 文档的 c32 x 602.6 与 D 在快节点时一致；4 个留出点的 D 都在 g01。</li>
+    <li><b>修正（只改 Compass，atom digest 不变）：</b>D TP8 每 10.24 s 约 0.24 s 的周期卡顿；按节点分开的 D TP8 law（g10、g01L）；单独样本拟合的二次 ingress 编码 law；
+    去掉同节点干扰后重拟合的 P DEP4 law。修正后 TTFT P50 误差从 +12~+15% 降到 ±2%。</li>
+  </ul>
+</section>
+
+<section>
+  <h2>真机验证（仿真判定更优的配置，同一对节点背靠背）</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>验证</th><th>节点对（P, D）</th><th>A 臂（recipe）</th><th>B 臂（候选）</th><th>预测登记</th></tr></thead>
+    <tbody>
+      <tr><td><b>VAL32_C32a</b></td><td>g07, g10</td><td><span class="chip ok">已录</span> 3600 s 窗口封存，卡顿检查 VALID</td><td><span class="chip pend">排队</span> P DEP2 + D TP8</td><td class="n">892b2664…</td></tr>
+      <tr><td><b>VAL32_C32d</b></td><td>g07, g10</td><td>复用 VAL32_C32a 的 A 臂</td><td><span class="chip pend">排队</span> P DEP2 + D DEP8</td><td class="n">0ca294d9…</td></tr>
+      <tr><td><b>VAL64_C64a</b></td><td>g24, g01</td><td><span class="chip pend">排队</span> P DEP4 + D DEP8</td><td><span class="chip pend">排队</span> P DEP2 + D DEP8</td><td class="n">f9d3bc07…</td></tr>
+    </tbody></table></div>
+  <p class="note">两臂在同一对节点上录，抵消 D 节点快慢的影响。每个窗口录完即封存，两臂都录完后才打开，与登记的仿真预测比较。</p>
+</section>
+
+<section>
+  <h2>方法</h2>
+  <ul>
+    <li><b>判优标准：</b>x 不低于 recipe、y 更高（帕累托，或 x ≥ recipe 时 y 最大，两者都算）；允许更少 GPU 或单机布局。x = 1000 / P90 ITL，y = 成功请求的 Σ(ISL+OSL) / 窗口时长 / GPU 数。</li>
+    <li><b>代码：</b>ATOM main a11d19d10 + #4032（DSv4.1 Mono decode），镜像 nightly_202612011644；录制树 60dfbf3ff，仿真树 b9035990a（只加 Compass 修正，atom digest 39ad8ef40b26 不变）。</li>
+    <li><b>GPU 校准：</b>5 个块录设计段 + 4 个 1800 s 封存留出点（recipe 与 P DEP2 候选在 c32、c64 各一）；录制窗口内 0 次 JIT 编译（Triton 变体离线预编译，每段检查）。</li>
+    <li><b>形状初筛：</b>AgentX 闭环以空闲为主，y 主要由卡数决定，x 由 D 单步时间决定；recipe 的 P DEP4 负载只有 8–20%，所以主候选是把 P 缩到 DEP2。</li>
+    <li><b>扫描：</b>Stage A 11 个形状 + early handoff / D 负载均衡 / Store 大小开关；Stage B recipe 与主候选 6 个 seed 配对。仿真跑在 MI308 的 CPU 上，同一棵树在 g08 与 MI308 上逐字节一致。</li>
+  </ul>
+</section>
+
+<section>
+  <h2>耗时与 GPU 用量</h2>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>真机</th><th>仿真（MI308 CPU，不占 GPU）</th></tr></thead>
+    <tbody>
+      <tr><td>c32，一个 3600 s 窗口</td><td class="n">1.58 h 租约，12 GPU，18.9 GPU-h（含起服务、预热、窗口、导出）</td><td class="n">D TP8 中位 1.4–1.5 h，D DEP8 中位 2.0 h（实时的 0.6–0.8 倍）</td></tr>
+      <tr><td>c64，一个 3600 s 窗口</td><td class="n">预计约 1.9 h 租约（D DEP8 起服务更久）</td><td class="n">中位 2.6 h（实时的约 0.5 倍）</td></tr>
+      <tr><td>已用</td><td class="n">129.4 GPU-h（校准 108.3 + VAL32 A 臂 21.1）</td><td class="n">45 次 3600 s 扫描仿真 + 28 次 1800 s 留出点预测已完成</td></tr>
+    </tbody></table></div>
+  <p class="note">仿真单次比真跑慢，但不占 GPU，多个 seed 和形状可以同时跑；剩下的真机验证约需 78 GPU-h。</p>
+</section>
+
+<section>
+  <h2>偏差与局限</h2>
+  <ul>
+    <li>recipe 文档的实测数用的是另一棵树和镜像（697a3bb + dfab9398 overlay），只作参考；评估用同一棵树上的实测留出点。</li>
+    <li>#3901：D 只接收已缓存前缀之后的 KV 增量；recipe 分支是全量传输。</li>
+    <li>仿真开关沿用 #752 DSv4.1 Cell B 采用值（idle group、wake、host queue、hull extrapolation）；D TP8 的 8 份 KV 拉取按 1 份计价（只影响 TTFT）。</li>
+    <li>P prefill 大部分定价在拟合范围外外推，TTFT 精度低于 y。</li>
+    <li>2P1D、1P2D、early handoff、D 负载均衡、Store 大小只有仿真，没有实测。</li>
+  </ul>
+</section>
+
+<section>
+  <h2>还在进行</h2>
+  <ul>
+    <li>真机：VAL32 B 臂（C32a）、VAL32_C32d B 臂、VAL64 两臂，在 GPU 队列中。</li>
+    <li>仿真：c32 两种节点 law 下 R32 / C32a 补齐 6 个 seed；c64 R64 / C64a 的 seed 45–47；Store 128 / 512 GiB 开关；c32 留出点按 g01L law 的事后重算。</li>
+    <li>补齐后：打开真机验证窗口、与登记预测比较，更新本页的结论与 Prometheus 实测对仿真对比图。</li>
+  </ul>
+</section>
+<footer class="note">生成：2026-12-06 02:30 UTC。Compass 任务跟踪见 <a href="https://github.com/wuhuikx/LLM-Booster/issues/791">#791</a>；其它看板见 <a href="index.html">总入口</a>。</footer>
+</main>
+<script>(function () {
+  var tip = document.getElementById('tip');
+  function f(v, d) { return v == null ? '–' : Number(v).toLocaleString('en-US', {minimumFractionDigits: d, maximumFractionDigits: d}); }
+  function s(v) { return (v >= 0 ? '+' : '') + Number(v).toFixed(1) + '%'; }
+  function show(el) {
+    var d = JSON.parse(el.getAttribute('data-tip'));
+    tip.innerHTML = '<b>' + d.id + ' · ' + d.shape + '</b>' +
+      '<div><span class="k">GPU</span> ' + d.gpus + ' · <span class="k">seed</span> ' + d.n + '</div>' +
+      '<div><span class="k">x</span> ' + f(d.x, 1) + (d.xse != null ? ' ± ' + f(d.xse, 1) : '') + ' <span class="k">(' + s(d.dxp) + ')</span></div>' +
+      '<div><span class="k">y</span> ' + f(d.y, 0) + (d.yse != null ? ' ± ' + f(d.yse, 0) : '') + ' <span class="k">(' + s(d.dyp) + ')</span></div>' +
+      '<div>' + d.v + '</div>';
+    tip.hidden = false;
+    var r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    var x = r.left + r.width / 2 + 12, y = r.top - h - 8;
+    if (x + w > window.innerWidth - 8) x = r.left - w - 12;
+    if (x < 8) x = 8;
+    if (y < 8) y = r.bottom + 8;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  }
+  function hide() { tip.hidden = true; }
+  document.querySelectorAll('.pt').forEach(function (el) {
+    el.addEventListener('pointerenter', function () { show(el); });
+    el.addEventListener('pointerleave', hide);
+    el.addEventListener('focus', function () { show(el); });
+    el.addEventListener('blur', hide);
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
+  window.addEventListener('scroll', hide, {passive: true});
+})();
+</script>
+</body></html>

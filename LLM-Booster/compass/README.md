@@ -12,6 +12,7 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
 - Kimi-K3 TP8 + DCP8（单机，单独一页，不是 Kimi-K3.1）：[Kimi-K3 TP8 + DCP8](https://wuhuikx.github.io/LLM-Booster/compass/kimik3_cellA_dashboard.html)，各并发的状态见「Kimi-K3 TP8 + DCP8」一节。
 - advice 并行寻优结果页：[MiniMax-M3.1-Flash 1P1D，decode A（TP4 + indexer CP）对 B（DEP4）](https://wuhuikx.github.io/LLM-Booster/compass/m31_1p1d_advice_dashboard.html)，见「MiniMax-M3.1-Flash 1P1D：advice 并行寻优」一节。
 - kernel 优化到位对比页：[MiniMax-M3.1-Flash 1P1D，step roofline 对 step-linear 和真跑](https://wuhuikx.github.io/LLM-Booster/compass/m31_1p1d_roofline_compare.html)，见「MiniMax-M3.1-Flash 1P1D：kernel 优化到位后的并行配置选择」一节。
+- DSv4.1 PD c32 / c64 配置寻优页（中间结果，仿真扫描与真机验证还在进行）：[DeepSeek-V4.1-Flash PD，c32 与 c64 换并行形状与 P/D 配比](https://wuhuikx.github.io/LLM-Booster/compass/dsv41_pd_c32c64_search.html)。按 ROCm/ATOM 的 recipe 仿真，两个并发下 P 从 DEP4 缩到 DEP2（12 → 10 GPU）都是 y 约 +20%、x 持平。
 - 旧的多配置页（样本内定律）：[dashboard_v0_insample.html](https://wuhuikx.github.io/LLM-Booster/compass/dashboard_v0_insample.html)，见「旧多配置看板」一节。
 
 ## 统一看板（所有配置，按模型 / 部署方式 / 配置 / 并发切换）
