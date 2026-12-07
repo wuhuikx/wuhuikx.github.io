@@ -247,6 +247,9 @@ table.acc.pt tr.first td { border-top: 1px solid var(--axis); }
   .strip { grid-template-columns: 1fr; }
   .wrap { padding: 12px 16px; }
 }
+.cfgrow.rfrow { padding-left: 26px; }
+.cfgrow .lk.rf { border-top-style: dotted; }
+.cfgrow .lk.rf::after { border-radius: 0; transform: rotate(45deg); background: var(--panel); border: 2px solid currentColor; width: 5px; height: 5px; left: 5px; top: -5px; }
 </style>
 </head>
 <body>
@@ -566,7 +569,10 @@ const MET = {
 const XOPT = ['int90', 'int50', 'ttft90', 'e2e50'], YOPT = ['thr', 'ttft90', 'tpot90', 'thr_out'];
 const HUBK = {ttft90: 'TTFT P90', tpot90: 'TPOT P90', thr: '吞吐/GPU', thr_out: '输出吞吐/GPU'};
 const PS = {m: CURVES.models[0].id, sel: {}, x: 'int90', y: 'thr', lx: true, ly: false, hov: null, rf: true};  /* rl791 step roofline */
-const rfOf = (p) => (PS.rf && p.roof ? p.roof : null);
+const hasRoof = (c) => c.points.some((p) => p.roof);  /* rl791 roofline rows */
+function rselOf(mid) { if (!PS.rsel) PS.rsel = {}; if (!PS.rsel[mid]) PS.rsel[mid] = new Set(cfgsOf(mid).filter(hasRoof).map(cfgKey)); return PS.rsel[mid]; }
+const rfOf = (p) => (p.roof && rselOf(p.model).has(p.config.split('.')[1]) ? p.roof : null);
+const RFON = () => PSER.some((s) => s.rf);
 let PSER = [], HIT = [], HL = -1;
 const cfgsOf = (mid) => CURVES.configs.filter((c) => c.model === mid);
 const cfgKey = (c) => c.id.split('.')[1];
@@ -584,10 +590,12 @@ function perfFromParams(p) {
   if (PS.x === PS.y) { PS.y = 'thr'; PS.ly = MET.thr.log; }
   if (p.get('lx') === '0' || p.get('lx') === '1') PS.lx = p.get('lx') === '1';
   if (p.get('ly') === '0' || p.get('ly') === '1') PS.ly = p.get('ly') === '1';
-  if (p.get('rf') === '0' || p.get('rf') === '1') PS.rf = p.get('rf') === '1';
+  const rc = p.get('rcfg');
+  if (rc !== null) { const ok = new Set(cfgsOf(PS.m).filter(hasRoof).map(cfgKey)); rselOf(PS.m); PS.rsel[PS.m] = new Set(rc.split(',').filter((k) => ok.has(k))); }
+  else if (p.get('rf') === '0') { rselOf(PS.m); PS.rsel[PS.m] = new Set(); }
 }
 function perfHash() {
-  return 't=perf&pm=' + PS.m + '&cfg=' + [...selOf(PS.m)].join(',') + '&x=' + PS.x + '&y=' + PS.y + '&lx=' + (PS.lx ? 1 : 0) + '&ly=' + (PS.ly ? 1 : 0) + '&rf=' + (PS.rf ? 1 : 0);
+  return 't=perf&pm=' + PS.m + '&cfg=' + [...selOf(PS.m)].join(',') + '&x=' + PS.x + '&y=' + PS.y + '&lx=' + (PS.lx ? 1 : 0) + '&ly=' + (PS.ly ? 1 : 0) + '&rcfg=' + [...rselOf(PS.m)].join(',');
 }
 function cfgStatus(c) {
   const m = findM(c.model), e = m ? findE(m, c.entry) : null, st = e ? e.st : 'ok';
@@ -654,10 +662,11 @@ const r1 = (v) => Math.round(v * 10) / 10;
 function perfSeries() {
   const series = [], missing = [];
   for (const c of cfgsOf(PS.m)) {
-    if (!selOf(PS.m).has(cfgKey(c))) continue;
-    const ok = (p) => [p.real, p.sim_mean].every((o) => mv(o, PS.x) !== null && mv(o, PS.y) !== null);
+    const k = cfgKey(c), real = selOf(PS.m).has(k), rf = hasRoof(c) && rselOf(PS.m).has(k);
+    if (!real && !rf) continue;
+    const ok = real ? (p) => [p.real, p.sim_mean].every((o) => mv(o, PS.x) !== null && mv(o, PS.y) !== null) : (p) => mv(rfOf(p), PS.x) !== null && mv(rfOf(p), PS.y) !== null;
     const pts = c.points.filter(ok).slice().sort((a, b) => a.c - b.c);
-    if (pts.length) series.push({c, pts}); else missing.push(c);
+    if (pts.length) series.push({c, pts, real, rf}); else missing.push(c);
   }
   return {series, missing};
 }
@@ -677,8 +686,8 @@ function missNotice(list) {  // configurations with nothing to plot on the curre
 function chartSvg(W) {
   const H = W < 560 ? 340 : 440, xs = [], ys = [];
   for (const s of PSER) for (const p of s.pts) {
-    for (const o of [p.real, p.sim_mean]) { xs.push(mv(o, PS.x)); ys.push(mv(o, PS.y)); }
-    if (p.seeds > 1) for (const o of [p.sim_min, p.sim_max]) { const a = mv(o, PS.x), b = mv(o, PS.y); if (a !== null) xs.push(a); if (b !== null) ys.push(b); }
+    for (const o of (s.real ? [p.real, p.sim_mean] : [])) { xs.push(mv(o, PS.x)); ys.push(mv(o, PS.y)); }
+    if (s.real && p.seeds > 1) for (const o of [p.sim_min, p.sim_max]) { const a = mv(o, PS.x), b = mv(o, PS.y); if (a !== null) xs.push(a); if (b !== null) ys.push(b); }
     { const a = mv(rfOf(p), PS.x), b = mv(rfOf(p), PS.y); if (a !== null && b !== null) { xs.push(a); ys.push(b); } }
   }
   const dx = domainOf(xs, PS.lx, MET[PS.x].zero && !PS.lx), dy = domainOf(ys, PS.ly, MET[PS.y].zero && !PS.ly);
@@ -702,10 +711,10 @@ function chartSvg(W) {
   HIT = [];
   const placed = [];
   PSER.forEach((s, si) => s.pts.forEach((p, pi) => {
-    const rx = X(mv(p.real, PS.x)), ry = Y(mv(p.real, PS.y)), sx = X(mv(p.sim_mean, PS.x)), sy = Y(mv(p.sim_mean, PS.y));
+    const sr = s.real, rx = sr ? X(mv(p.real, PS.x)) : null, ry = sr ? Y(mv(p.real, PS.y)) : null, sx = sr ? X(mv(p.sim_mean, PS.x)) : null, sy = sr ? Y(mv(p.sim_mean, PS.y)) : null;
     const fa = mv(rfOf(p), PS.x), fb = mv(rfOf(p), PS.y), fx = fa !== null && fb !== null ? X(fa) : null, fy = fa !== null && fb !== null ? Y(fb) : null;
     HIT.push({si, pi, rx, ry, sx, sy, fx, fy});
-    placed.push({x0: rx - 6, y0: ry - 6, x1: rx + 6, y1: ry + 6}, {x0: sx - 6, y0: sy - 6, x1: sx + 6, y1: sy + 6});
+    if (sr) placed.push({x0: rx - 6, y0: ry - 6, x1: rx + 6, y1: ry + 6}, {x0: sx - 6, y0: sy - 6, x1: sx + 6, y1: sy + 6});
     if (fx !== null) placed.push({x0: fx - 6, y0: fy - 6, x1: fx + 6, y1: fy + 6});
   }));
   const hp = (si) => HIT.filter((h) => h.si === si);
@@ -717,13 +726,13 @@ function chartSvg(W) {
   PSER.forEach((s, si) => {
     const col = colOf(s.c), hs = hp(si);
     let lines = '', whisk = '', simm = '', realm = '';
-    if (hs.length > 1) {
+    if (s.real && hs.length > 1) {
       lines += '<path d="' + hs.map((h, i) => (i ? 'L' : 'M') + r1(h.sx) + ' ' + r1(h.sy)).join(' ') + '" fill="none" stroke="' + col + '" stroke-width="2" stroke-dasharray="6 4" stroke-linejoin="round" stroke-linecap="round"/>';
       lines += '<path d="' + hs.map((h, i) => (i ? 'L' : 'M') + r1(h.rx) + ' ' + r1(h.ry)).join(' ') + '" fill="none" stroke="' + col + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
     }
     hs.forEach((h) => {
       const p = s.pts[h.pi];
-      if (p.seeds > 1) {
+      if (s.real && p.seeds > 1) {
         const a = mv(p.sim_min, PS.x), b = mv(p.sim_max, PS.x), c = mv(p.sim_min, PS.y), d = mv(p.sim_max, PS.y);
         if (a !== null && b !== null && Math.abs(X(b) - X(a)) > 1.5) {
           const x0 = r1(X(a)), x1 = r1(X(b)), y = r1(h.sy);
@@ -734,8 +743,8 @@ function chartSvg(W) {
           whisk += '<path d="M' + x + ' ' + y0 + ' V' + y1 + ' M' + (x - 3) + ' ' + y0 + ' H' + (x + 3) + ' M' + (x - 3) + ' ' + y1 + ' H' + (x + 3) + '" stroke="' + col + '" stroke-width="1.25" fill="none" opacity=".85"/>';
         }
       }
-      simm += '<circle cx="' + r1(h.sx) + '" cy="' + r1(h.sy) + '" r="6.5" fill="var(--panel)"/><circle cx="' + r1(h.sx) + '" cy="' + r1(h.sy) + '" r="4" fill="var(--panel)" stroke="' + col + '" stroke-width="2"/>';
-      realm += '<circle cx="' + r1(h.rx) + '" cy="' + r1(h.ry) + '" r="6.5" fill="var(--panel)"/><circle cx="' + r1(h.rx) + '" cy="' + r1(h.ry) + '" r="4.5" fill="' + col + '"/>';
+      if (s.real) simm += '<circle cx="' + r1(h.sx) + '" cy="' + r1(h.sy) + '" r="6.5" fill="var(--panel)"/><circle cx="' + r1(h.sx) + '" cy="' + r1(h.sy) + '" r="4" fill="var(--panel)" stroke="' + col + '" stroke-width="2"/>';
+      if (s.real) realm += '<circle cx="' + r1(h.rx) + '" cy="' + r1(h.ry) + '" r="6.5" fill="var(--panel)"/><circle cx="' + r1(h.rx) + '" cy="' + r1(h.ry) + '" r="4.5" fill="' + col + '"/>';
     });
     const fh = hs.filter((h) => h.fx !== null);
     if (fh.length > 1) lines += '<path d="' + fh.map((h, i) => (i ? 'L' : 'M') + r1(h.fx) + ' ' + r1(h.fy)).join(' ') + '" fill="none" stroke="' + col + '" stroke-width="2" stroke-dasharray="0.5 4.5" stroke-linecap="round" stroke-linejoin="round"/>';
@@ -744,7 +753,7 @@ function chartSvg(W) {
   });
   // the curves are obstacles for labels too (sampled every 5 px)
   const obst = (pts) => { for (let i = 1; i < pts.length; i++) { const [ax, ay] = pts[i - 1], [bx, by] = pts[i], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 5)); for (let j = 0; j <= n; j++) { const x = ax + (bx - ax) * j / n, y = ay + (by - ay) * j / n; placed.push({x0: x - 1.5, y0: y - 1.5, x1: x + 1.5, y1: y + 1.5}); } } };
-  PSER.forEach((s, si) => { const hs = hp(si); obst(hs.map((h) => [h.rx, h.ry])); obst(hs.map((h) => [h.sx, h.sy])); obst(hs.filter((h) => h.fx !== null).map((h) => [h.fx, h.fy])); });
+  PSER.forEach((s, si) => { const hs = hp(si); if (s.real) { obst(hs.map((h) => [h.rx, h.ry])); obst(hs.map((h) => [h.sx, h.sy])); } obst(hs.filter((h) => h.fx !== null).map((h) => [h.fx, h.fy])); });
   // labels: the configuration's name at its highest concurrency, then c=… beside the real points (and beside a sim point far from its real one)
   let lsi = 0;  // the series the next label belongs to
   const fits = (b) => b.x0 >= L - 2 && b.x1 <= W - 1 && b.y0 >= T - 8 && b.y1 <= H - B - 1 && !placed.some((q) => b.x0 < q.x1 && b.x1 > q.x0 && b.y0 < q.y1 && b.y1 > q.y0);
@@ -758,11 +767,11 @@ function chartSvg(W) {
     return false;
   };
   const AROUND = [[9, 4, 'start'], [-9, 4, 'end'], [0, -10, 'middle'], [0, 18, 'middle'], [8, -8, 'start'], [-8, -8, 'end'], [8, 16, 'start'], [-8, 16, 'end']];
-  PSER.forEach((s, si) => { const hs = hp(si), h = hs[hs.length - 1]; lsi = si; put(h.rx, h.ry, s.c.short, 12, 'nlbl', AROUND); });
-  PSER.forEach((s, si) => hp(si).forEach((h) => (lsi = si) >= 0 && put(h.rx, h.ry, 'c=' + s.pts[h.pi].c, 11, 'clbl', [[7, -7, 'start'], [7, 15, 'start'], [-7, -7, 'end'], [-7, 15, 'end'], [0, -10, 'middle'], [0, 19, 'middle'], [12, 4, 'start'], [-12, 4, 'end'], [11, -13, 'start'], [-11, -13, 'end'], [11, 21, 'start'], [-11, 21, 'end'], [0, -16, 'middle'], [0, 25, 'middle']])));
-  PSER.forEach((s, si) => hp(si).forEach((h) => { lsi = si; if (Math.hypot(h.sx - h.rx, h.sy - h.ry) > 16) put(h.sx, h.sy, 'c=' + s.pts[h.pi].c, 11, 'clbl', [[7, -7, 'start'], [7, 15, 'start'], [-7, -7, 'end'], [-7, 15, 'end']]); }));
+  PSER.forEach((s, si) => { const hs = hp(si), h = hs[hs.length - 1]; lsi = si; put(s.real ? h.rx : h.fx, s.real ? h.ry : h.fy, s.c.short + (s.real ? '' : ' · roofline'), 12, 'nlbl', AROUND); });
+  PSER.forEach((s, si) => hp(si).forEach((h) => (lsi = si) >= 0 && put(s.real ? h.rx : h.fx, s.real ? h.ry : h.fy, 'c=' + s.pts[h.pi].c, 11, 'clbl', [[7, -7, 'start'], [7, 15, 'start'], [-7, -7, 'end'], [-7, 15, 'end'], [0, -10, 'middle'], [0, 19, 'middle'], [12, 4, 'start'], [-12, 4, 'end'], [11, -13, 'start'], [-11, -13, 'end'], [11, 21, 'start'], [-11, 21, 'end'], [0, -16, 'middle'], [0, 25, 'middle']])));
+  PSER.forEach((s, si) => hp(si).forEach((h) => { lsi = si; if (s.real && Math.hypot(h.sx - h.rx, h.sy - h.ry) > 16) put(h.sx, h.sy, 'c=' + s.pts[h.pi].c, 11, 'clbl', [[7, -7, 'start'], [7, 15, 'start'], [-7, -7, 'end'], [-7, 15, 'end']]); }));
   const n = PSER.reduce((a, s) => a + s.pts.length, 0);
-  const aria = MET[PS.y].name + ' 对 ' + MET[PS.x].name + '：' + PSER.map((s) => s.c.short).join('、') + '，共 ' + n + ' 个点，真跑与仿真各一条曲线' + (PS.rf ? '，step roofline 为点线' : '') + '；方向键逐点查看，数值也在下面的表格里';
+  const aria = MET[PS.y].name + ' 对 ' + MET[PS.x].name + '：' + PSER.map((s) => s.c.short).join('、') + '，共 ' + n + ' 个点，真跑与仿真各一条曲线' + (RFON() ? '，step roofline 为点线' : '') + '；方向键逐点查看，数值也在下面的表格里';
   return '<svg id="psvg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" tabindex="0" aria-label="' + esc(aria) + '">' + g +
     [SL, SW, SS, SR, SB].map((L1) => '<g>' + ord.map((si) => ga(si) + L1[si] + '</g>').join('') + '</g>').join('') + '<g id="phl"></g></svg>';
 }
@@ -773,10 +782,10 @@ function tipHtml(i) {
     const rg = p.seeds > 1 && lo !== null && hi !== null ? ' <span class="mut">[' + fmtV(lo) + '–' + fmtV(hi) + ']</span>' : '';
     const rf = rfOf(p), re = rf && p.roof_err ? p.roof_err[k] : null;
     return '<tr><td>' + esc(MET[k].name) + ' <span class="mut">' + esc(MET[k].unit) + '</span></td><td><b>' + fmtV(mv(p.real, k)) + '</b></td><td><b>' + fmtV(mv(p.sim_mean, k)) + '</b>' + rg + '</td><td><b>' + fmtE(p.err[k]) + '%</b></td>' +
-      (PS.rf ? '<td><b>' + fmtV(mv(rf, k)) + '</b></td><td><b>' + (re === null || re === undefined ? '—' : fmtE(re) + '%') + '</b></td>' : '') + '</tr>';
+      (RFON() ? '<td><b>' + fmtV(mv(rf, k)) + '</b></td><td><b>' + (re === null || re === undefined ? '—' : fmtE(re) + '%') + '</b></td>' : '') + '</tr>';
   };
   let t = '<div><b>' + esc(modelName(c.model) + ' · ' + c.short + ' · c=' + p.c) + '</b></div>';
-  t += '<table class="tt"><tr><th></th><th><span class="lk" style="border-color:' + col + '"></span>真跑</th><th><span class="lk d" style="border-color:' + col + '"></span>仿真均值 [seed 范围]</th><th>误差</th>' + (PS.rf ? '<th>◇ step roofline</th><th>roofline 误差</th>' : '') + '</tr>' + row(PS.x) + row(PS.y) + '</table>';
+  t += '<table class="tt"><tr><th></th><th><span class="lk" style="border-color:' + col + '"></span>真跑</th><th><span class="lk d" style="border-color:' + col + '"></span>仿真均值 [seed 范围]</th><th>误差</th>' + (RFON() ? '<th>◇ step roofline</th><th>roofline 误差</th>' : '') + '</tr>' + row(PS.x) + row(PS.y) + '</table>';
   t += '<div class="mut">' + esc(p.basis) + '</div>';
   t += '<div>评分表误差：' + esc(Object.keys(p.hub_err).map((k) => HUBK[k] + ' ' + p.hub_err[k] + '%').join('，')) + '</div>';
   if (p.note) t += '<div class="mut">' + esc(p.note) + '</div>';
@@ -788,9 +797,10 @@ function highlight(i, x, y) {
   HL = i;
   if (i < 0) { g.innerHTML = ''; tip.style.display = 'none'; return; }
   const h = HIT[i], col = colOf(PSER[h.si].c);
-  g.innerHTML = '<line x1="' + r1(h.rx) + '" y1="' + r1(h.ry) + '" x2="' + r1(h.sx) + '" y2="' + r1(h.sy) + '" stroke="var(--muted)" stroke-width="1" stroke-dasharray="2 2"/>' +
-    '<circle cx="' + r1(h.rx) + '" cy="' + r1(h.ry) + '" r="8.5" fill="none" stroke="' + col + '" stroke-width="2"/><circle cx="' + r1(h.sx) + '" cy="' + r1(h.sy) + '" r="8.5" fill="none" stroke="' + col + '" stroke-width="2" stroke-dasharray="3 2"/>' +
-    (h.fx !== null ? '<line x1="' + r1(h.rx) + '" y1="' + r1(h.ry) + '" x2="' + r1(h.fx) + '" y2="' + r1(h.fy) + '" stroke="var(--muted)" stroke-width="1" stroke-dasharray="1 3"/><path d="M' + r1(h.fx) + ' ' + r1(h.fy - 10) + ' L' + r1(h.fx + 10) + ' ' + r1(h.fy) + ' L' + r1(h.fx) + ' ' + r1(h.fy + 10) + ' L' + r1(h.fx - 10) + ' ' + r1(h.fy) + ' Z" fill="none" stroke="' + col + '" stroke-width="2"/>' : '');
+  g.innerHTML = (h.rx !== null ? '<line x1="' + r1(h.rx) + '" y1="' + r1(h.ry) + '" x2="' + r1(h.sx) + '" y2="' + r1(h.sy) + '" stroke="var(--muted)" stroke-width="1" stroke-dasharray="2 2"/>' +
+    '<circle cx="' + r1(h.rx) + '" cy="' + r1(h.ry) + '" r="8.5" fill="none" stroke="' + col + '" stroke-width="2"/><circle cx="' + r1(h.sx) + '" cy="' + r1(h.sy) + '" r="8.5" fill="none" stroke="' + col + '" stroke-width="2" stroke-dasharray="3 2"/>' : '') +
+    (h.fx !== null ? (h.rx !== null ? '<line x1="' + r1(h.rx) + '" y1="' + r1(h.ry) + '" x2="' + r1(h.fx) + '" y2="' + r1(h.fy) + '" stroke="var(--muted)" stroke-width="1" stroke-dasharray="1 3"/>' : '') +
+    '<path d="M' + r1(h.fx) + ' ' + r1(h.fy - 10) + ' L' + r1(h.fx + 10) + ' ' + r1(h.fy) + ' L' + r1(h.fx) + ' ' + r1(h.fy + 10) + ' L' + r1(h.fx - 10) + ' ' + r1(h.fy) + ' Z" fill="none" stroke="' + col + '" stroke-width="2"/>' : '');
   tip.innerHTML = tipHtml(i);
   tip.style.display = 'block';
   const w = tip.offsetWidth, hh = tip.offsetHeight;
@@ -809,12 +819,12 @@ function drawChart() {
   const near = (ev) => {
     const r = svg.getBoundingClientRect(), k = W / r.width, mx = (ev.clientX - r.left) * k, my = (ev.clientY - r.top) * k;
     let best = -1, bd = 30 * k;
-    HIT.forEach((h, i) => { const d = Math.min(Math.hypot(h.rx - mx, h.ry - my), Math.hypot(h.sx - mx, h.sy - my), h.fx !== null ? Math.hypot(h.fx - mx, h.fy - my) : Infinity); if (d < bd) { bd = d; best = i; } });
+    HIT.forEach((h, i) => { const d = Math.min(h.rx !== null ? Math.hypot(h.rx - mx, h.ry - my) : Infinity, h.sx !== null ? Math.hypot(h.sx - mx, h.sy - my) : Infinity, h.fx !== null ? Math.hypot(h.fx - mx, h.fy - my) : Infinity); if (d < bd) { bd = d; best = i; } });
     return best;
   };
   svg.addEventListener('pointermove', (ev) => { const i = near(ev); if (i !== HL || i >= 0) highlight(i, ev.clientX, ev.clientY); });
   svg.addEventListener('pointerleave', () => highlight(-1));
-  const at = (i) => { const r = svg.getBoundingClientRect(), k = r.width / W, h = HIT[i]; highlight(i, r.left + h.rx * k, r.top + h.ry * k); };
+  const at = (i) => { const r = svg.getBoundingClientRect(), k = r.width / W, h = HIT[i]; highlight(i, r.left + (h.rx !== null ? h.rx : h.fx) * k, r.top + (h.rx !== null ? h.ry : h.fy) * k); };
   svg.addEventListener('focus', () => { if (HIT.length) at(HL >= 0 && HL < HIT.length ? HL : 0); });
   svg.addEventListener('blur', () => highlight(-1));
   svg.addEventListener('keydown', (ev) => {
@@ -828,9 +838,9 @@ function selHtml(id, opts, val, other) {
   return '<select class="msel" id="' + id + '" aria-label="' + (id === 'px' ? 'X 轴指标' : 'Y 轴指标') + '">' + opts.map((k) => '<option value="' + k + '"' + (k === val ? ' selected' : '') + (k === other ? ' disabled' : '') + '>' + esc(MET[k].name) + '</option>').join('') + '</select>';
 }
 function perfTable() {
-  const head = (k) => '<th class="grp" colspan="' + (PS.rf ? 6 : 4) + '">' + esc(MET[k].name + ' · ' + MET[k].unit) + (MET[k].graded ? '' : ' · 不评分') + '</th>';
+  const head = (k) => '<th class="grp" colspan="' + (RFON() ? 6 : 4) + '">' + esc(MET[k].name + ' · ' + MET[k].unit) + (MET[k].graded ? '' : ' · 不评分') + '</th>';
   let h = '<table class="acc pt"><thead><tr><th colspan="4"></th>' + head(PS.x) + head(PS.y) + '<th colspan="2"></th></tr><tr><th>配置</th><th>c</th><th>真跑依据</th><th>seed</th>';
-  for (let i = 0; i < 2; i++) h += '<th>真跑</th><th>仿真均值</th><th>seed 范围</th><th>误差</th>' + (PS.rf ? '<th>roofline</th><th>roofline 误差</th>' : '');
+  for (let i = 0; i < 2; i++) h += '<th>真跑</th><th>仿真均值</th><th>seed 范围</th><th>误差</th>' + (RFON() ? '<th>roofline</th><th>roofline 误差</th>' : '');
   h += '<th>评分表误差（%）</th><th>说明</th></tr></thead><tbody>';
   for (const s of PSER) {
     const c = s.c, col = colOf(c);
@@ -840,7 +850,7 @@ function perfTable() {
       for (const k of [PS.x, PS.y]) {
         const lo = mv(p.sim_min, k), hi = mv(p.sim_max, k);
         h += '<td>' + fmtV(mv(p.real, k)) + '</td><td>' + fmtV(mv(p.sim_mean, k)) + '</td><td>' + (p.seeds > 1 && lo !== null && hi !== null ? fmtV(lo) + '–' + fmtV(hi) : '—') + '</td>' + errCell(p.err[k]);
-        if (PS.rf) { const rf = rfOf(p); h += '<td>' + fmtV(mv(rf, k)) + '</td>' + errCell(rf && p.roof_err ? p.roof_err[k] : null); }
+        if (RFON()) { const rf = rfOf(p); h += '<td>' + fmtV(mv(rf, k)) + '</td>' + errCell(rf && p.roof_err ? p.roof_err[k] : null); }
       }
       h += '<td class="basis">' + esc(Object.keys(p.hub_err).map((k) => HUBK[k] + ' ' + p.hub_err[k]).join(' · ')) + '</td><td class="note">' + esc(p.note || '') + '</td></tr>';
     });
@@ -854,7 +864,7 @@ function sourcesHtml() {
     '<li>每 GPU 吞吐 = 输入 + 输出 token 数 ÷（第一个请求开始到最后一个请求结束的时间）÷ GPU 数（InferenceX 口径）；交互性 = 1 / TPOT（P90 或 P50），单位 tok/s/user；TTFT、E2E 以秒计，TPOT 以毫秒计。只有 TTFT P90、TPOT P90、吞吐参与评分。</li>' +
     '<li>MiniMax-M3.1 1P1D、1P2D 还在闭环中，没有发布详细页面：数值取自冻结的 COMBO2 验证评分输出（g08 <code>p2_s88holdmodel/ops/wv_*.txt</code>，gradewv.sh 369fa253 调 grade_reals.py 83a89582；wvverdict.txt 5701d69e），只有 TTFT、TPOT 和每 GPU 输出吞吐（只计输出 token，与其它配置的每 GPU 吞吐口径不同），没有 E2E P50；真跑和 seed 均值按输出里打印的 4 位有效数字，各 seed 的值由每个 seed 的评分误差（精确到 0.1 个点）还原；只跑了 1 个 seed 的点没有须线。M3.1 1P1D 的 c512 是旧配置 integ3 的数字，不画。</li>' +
     '<li>不画的配置或点：qwen3.8 1P1D（只有仿真，ATOM 不支持它的 P/D 分离）、Kimi-K3 c128（尚未评分）、MiniMax-M3.1 TP4 c512（取消）、M3.1 1P2D 的旧配置 integ3 对照行。</li>' +
-    '<li>step roofline（点线、空心菱形）：同一配置、同一负载和部署，只把 step law 换成 step roofline（<code>--step-roofline</code>，不拟合参数），1 个 seed，由各线的评分工具对同一批有效真跑评分。图上的数值 = 该点真跑均值 ×（1 + roofline 误差）；TTFT P90、TPOT P90、吞吐（M3.1 1P1D 为每 GPU 输出吞吐）每个点都有，P50 只有 DSv4.1、qwen3.8、Kimi-K3 有，E2E 没有，缺的不画。完整结果和误差来源见 <a href="roofline_791.html" target="_blank" rel="noopener">step roofline 对比页</a>。</li>' +
+    '<li>step roofline（点线、空心菱形）：同一配置、同一负载和部署，只把 step law 换成 step roofline（<code>--step-roofline</code>，不拟合参数），1 个 seed，由各线的评分工具对同一批有效真跑评分。图上的数值 = 该点真跑均值 ×（1 + roofline 误差）；TTFT P90、TPOT P90、吞吐（M3.1 1P1D 为每 GPU 输出吞吐）每个点都有，P50 只有 DSv4.1、qwen3.8、Kimi-K3 有，E2E 没有，缺的不画。右侧列表里每个配置下面的「step roofline」行可以单独勾选：只勾它就只画这个配置的 roofline 曲线。完整结果和误差来源见 <a href="roofline_791.html" target="_blank" rel="noopener">step roofline 对比页</a>。</li>' +
     '<li>来源（只读，wuhuikx/LLM-Booster main 的 dashboard/compass/）：' + pages + '。</li></ul></div></details>';
 }
 // the right-hand configuration list (InferenceX style): toggle, 全选 / 清空, swatch, name, status; hover highlights the curves
@@ -868,9 +878,11 @@ function sideHtml(cfgs, sel) {
     h += '<label class="cfgrow' + (on ? '' : ' off') + '" data-cfgrow="' + k + '" title="' + esc(c.label + ' · law ' + c.law + ' · ' + c.gpus + ' 卡 · ' + c.points.length + ' 个点') + '">' +
       '<input type="checkbox" data-cfgck="' + k + '"' + (on ? ' checked' : '') + '><span class="lk" style="color:' + colOf(c) + '"></span>' +
       '<span class="nm">' + esc(c.short) + '<span class="cl">' + esc(c.label) + '</span></span><span class="badge s-' + st[0] + '">' + esc(st[1]) + '</span></label>';
+    if (hasRoof(c)) { const onR = rselOf(c.model).has(k); h += '<label class="cfgrow rfrow' + (onR ? '' : ' off') + '" data-cfgrow="' + k + '" title="' + esc(c.short + ' 的 step roofline：只把 step law 换成 roofline，1 个 seed') + '">' +
+      '<input type="checkbox" data-rfck="' + k + '"' + (onR ? ' checked' : '') + '><span class="lk rf" style="color:' + colOf(c) + '"></span><span class="nm">' + esc(c.short) + ' · step roofline<span class="cl">只换 step 定价，1 个 seed</span></span></label>'; }
   }
   h += '</div><div class="pskey"><div class="ctlhd">线型</div><div class="krow">' + KEY_REAL + '<span><b>真跑</b>：实线、实心点（有效真跑的平均）</span></div>' +
-    '<div class="krow">' + KEY_SIM + '<span><b>仿真</b>：虚线、空心点，须线 = seed 范围</span></div>' + (PS.rf ? '<div class="krow">' + KEY_ROOF + '<span><b>step roofline</b>：点线、空心菱形；只把 step law 换成 roofline，1 个 seed（<a href="roofline_791.html" target="_blank" rel="noopener">说明</a>）</span></div>' : '') + '<p class="khint">颜色 = 部署配置；悬停列表中的配置可突出它的曲线。</p></div></aside>';
+    '<div class="krow">' + KEY_SIM + '<span><b>仿真</b>：虚线、空心点，须线 = seed 范围</span></div>' + (RFON() ? '<div class="krow">' + KEY_ROOF + '<span><b>step roofline</b>：点线、空心菱形；只把 step law 换成 roofline，1 个 seed，可在上面每个配置下单独勾选（<a href="roofline_791.html" target="_blank" rel="noopener">说明</a>）</span></div>' : '') + '<p class="khint">颜色 = 部署配置；悬停列表中的配置可突出它的曲线。</p></div></aside>';
   return h;
 }
 function renderPerf() {
@@ -882,10 +894,10 @@ function renderPerf() {
   h += '<div class="ctlrow"><span class="ctllbl">模型</span><span class="seg big" role="group" aria-label="模型">' + CURVES.models.map((m) => '<button data-pm="' + m.id + '" aria-pressed="' + (m.id === mid) + '">' + esc(m.name) + '</button>').join('') + '</span></div></div>';
   h += '<div class="ctlgrp"><div class="ctlhd">图表配置</div><div class="ctlrow"><span class="ctllbl">X 轴</span>' + selHtml('px', XOPT, PS.x, PS.y) +
     '<label class="chk"><input type="checkbox" id="plx"' + (PS.lx ? ' checked' : '') + '>对数</label><span class="ctllbl" style="margin-left:6px">Y 轴</span>' + selHtml('py', YOPT, PS.y, PS.x) +
-    '<label class="chk"><input type="checkbox" id="ply"' + (PS.ly ? ' checked' : '') + '>对数</label><label class="chk" style="margin-left:10px"><input type="checkbox" id="prf"' + (PS.rf ? ' checked' : '') + '>显示 step roofline</label></div></div>';
+    '<label class="chk"><input type="checkbox" id="ply"' + (PS.ly ? ' checked' : '') + '>对数</label></div></div>';
   h += '<p class="ctx">数据：各配置已发布看板里嵌入的真跑与仿真结果（最新生成于 ' + esc(gen || '—') + '）；MiniMax-M3.1 1P1D / 1P2D 取自冻结的 COMBO2 验证评分输出。精度验收线：TTFT P90、TPOT P90、吞吐都在 10% 以内。</p></div>';
   h += '<div class="panel chartpanel" style="margin-top:12px"><h2>' + esc(modelName(mid)) + ' · ' + esc(MET[PS.y].name) + ' 对 ' + esc(MET[PS.x].name) + '</h2>';
-  h += '<p class="sub">每个点是一个并发（c=…）。真跑 = 该点评分所用有效真跑的平均；仿真 = 评分 seed 的平均，须线为 seed 的最小–最大。悬停或用方向键看每个点的真跑、仿真和误差。' + (PS.rf ? '点线 + 空心菱形是 step roofline（只换 step 定价，其余同正式仿真），可在上方关掉。' : '') + '</p>';
+  h += '<p class="sub">每个点是一个并发（c=…）。真跑 = 该点评分所用有效真跑的平均；仿真 = 评分 seed 的平均，须线为 seed 的最小–最大。悬停或用方向键看每个点的真跑、仿真和误差。' + (RFON() ? '点线 + 空心菱形是 step roofline（只换 step 定价，其余同正式仿真），可在右侧列表里按配置单独勾选或取消。' : '') + '</p>';
   h += '<div class="perfgrid"><div class="pmain">';
   if (missing.length) h += '<div class="notice">' + missNotice(missing) + '</div>';
   h += '<div id="pchart"></div></div>' + sideHtml(cfgs, sel) + '</div></div>';
@@ -977,9 +989,9 @@ document.addEventListener('click', (ev) => {
   } else if (t.matches('[data-pm]')) {
     PS.m = t.dataset.pm; perfChanged('[data-pm="' + PS.m + '"]');
   } else if (t.matches('[data-cfgall]')) {
-    PS.sel[PS.m] = new Set(cfgsOf(PS.m).map(cfgKey)); perfChanged('[data-cfgall]');
+    PS.sel[PS.m] = new Set(cfgsOf(PS.m).map(cfgKey)); rselOf(PS.m); PS.rsel[PS.m] = new Set(cfgsOf(PS.m).filter(hasRoof).map(cfgKey)); perfChanged('[data-cfgall]');
   } else if (t.matches('[data-cfgnone]')) {
-    PS.sel[PS.m] = new Set(); perfChanged('[data-cfgnone]');
+    PS.sel[PS.m] = new Set(); rselOf(PS.m); PS.rsel[PS.m] = new Set(); perfChanged('[data-cfgnone]');
   } else if (t.matches('[data-go]')) {
     const [mid, eid] = t.dataset.go.split('.');
     const m = findM(mid);
@@ -1009,7 +1021,11 @@ document.addEventListener('change', (ev) => {
   else if (t.id === 'py') { PS.y = t.value; PS.ly = MET[PS.y].log; perfChanged('#py'); }
   else if (t.id === 'plx') { PS.lx = t.checked; perfChanged('#plx'); }
   else if (t.id === 'ply') { PS.ly = t.checked; perfChanged('#ply'); }
-  else if (t.id === 'prf') { PS.rf = t.checked; perfChanged('#prf'); }
+  else if (t.dataset && t.dataset.rfck) {
+    const s = rselOf(PS.m), k = t.dataset.rfck;
+    if (t.checked) s.add(k); else s.delete(k);
+    perfChanged('[data-rfck="' + k + '"]');
+  }
   else if (t.dataset && t.dataset.cfgck) {
     const s = selOf(PS.m), k = t.dataset.cfgck;
     if (t.checked) s.add(k); else s.delete(k);
@@ -1020,12 +1036,12 @@ document.addEventListener('change', (ev) => {
 document.addEventListener('mouseover', (ev) => {
   if (cur.t !== 'perf' || !$('pchart')) return;
   const r = ev.target.closest && ev.target.closest('[data-cfgrow]');
-  setHov(r && selOf(PS.m).has(r.dataset.cfgrow) ? r.dataset.cfgrow : null);
+  setHov(r && (selOf(PS.m).has(r.dataset.cfgrow) || rselOf(PS.m).has(r.dataset.cfgrow)) ? r.dataset.cfgrow : null);
 });
 document.addEventListener('focusin', (ev) => {
   if (cur.t !== 'perf') return;
   const r = ev.target.closest && ev.target.closest('[data-cfgrow]');
-  if (r) setHov(selOf(PS.m).has(r.dataset.cfgrow) ? r.dataset.cfgrow : null);
+  if (r) setHov((selOf(PS.m).has(r.dataset.cfgrow) || rselOf(PS.m).has(r.dataset.cfgrow)) ? r.dataset.cfgrow : null);
 });
 document.addEventListener('focusout', (ev) => {
   if (cur.t === 'perf' && ev.target.closest && ev.target.closest('[data-cfgrow]')) setHov(null);
