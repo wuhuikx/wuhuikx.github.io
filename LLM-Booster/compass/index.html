@@ -508,6 +508,8 @@ table.acc td .cl { display: block; color: var(--muted); font-size: 11.5px; }
 
 /* 配置寻优 tab */
 .seg button:disabled { opacity: .42; cursor: not-allowed; }
+
+table.acc td .cl.sfwhy { font-weight: 400; color: var(--ink); white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -1450,18 +1452,19 @@ function sceneKpis(d) {  // the two things the figures show: the gain the simula
 function accTable(d) {  // simulation vs real for every configuration measured by both
   let h = '<table class="acc"><thead><tr><th>并发</th><th>配置</th><th>每卡 Token 吞吐 · 仿真</th><th>真跑</th><th>误差</th><th>P90 交互性 · 仿真</th><th>真跑</th><th>误差</th><th>TTFT P90 误差</th></tr></thead><tbody>';
   let star = false;
+  const sfC = [];  // concurrencies whose real run had KV Cache transfer failures
   for (const pn of d.panels) {
     const pts = relPts(pn);
     for (const p of pts.filter((q) => q.isBase).concat(pts.filter((q) => !q.isBase))) {  // baseline row first
       const m = p.kind === 'sim' ? mateOf(pts, p) : null;
       if (!m) continue;
-      const sf = storeFail(m); star = star || sf;
+      const sf = storeFail(m); star = star || sf; if (sf && !sfC.includes('c' + pn.conc)) sfC.push('c' + pn.conc);
       h += '<tr><td>' + pn.conc + '</td><td class="txt">' + esc(p.isBase ? 'baseline' + (p.same ? '（= 仿真每卡最优）' : '') : '★ ' + pkName(p)) + '<span class="cl">' + esc(p.shape + ' · ' + p.gpus + ' 卡') + '</span></td>' +
         '<td>' + fmtV(p.ay) + '</td><td>' + fmtV(m.ay) + '</td>' + errCell(p.ay / m.ay - 1) + '<td>' + fmtV(p.ax) + '</td><td>' + fmtV(m.ax) + '</td>' + errCell(p.ax / m.ax - 1) +
-        errCell(p.ttft90 / m.ttft90 - 1).replace('</td>', sf ? ' *</td>' : '</td>') + '</tr>';
+        errCell(p.ttft90 / m.ttft90 - 1).replace('</td>', sf ? '<span class="cl sfwhy">真跑 KV Cache 传输失败 *</span></td>' : '</td>') + '</tr>';
     }
   }
-  return h + '</tbody></table><p class="tnote">误差 = 仿真 / 真跑 − 1。每卡吞吐和交互性的误差决定图上仿真点和真跑点的间距。' + (star ? '* 这次真跑有 KV 缓存（Mooncake Store）读取失败，实测 TTFT 偏高，TTFT 误差不代表仿真精度。' : '') + '</p>';
+  return h + '</tbody></table><p class="tnote">误差 = 仿真 / 真跑 − 1。每卡吞吐和交互性的误差决定图上仿真点和真跑点的间距。' + (star ? '* ' + sfC.join('、') + ' 的 TTFT 误差大，不是仿真不准：这' + (sfC.length > 1 ? ' ' + sfC.length + ' ' : '') + '次真跑出现了 KV Cache 传输失败（从 Mooncake Store 读取已缓存的前缀失败，前缀只能重算），真跑的 TTFT 因此偏高。' + '这个问题是仿真和真跑的 TTFT 对不上时查出来的：通过仿真发现真实引擎的问题，也是 Compass 的价值。' : '') + '</p>';
 }
 function relSvg(d, pn, W) {  // DSv4.1 P/D figure: every point against the simulation baseline; arrows = gain per source, dotted = sim vs real
   const H = W < 420 ? 270 : 310, pts = relPts(pn), RD0 = relDom(d, pn), dx = RD0.x, dy = RD0.y;
