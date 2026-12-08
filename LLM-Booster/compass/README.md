@@ -7,7 +7,7 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
 - **Compass 看板（给用户看，InferenceX 格式）：<https://wuhuikx.github.io/LLM-Booster/compass/index.html>**（12-07 起分成用户页和内部参考页两个文件，圣诞版外观）。两个标签页：①「推理性能」（默认）：MI355X 上同一部署、同一负载的真跑（实线）、Compass 仿真（虚线）和 step roofline（点线）的吞吐–延迟曲线；横轴、纵轴只用 InferenceX 也有的指标（横轴：P90 / 中位交互性、P90 首 token 延迟、中位端到端延迟；纵轴：每卡 Token 吞吐，MiniMax-M3.1 1P1D / 1P2D 另有每卡输出 Token 吞吐），可切换对数坐标、突出帕累托前沿；悬停看数值（与 InferenceX 的悬停框同一布局），点击看这个点的完整信息。「部署配置」是多选下拉，右侧是当前所画配置的图例；DeepSeek-V4.1-Flash 另有 PD 配比网格（P DEP2 + D DEP8 的 1P1D–6P2D，c512 / c768 / c1280，新 D 定律仿真，含 recipe 实测），默认不勾选。MiniMax-M3.1-Flash 默认纵轴是每卡输出 Token 吞吐（1P1D / 1P2D 的真跑只发布了这一项；TP4 的输出吞吐由同一批记录重算，12-08）。图下是可排序、可导出 CSV 的数据表，以及 DeepSeek-V4.1-Flash PD（c32 / c64 换并行形状和 P/D 配比；c512 / c768 / c1280 形状不变，只改 P/D 个数）和 MiniMax-M3.1-Flash 1P1D 的「P/D 配比寻优」卡片（用户页只画 recipe 与推荐配置或仿真每卡最优，附结论；全部候选形状、初筛点和 step roofline 布局搜索演示在内部参考页链接的「用户页完整版」快照 index_full.html 里）。②「更多细节」：精度一览、仿真效率和拟合时间总览。旧链接（`#v=…`、`#t=acc`、`#t=cal`、`#t=pages`）会自动转到内部参考页的同一位置。
 - **Compass 看板 · 内部参考（给团队看）：<https://wuhuikx.github.io/LLM-Booster/compass/internal.html>**：原总入口的全部内容——推理性能（含 seed 范围、真跑依据和评分表误差）、精度表（#823 全表）、校准开销、详细页面（每个配置的说明和交互看板）——同样的圣诞版外观；页头列出内部分析页：用户页完整版（12-08 快照）、step roofline 对比、M3.1 1P1D kernel 优化到位对比、DSv4.1 PD c32 / c64 配置寻优与留出点 Prometheus 对比、M3.1 1P1D advice 并行寻优与 K2 Prometheus 对比。
 - **统一看板（所有配置，可切换）：<https://wuhuikx.github.io/LLM-Booster/compass/dashboard.html>**，见下一节。
-- 详细页（每个配置单独一页，含旧定律的对照曲线）：[DSv4.1 DPA4](https://wuhuikx.github.io/LLM-Booster/compass/cellA_v2_dpa4_dashboard.html) · [DSv4.1 DEPA2](https://wuhuikx.github.io/LLM-Booster/compass/cellA_v2_depa2_dashboard.html) · [DSv4.1 1P1D / 2P1D](https://wuhuikx.github.io/LLM-Booster/compass/cellB_dashboard.html) · [M3.1 TP4](https://wuhuikx.github.io/LLM-Booster/compass/m31_cellA_dashboard.html)
+- 详细页（每个配置单独一页，含旧定律的对照曲线）：[DSv4.1 DPA4](https://wuhuikx.github.io/LLM-Booster/compass/cellA_v2_dpa4_dashboard.html) · [DSv4.1 DEPA2](https://wuhuikx.github.io/LLM-Booster/compass/cellA_v2_depa2_dashboard.html) · [DSv4.1 1P1D / 2P1D](https://wuhuikx.github.io/LLM-Booster/compass/cellB_dashboard.html)（旧配置 r3k：[cellB_r3k_dashboard.html](https://wuhuikx.github.io/LLM-Booster/compass/cellB_r3k_dashboard.html)） · [M3.1 TP4](https://wuhuikx.github.io/LLM-Booster/compass/m31_cellA_dashboard.html)
 - DSv4.1 两机 2P2D 检验页（只做检验，不参与拟合）：[2P2D c600，当前结果 i3xC](https://wuhuikx.github.io/LLM-Booster/compass/cellC_2p2d_test_dashboard.html)，见「Cell C：DSv4.1 2P2D 检验」一节。
 - GLM-5.3-Flash 与 qwen3.8 flash（每个配置单独一页，没有并进统一看板）：[GLM-5.3-Flash Cell A](https://wuhuikx.github.io/LLM-Booster/compass/glm53_cellA_dashboard.html) · [GLM-5.3-Flash Cell B（1P1D）](https://wuhuikx.github.io/LLM-Booster/compass/glm53_cellB_dashboard.html) · [qwen3.8 flash Cell A](https://wuhuikx.github.io/LLM-Booster/compass/qwen38_cellA_dashboard.html) · [qwen3.8 flash Cell B（1P1D，仅仿真）](https://wuhuikx.github.io/LLM-Booster/compass/qwen38_cellB_simonly_dashboard.html)，见「GLM-5.3-Flash 与 qwen3.8 flash」一节。
 - Kimi-K3 TP8 + DCP8（单机，单独一页，不是 Kimi-K3.1）：[Kimi-K3 TP8 + DCP8](https://wuhuikx.github.io/LLM-Booster/compass/kimik3_cellA_dashboard.html)，各并发的状态见「Kimi-K3 TP8 + DCP8」一节。
@@ -241,16 +241,31 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
 
 - **运行时间（真跑服务时长 / 每个 seed 的仿真时长，分钟）：** c=1 32 / 5.4，c=8 33 / 8.0，c=32 37 / 14，c=64 88 / 6.5，c=128 137 / 8.5，c=256 236 / 约 10。仿真只用 CPU。详见 [#767](https://github.com/wuhuikx/LLM-Booster/issues/767)。
 
-## Cell B v2：1P1D 分离（DeepSeek-V4.1-Flash，compass 主分支重做，最终配置 `v2gA_h0bsq_r3k`）
+## Cell B v2：1P1D 分离（DeepSeek-V4.1-Flash，compass 主分支重做，最终配置 IRSW4）
 
 **交互式对比图：<https://wuhuikx.github.io/LLM-Booster/compass/cellB_dashboard.html>**
+
+12-08 起本页为最终配置 IRSW4；旧配置 r3k 的页面保留在 <https://wuhuikx.github.io/LLM-Booster/compass/cellB_r3k_dashboard.html>（下文「旧配置 r3k」两条）。
 
 直接打开即可，不需要登录。
 
 - **对象：** DeepSeek-V4.1-Flash，MI355X 单机 1P1D。P 为 TP2（DPA2 + EP2，MoRI），D 为 TP4（DPA4，不开 EP）；fp8 KV，MTP 5 个 draft（接受长度强制为 3.51），开 Mooncake Store。2P1D 为两个同样的 P 加一个 D。
 - **实测：** compass 主分支（录制树 0510b4492，digest `7d7bd41e`）上录制。c307、c256 也参与了 P 的 host law 拟合（校准内的点），r240（c=240）、w1（c=64、c=16）、2P1D c=128 是样本外点；aiperf 窗口 900 s（w1 为 600 s）。11-28 补录两条：w1 c16 的第二条目标真跑 w1r2（单列一组「c16 对 w1r2」），以及 2P1D c128 的重录 r2p1d2（第一次录制按设备空闲规则判无效）。
-- **仿真：** 最终配置 `v2gA_h0bsq_r3k` = R3（`v2gA_h0bsq_r3`，owner 11-27，按 [#739](https://github.com/wuhuikx/LLM-Booster/issues/739) 只用校准数据选出：http 接收按忙期定固定价、P 的 prefill seqs hinge、DP 唤醒、P 的 host law 按排队深度定价、cal 与 hi 等权；D law 与 Cell A v2 共用）+ P 端 DP 空闲步、空跑步的完整定价（75d98a6d5），请求体超出接收校准上限 1.10 倍以内的按线性外推并标记。仿真树 75d98a6d5，11-29 经 jgong5/ATOM#4292 合入 compass 主线（09121af34）。每个点 6 次仿真（标准发送顺序 + seed 1–5），36 次全部 0 次拒绝。本页另画原最终 law v2g A+h0（标准顺序 + seed 1；它的仿真带拒绝）作对照，统一看板里只放 r3k。
-- **误差（仿真 / 实测 − 1，6 个 seed 平均，对有效实测平均）：**
+- **仿真（最终配置 IRSW4，owner 12-06 定）：** jgong5/ATOM `7df2238af`（`wip/752-irsw4`），经 jgong5/ATOM#4480 合入 `feature/atomcompass_new`（`4ff46b140`）。law `v2gA_h0bsq_r3kpsC`（r3k 加 Store 加载停放、保存轮询和 F2′ 拷贝争用列），另加 F10 突发接收、xPyD 网卡与 Store 分摊项、aiperf 启动顺序模型、P 前端准入模型、P 唤醒和确定性放置 `COMPASS_LP_PLACE=2`；参数都来自代码、配置或 CAL 记录（[#799](https://github.com/wuhuikx/LLM-Booster/issues/799)）。1P 点是确定性的（6 个发送顺序 seed 的步表逐字节相同），只画 canon 一次；2P1D 用多 P 开关组 VSW（`COMPASS_ROUTER_SEED_FROM_ORDER=1`），3 个 seed。全部仿真 0 次拒绝。
+- **误差（IRSW4，仿真 / 实测 − 1，对有效实测平均）：**
+
+  | 点 | TTFT P90 | TPOT P90 | 每卡吞吐 | 命中率误差（pt） | 真跑 / 仿真（分钟） |
+  |---|--:|--:|--:|--:|--:|
+  | c307（校准内） | **−7.1%** | −1.8% | 0.0% | +0.01 | 40.7 / 86.5 |
+  | c256（校准内） | **+10.3%** | **−7.2%** | +1.0% | 0.00 | 35.0 / 44.9 |
+  | r240 | −3.1% | +0.5% | −0.7% | 0.00 | 34.6 / 48.2 |
+  | w1 c16（对 w1、w1r2 平均） | **−6.3%** | −0.3% | −0.4% | 0.00 | 13.7 / 11.8† |
+  | w1 c64 | −1.2% | −0.8% | +0.3% | −0.01 | 16.3 / 18.9† |
+  | 2P1D c128（对 r2p1d2，3 个 seed） | +4.1% | −0.9% | −0.7% | 0.00 | 26.5 / 39.8 |
+
+  6 个点的平均绝对误差：TTFT P90 5.3%、TPOT P90 1.9%、吞吐 0.5%。超过 5% 的 4 格加粗，超过 10% 的只有 c256 TTFT P90（校准内的点，单次确定性结果）。w1 c16 单比 w1 为 −10.2%、单比 w1r2 为 −2.0%（r3k 为 +13.2%）。† 仿真在 mi308-18 上跑，其余在 g08（共用机器）。逐点说明见 [#823](https://github.com/wuhuikx/LLM-Booster/issues/823) 的 Cell B 节。
+- **旧配置 r3k 的仿真（jgong5/ATOM#4292，页面 [cellB_r3k_dashboard.html](https://wuhuikx.github.io/LLM-Booster/compass/cellB_r3k_dashboard.html)）：** 配置 `v2gA_h0bsq_r3k` = R3（`v2gA_h0bsq_r3`，owner 11-27，按 [#739](https://github.com/wuhuikx/LLM-Booster/issues/739) 只用校准数据选出：http 接收按忙期定固定价、P 的 prefill seqs hinge、DP 唤醒、P 的 host law 按排队深度定价、cal 与 hi 等权；D law 与 Cell A v2 共用）+ P 端 DP 空闲步、空跑步的完整定价（75d98a6d5），请求体超出接收校准上限 1.10 倍以内的按线性外推并标记。仿真树 75d98a6d5，11-29 经 jgong5/ATOM#4292 合入 compass 主线（09121af34）。每个点 6 次仿真（标准发送顺序 + seed 1–5），36 次全部 0 次拒绝。r3k 页面另画原最终 law v2g A+h0（标准顺序 + seed 1；它的仿真带拒绝）作对照；统一看板 dashboard.html 里的 1P1D / 2P1D 仍是 r3k。
+- **旧配置 r3k 的误差（仿真 / 实测 − 1，6 个 seed 平均，对有效实测平均）：**
 
   | 点 | TTFT P90 | TPOT P90 | 每卡吞吐 | 命中率误差（pt） | 真跑 / 仿真（分钟） |
   |---|--:|--:|--:|--:|--:|
