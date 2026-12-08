@@ -481,11 +481,12 @@ svg .pdhit:focus { outline: none; stroke: var(--accent); stroke-width: 2; }
 .pside .cfgrow .cmain { display: grid; grid-template-columns: auto 20px minmax(0, 1fr); gap: 0 8px; align-items: center; flex: 1; min-width: 0; cursor: pointer; }
 /* 12-08 v7: the filter is a clickable legend (配置寻优 style): no checkboxes; .hi = clicked (curves not faded) */
 .pside .cfgrow[data-cfgleg] { cursor: pointer; border: 1px solid transparent; }
-.pside .cfgrow[data-cfgleg] .cmain { grid-template-columns: 20px minmax(0, 1fr); }
+.pside .cfgrow[data-cfgleg] .cmain { grid-template-columns: 12px minmax(0, 1fr); }
+.pside .cfgrow .sw { width: 12px; height: 12px; border-radius: 50%; border: 2px solid transparent; box-sizing: border-box; }  /* 12-08 v8: rdleg swatch */
+.pside .cfgrow.off .sw { background: transparent !important; border-color: var(--muted); }
 .pside .cfgrow.hi { background: var(--chip); border-color: var(--line); }
 .pside .cfgrow.hi .nm { font-weight: 750; }
 .pside .cfgrow[data-cfgleg]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.pside .cfgrow.off .lk::after { background: var(--panel); border: 1.5px solid currentColor; box-sizing: border-box; }
 .pside .pshint { margin: 2px 6px 6px; }
 .pside .fsec { margin: 8px 6px 2px; font-size: 12px; font-weight: 650; color: var(--muted); }
 .psbtn button:disabled { opacity: .45; cursor: default; }
@@ -762,7 +763,7 @@ const HELP = {
   e2e50: '端到端延迟指从提交请求到完整响应结束的总耗时——包括收到首个 token 之前的等待和之后的全部生成过程。中位 = 一半请求快于这个值。数值越低越好。',
   thr: '每张 GPU 每秒处理的 token 数（输入 + 输出），即总 token 吞吐 ÷ GPU 数。数值越高越好。',
   thr_out: '每张 GPU 每秒生成的输出 token 数（只计输出）。MiniMax-M3.1 的 1P1D、1P2D 只记录了这一项。数值越高越好。',
-  par: '帕累托前沿：在当前两个坐标上，没有任何其它真跑点同时比它更好（纵轴更高、横轴更好）的那些真跑点，连成一条线。默认打开：只突出这一条线和线上的点（点保留各自配置的颜色），其余曲线变淡（点击右侧图例中的配置可让它不变淡）；取消勾选显示全部曲线。',
+  par: '帕累托前沿：在当前两个坐标上，没有任何其它真跑点同时比它更好（纵轴更高、横轴更好）的那些真跑点，连成一条线。默认打开：只突出这一条线和线上的点（点保留各自配置的颜色），其余曲线变淡（点击右侧图例中的配置可让它不变淡）；关掉「帕累托前沿」开关显示全部曲线。',
 };
 const XOPT = ['int90', 'int50', 'ttft90', 'e2e50'], YOPT = ['thr', 'thr_out'];
 const PS = {m: CURVES.models[0].id, sel: {}, rsel: {}, x: 'int90', y: 'thr', lx: true, ly: false, hov: null, par: true, hi: {}, sort: null};  // 12-08: Pareto view by default (InferenceX)
@@ -798,7 +799,7 @@ function perfFromParams(p) {
   if (rc !== null) { const ok = new Set(cfgsOf(PS.m).filter(hasRoof).map(cfgKey)); PS.rsel[PS.m] = new Set(rc.split(',').filter((k) => ok.has(k))); }
   else if (p.get('rf') === '0') PS.rsel[PS.m] = new Set();
   PS.par = p.get('par') !== '0';  // 12-08: on unless #par=0
-  { const hi = p.get('hi'), ok = new Set(cfgsOf(PS.m).map(cfgKey)); PS.hi[PS.m] = new Set(hi ? hi.split(',').filter((k) => ok.has(k)) : []); }
+  { const hi = p.get('hi'), ok = new Set(cfgsOf(PS.m).map(cfgKey)); PS.hi[PS.m] = new Set(hi ? hi.split(',').filter((k) => ok.has(k)).slice(0, 1) : []); }
 }
 function perfHash() {
   return 't=perf&pm=' + PS.m + '&cfg=' + [...selOf(PS.m)].join(',') + '&x=' + PS.x + '&y=' + PS.y + '&lx=' + (PS.lx ? 1 : 0) + '&ly=' + (PS.ly ? 1 : 0) + '&rcfg=' + [...rselOf(PS.m)].join(',') + (hiOf(PS.m).size ? '&hi=' + [...hiOf(PS.m)].join(',') : '') + (PS.par ? '' : '&par=0');
@@ -1147,13 +1148,6 @@ const KEY_ROOF = '<svg width="46" height="14" aria-hidden="true"><line x1="2" y1
 const KEY_SIM = '<svg width="46" height="14" aria-hidden="true"><line x1="2" y1="7" x2="44" y2="7" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 4"/><circle cx="23" cy="7" r="6.5" fill="var(--panel)"/><circle cx="23" cy="7" r="4" fill="var(--panel)" stroke="var(--muted)" stroke-width="2"/></svg>';
 const KEY_PF = '<svg width="46" height="14" aria-hidden="true"><line x1="2" y1="7" x2="44" y2="7" stroke="var(--ink)" stroke-width="2" stroke-opacity=".85"/><circle cx="23" cy="7" r="6.5" fill="var(--panel)"/><circle cx="23" cy="7" r="4.5" fill="var(--muted)"/></svg>';
 function cfgOn(c, sel, rsel) { const k = cfgKey(c); return (hasMain(c) && sel.has(k)) || rsel.has(k); }
-function cfgRowHtml(c, sel, rsel) {
-  const k = cfgKey(c), main = hasMain(c), roof = hasRoof(c), on = main ? sel.has(k) : rsel.has(k), onR = rsel.has(k);
-  return '<div class="cfgrow' + (on || onR ? '' : ' off') + '" data-cfgrow="' + k + '" title="' + esc(c.label + ' · ' + c.gpus + ' 卡 · ' + c.points.length + ' 个点') + '">' +
-    '<label class="cmain"><input type="checkbox" ' + (main ? 'data-cfgck' : 'data-rfck') + '="' + k + '"' + (on ? ' checked' : '') + '><span class="lk' + (main ? '' : ' rf') + '" style="color:' + colOf(c) + '"></span>' +
-    '<span class="nm">' + esc(c.short) + '<span class="cl">' + esc(c.label) + '</span></span></label>' +
-    (main && roof ? '<label class="rfchip' + (onR ? ' on' : '') + '" title="' + esc(c.short + ' 的 step roofline：GPU 每步按硬件上限估算') + '"><input type="checkbox" data-rfck="' + k + '"' + (onR ? ' checked' : '') + '><span class="lk rf" style="color:' + colOf(c) + '"></span>roofline</label>' : '') + '</div>';
-}
 const GRP_NAME = {grid: 'P/D 配比（c512 / c768 / c1280）', cpar: 'Cell A 并行策略（cellA_par，12-04 起；只在验证档有 1 次真跑）'};
 function defSel(mid) { return cfgsOf(mid).filter(hasMain).map(cfgKey); }
 function defRsel(mid) { return cfgsOf(mid).filter(hasRoof).map(cfgKey); }
@@ -1174,10 +1168,10 @@ function filterHtml(cfgs, sel) {  // InferenceX-style filter right of the chart:
     const k = cfgKey(c), on = sel.has(k), hi = on && hs.has(k);
     return '<div class="cfgrow' + (on ? '' : ' off') + (hi ? ' hi' : '') + '" data-cfgrow="' + k + '" data-cfgleg="' + k + '" role="button" tabindex="0" aria-pressed="' + hi + '"' +  // 12-08: legend row like 配置寻优; main label only
       ' title="' + esc(c.short + (on ? (hi ? '：点击取消突出' : '：点击突出它的曲线') + '；Alt/⌘+点击隐藏' : '：已隐藏，点击显示并突出；Alt/⌘+点击显示')) + '">' +
-      '<span class="cmain"><span class="lk" style="color:' + colOf(c) + '"></span><span class="nm">' + esc(c.short) + '</span></span></div>';
+      '<span class="cmain"><span class="sw" style="background:' + colOf(c) + '"></span><span class="nm">' + esc(c.short) + '</span></span></div>';
   };
   let h = '<aside class="pside" aria-label="部署配置筛选"><div class="pshd"><span class="ctlhd">部署配置 · ' + cfgs.filter((c) => sel.has(cfgKey(c))).length + ' / ' + cfgs.length + '</span>' +
-    '<span class="psbtn"><button type="button" data-cfgreset="1"' + (isDef ? ' disabled' : '') + ' title="恢复默认：显示全部配置，取消突出">重置筛选</button></span></div><p class="khint pshint">点击配置突出它的曲线（可点多个，再点取消）；Alt/⌘+点击隐藏或显示。</p><div class="cfglist">';
+    '<span class="psbtn"><button type="button" data-cfgreset="1"' + (isDef ? ' disabled' : '') + ' title="恢复默认：显示全部配置，取消突出">重置筛选</button></span></div><p class="khint pshint">点击图例突出单个配置（再点取消）；Alt/⌘+点击隐藏/显示。</p><div class="cfglist">';
   const ordc = cfgs.filter((c) => !c.group);  // 12-08: grouped configurations follow without a heading
   for (const g of [...new Set(cfgs.filter((c) => c.group).map((c) => c.group))]) ordc.push(...cfgs.filter((c) => c.group === g));
   h += ordc.filter((c) => sel.has(cfgKey(c))).concat(ordc.filter((c) => !sel.has(cfgKey(c)))).map(row).join('');  // hidden rows last (InferenceX)
@@ -1186,7 +1180,7 @@ function filterHtml(cfgs, sel) {  // InferenceX-style filter right of the chart:
     '<div class="krow">' + KEY_SIM + '<span><b>Compass 仿真</b>：虚线、空心点</span></div>' +
     (RFON() ? '<div class="krow">' + KEY_ROOF + '<span><b>step roofline</b>：点线、空心菱形</span></div>' : '') +
     (PF ? '<div class="krow">' + KEY_PF + '<span><b>帕累托前沿</b>：连起没有其它真跑点在两个坐标上同时更好的点，点保留各自配置的颜色；其余曲线变淡（点击的配置除外）</span></div>' : '') +
-    '<p class="khint">颜色 = 部署配置；悬停配置临时突出它的曲线，点击固定突出。</p></div></aside>';
+    '<p class="khint">颜色 = 部署配置；悬停配置临时突出它的曲线，点击固定突出（一次一个）。</p></div></aside>';
   return h;
 }
 function chipsHtml(mid) {
@@ -1205,11 +1199,11 @@ function renderPerf() {
   h += '<div class="ctlrow"><span class="ctllbl">模型</span><span class="seg big" role="group" aria-label="模型">' + CURVES.models.map((m) => '<button data-pm="' + m.id + '" aria-pressed="' + (m.id === mid) + '">' + esc(m.name) + '</button>').join('') + '</span></div>';
   h += '<div class="ctlrow"><span class="ctllbl">配置信息</span>' + chipsHtml(mid) + '</div></div>';
   h += '<div class="ctlgrp"><div class="ctlhd">图表配置</div><div class="ctlrow">' +
-    '<span class="axctl"><label class="ctllbl" for="py">纵轴</label>' + selHtml('py', yo, PS.y) + helpBtn(PS.y, '纵轴') + '<label class="chk"><input type="checkbox" id="ply"' + (PS.ly ? ' checked' : '') + '>对数</label></span>' +
-    '<span class="axctl"><label class="ctllbl" for="px">横轴</label>' + selHtml('px', XOPT, PS.x) + helpBtn(PS.x, '横轴') + '<label class="chk"><input type="checkbox" id="plx"' + (PS.lx ? ' checked' : '') + '>对数</label></span>' +
-    '<span class="axctl"><label class="chk"><input type="checkbox" id="ppar"' + (PS.par ? ' checked' : '') + '>突出帕累托前沿</label>' + helpBtn('par', '帕累托前沿') + '</span></div></div></div>';
+    '<span class="axctl"><label class="ctllbl" for="py">纵轴</label>' + selHtml('py', yo, PS.y) + helpBtn(PS.y, '纵轴') + '<button type="button" class="tglbtn" data-ptog="ly" role="switch" aria-checked="' + (PS.ly ? 'true' : 'false') + '" title="纵轴用对数坐标"><span class="tk" aria-hidden="true"></span>对数</button></span>' +
+    '<span class="axctl"><label class="ctllbl" for="px">横轴</label>' + selHtml('px', XOPT, PS.x) + helpBtn(PS.x, '横轴') + '<button type="button" class="tglbtn" data-ptog="lx" role="switch" aria-checked="' + (PS.lx ? 'true' : 'false') + '" title="横轴用对数坐标"><span class="tk" aria-hidden="true"></span>对数</button></span>' +
+    '<span class="axctl"><button type="button" class="tglbtn" data-ptog="par" role="switch" aria-checked="' + (PS.par ? 'true' : 'false') + '" title="只突出帕累托前沿这一条线，其余曲线变淡"><span class="tk" aria-hidden="true"></span>帕累托前沿</button>' + helpBtn('par', '帕累托前沿') + '</span></div></div></div>';
   h += '<div class="panel chartpanel" style="margin-top:12px"><div class="cphd"><h2>' + esc(modelName(mid)) + ' · ' + esc(MET[PS.y].name) + ' 对 ' + esc(MET[PS.x].name) + '</h2><span class="cpbtns">' + rfBtn() + '<button class="linkbtn" type="button" data-csv="1" title="把图中各点的数值导出为 CSV">导出 CSV</button><button class="linkbtn" type="button" data-copy="1" title="复制当前视图的链接">复制链接</button></span></div>';
-  h += '<p class="sub">每个点是一个并发（c=…）。默认画出全部部署配置，只突出帕累托前沿这一条线，其余曲线变淡；点击右侧图例中的配置可让它的曲线不再变淡（可点多个，再点取消），Alt/⌘+点击隐藏或显示（隐藏的排到最后，「重置筛选」恢复默认）；悬停配置临时突出它的曲线；图上方的 step roofline 开关整体显示或隐藏 roofline。</p>';
+  h += '<p class="sub">每个点是一个并发（c=…）。默认画出全部部署配置，只突出帕累托前沿这一条线，其余曲线变淡；点击右侧图例可突出单个配置、让它的曲线不再变淡（点另一个就换过去，再点取消），Alt/⌘+点击隐藏或显示（隐藏的排到最后，「重置筛选」恢复默认）；悬停配置临时突出它的曲线；图上方的 step roofline 开关整体显示或隐藏 roofline。</p>';
   h += '<div class="perfgrid"><div class="pmain">';
   if (missing.length) h += '<div class="notice">' + missNotice(missing) + '</div>';
   h += '<div id="pchart"></div>' + (mid === 'm31' && sel.has('1p2d') ? '<p class="tnote">注：1P2D 曲线上的仿真点由真跑值 ×（1 + 误差）推得，不是独立重算的仿真值。</p>' : '') + '</div>' + filterHtml(cfgs, sel) + '</div></div>';
@@ -1225,13 +1219,13 @@ function setHov(k) {  // highlight one configuration's curves (null: none); redr
   drawChart();
 }
 let LEGK = null;  // the legend row just clicked: its hover / focus preview is skipped until the pointer leaves it
-function cfgLeg(k, alt, kb) {  // 12-08 (配置寻优's rule): click = un-fade / fade again; Alt/⌘+click = hide / show
+function cfgLeg(k, alt, kb) {  // 12-08 (配置寻优's rule): click = highlight this one (again = none); Alt/⌘+click = hide / show
   const s = selOf(PS.m), hs = hiOf(PS.m), c = cfgsOf(PS.m).find((x) => cfgKey(x) === k), rfOn = rfOnOf(PS.m);
   if (!c) return;
   const show = () => { s.add(k); if (rfOn && hasRoof(c)) rselOf(PS.m).add(k); };
   if (alt) { if (s.has(k)) { s.delete(k); hs.delete(k); } else show(); }
-  else if (!s.has(k)) { show(); hs.add(k); }
-  else if (hs.has(k)) hs.delete(k); else hs.add(k);
+  else if (!s.has(k)) { show(); hs.clear(); hs.add(k); }
+  else if (hs.has(k)) hs.clear(); else { hs.clear(); hs.add(k); }  // 12-08 v8: one at a time, as 配置寻优
   LEGK = k;
   perfChanged(kb ? '[data-cfgleg="' + k + '"]' : null);
 }
@@ -1688,7 +1682,7 @@ document.addEventListener('click', (ev) => {
   }
   const lg = ev.target.closest('[data-cfgleg]');
   if (lg && cur.t === 'perf') { cfgLeg(lg.dataset.cfgleg, ev.altKey || ev.metaKey, false); return; }
-  const t = ev.target.closest('[data-tab],[data-pm],[data-om],[data-cfgall],[data-cfgnone],[data-cfgreset],[data-rftog],[data-sort],[data-csv],[data-pinclose],[data-copy]');
+  const t = ev.target.closest('[data-tab],[data-pm],[data-om],[data-cfgall],[data-cfgnone],[data-cfgreset],[data-rftog],[data-ptog],[data-sort],[data-csv],[data-pinclose],[data-copy]');
   if (!t) return;
   if (t.matches('[data-tab]')) {
     if (t.dataset.tab === 'opt' && ROOF_LAYOUTS[PS.m]) OPT.m = PS.m;  // one model across the tabs
@@ -1706,6 +1700,8 @@ document.addEventListener('click', (ev) => {
     PS.sel[PS.m] = new Set(cfgsOf(PS.m).filter(hasMain).map(cfgKey)); PS.rsel[PS.m] = new Set(rfOn ? cfgsOf(PS.m).filter(hasRoof).map(cfgKey) : []); perfChanged('[data-cfgall]');
   } else if (t.matches('[data-cfgreset]')) {
     delete PS.sel[PS.m]; delete PS.rsel[PS.m]; delete PS.hi[PS.m]; perfChanged('[data-cfgreset]');
+  } else if (t.matches('[data-ptog]')) {  // 12-08 v8: 对数 / 帕累托前沿 switches (no tick boxes on the tab)
+    const k = t.dataset.ptog; PS[k] = !PS[k]; perfChanged('[data-ptog="' + k + '"]');
   } else if (t.matches('[data-rftog]')) {
     rfToggle(); perfChanged('[data-rftog]');
   } else if (t.matches('[data-cfgnone]')) {
@@ -1738,9 +1734,6 @@ document.addEventListener('change', (ev) => {
   const t = ev.target;
   if (t.id === 'px') { PS.x = t.value; PS.lx = MET[PS.x].log; PS.sort = null; perfChanged('#px'); }
   else if (t.id === 'py') { PS.y = t.value; PS.ly = MET[PS.y].log; PS.sort = null; perfChanged('#py'); }
-  else if (t.id === 'plx') { PS.lx = t.checked; perfChanged('#plx'); }
-  else if (t.id === 'ply') { PS.ly = t.checked; perfChanged('#ply'); }
-  else if (t.id === 'ppar') { PS.par = t.checked; perfChanged('#ppar'); }
   else if (t.dataset && t.dataset.rfck) {
     const s = rselOf(PS.m), k = t.dataset.rfck;
     if (t.checked) s.add(k); else s.delete(k);
