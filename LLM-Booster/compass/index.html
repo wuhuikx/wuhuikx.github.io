@@ -754,7 +754,7 @@ const HELP = {
   e2e50: '端到端延迟指从提交请求到完整响应结束的总耗时——包括收到首个 token 之前的等待和之后的全部生成过程。中位 = 一半请求快于这个值。数值越低越好。',
   thr: '每张 GPU 每秒处理的 token 数（输入 + 输出），即总 token 吞吐 ÷ GPU 数。数值越高越好。',
   thr_out: '每张 GPU 每秒生成的输出 token 数（只计输出）。MiniMax-M3.1 的 1P1D、1P2D 只记录了这一项。数值越高越好。',
-  par: '帕累托前沿：在当前两个坐标上，没有任何其它真跑点同时比它更好（纵轴更高、横轴更好）的那些真跑点，用细线连起来。默认打开：前沿上有点的配置照常显示，其余配置变淡；取消勾选显示全部曲线。',
+  par: '帕累托前沿：在当前两个坐标上，没有任何其它真跑点同时比它更好（纵轴更高、横轴更好）的那些真跑点，连成一条线。默认打开：只突出这一条线和线上的点（点保留各自配置的颜色），其余曲线变淡；取消勾选显示全部曲线。',
 };
 const XOPT = ['int90', 'int50', 'ttft90', 'e2e50'], YOPT = ['thr', 'thr_out'];
 const PS = {m: CURVES.models[0].id, sel: {}, rsel: {}, x: 'int90', y: 'thr', lx: true, ly: false, hov: null, par: true, sort: null};  // 12-08: Pareto view by default (InferenceX)
@@ -927,7 +927,7 @@ function chartSvg(W) {
   // hovering a configuration in the right-hand list keeps its curves and dims the others; the Pareto view dims everything but the frontier
   const hk = PS.hov && PSER.some((s) => cfgKey(s.c) === PS.hov) ? PS.hov : null;
   const ord = PSER.map((s, si) => si).sort((a, b) => (cfgKey(PSER[a].c) === hk) - (cfgKey(PSER[b].c) === hk));
-  const ga = (si) => '<g data-k="' + cfgKey(PSER[si].c) + '"' + (hk && cfgKey(PSER[si].c) !== hk ? ' opacity=".18"' : PF && !hk && !PF.series.has(si) ? ' opacity=".2"' : '') + '>';  // 12-08: only series off the frontier fade (InferenceX)
+  const ga = (si) => '<g data-k="' + cfgKey(PSER[si].c) + '"' + (hk && cfgKey(PSER[si].c) !== hk ? ' opacity=".18"' : PF && !hk ? ' opacity=".2"' : '') + '>';  // 12-08: Pareto view = one line; every configuration's curves fade
   const SL = PSER.map(() => ''), SS = PSER.map(() => ''), SR = PSER.map(() => ''), SB = PSER.map(() => '');
   PSER.forEach((s, si) => {
     const col = colOf(s.c), hs = hp(si);
@@ -945,11 +945,12 @@ function chartSvg(W) {
     for (const h of fh) { const x = r1(h.fx), y = r1(h.fy); simm += '<path d="M' + x + ' ' + (y - 7.5) + ' L' + (x + 7.5) + ' ' + y + ' L' + x + ' ' + (y + 7.5) + ' L' + (x - 7.5) + ' ' + y + ' Z" fill="var(--panel)"/><path d="M' + x + ' ' + (y - 5) + ' L' + (x + 5) + ' ' + y + ' L' + x + ' ' + (y + 5) + ' L' + (x - 5) + ' ' + y + ' Z" fill="var(--panel)" stroke="' + col + '" stroke-width="2"/>'; }
     SL[si] = lines; SS[si] = simm; SR[si] = realm;
   });
-  // the Pareto frontier (real points): a thin ink line through it, under the markers; the points keep their own look (12-08)
+  // the Pareto frontier (real points): the one full-strength line, its points redrawn on top in their own look (12-08)
   let pf = '';
   if (PF && PF.pts.length) {
     const fp = PF.pts.map((f) => { const h = HIT.find((q) => q.si === f.si && q.pi === f.pi); return {h, col: colOf(PSER[f.si].c)}; }).filter((o) => o.h);
-    if (fp.length > 1) pf += '<path d="' + fp.map((o, i) => (i ? 'L' : 'M') + r1(o.h.rx) + ' ' + r1(o.h.ry)).join(' ') + '" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-opacity=".7" stroke-linejoin="round"/>';
+    if (fp.length > 1) pf += '<path d="' + fp.map((o, i) => (i ? 'L' : 'M') + r1(o.h.rx) + ' ' + r1(o.h.ry)).join(' ') + '" fill="none" stroke="var(--ink)" stroke-width="2" stroke-opacity=".85" stroke-linejoin="round" stroke-linecap="round"/>';
+    for (const o of fp) pf += '<circle cx="' + r1(o.h.rx) + '" cy="' + r1(o.h.ry) + '" r="6.5" fill="var(--panel)"/><circle cx="' + r1(o.h.rx) + '" cy="' + r1(o.h.ry) + '" r="4.5" fill="' + o.col + '"/>';
   }
   const obst = (pts) => { for (let i = 1; i < pts.length; i++) { const [ax, ay] = pts[i - 1], [bx, by] = pts[i], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 5)); for (let j = 0; j <= n; j++) { const x = ax + (bx - ax) * j / n, y = ay + (by - ay) * j / n; placed.push({x0: x - 1.5, y0: y - 1.5, x1: x + 1.5, y1: y + 1.5}); } } };
   PSER.forEach((s, si) => { const hs = hp(si); if (s.real) { obst(hs.filter((h) => h.rx !== null).map((h) => [h.rx, h.ry])); obst(hs.filter((h) => h.sx !== null).map((h) => [h.sx, h.sy])); } obst(hs.filter((h) => h.fx !== null).map((h) => [h.fx, h.fy])); });
@@ -971,7 +972,7 @@ function chartSvg(W) {
   const n = PSER.reduce((a, s) => a + s.pts.length, 0);
   const aria = MET[PS.y].name + ' 对 ' + MET[PS.x].name + '：' + PSER.map((s) => s.c.short).join('、') + '，共 ' + n + ' 个点；实线为真跑，虚线为 Compass 仿真' + (RFON() ? '，点线为 step roofline' : '') + (PF ? '，已突出帕累托前沿' : '') + '；方向键逐点查看，回车看完整信息，数值也在下面的数据表里';
   return '<svg id="psvg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" tabindex="0" aria-label="' + esc(aria) + '">' + g +
-    [SL, pf, SS, SR, SB].map((L1) => L1 === pf ? (pf ? '<g class="pf">' + pf + '</g>' : '') : '<g>' + ord.map((si) => ga(si) + L1[si] + '</g>').join('') + '</g>').join('') + '<g id="phl"></g></svg>';
+    [SL, SS, SR, SB].map((L1) => '<g>' + ord.map((si) => ga(si) + L1[si] + '</g>').join('') + '</g>').join('') + (pf ? '<g class="pf">' + pf + '</g>' : '') + '<g id="phl"></g></svg>';
 }
 // hover tooltip, laid out like InferenceX generateHoverTooltipContent: colour dot + configuration | precision · concurrency; the hovered curve;
 // the y and x values with units; for simulation / roofline the error against the real run; the setup line; "click for details"
@@ -1133,7 +1134,7 @@ function downloadCsv() {
 const KEY_REAL = '<svg width="46" height="14" aria-hidden="true"><line x1="2" y1="7" x2="44" y2="7" stroke="var(--muted)" stroke-width="2"/><circle cx="23" cy="7" r="6.5" fill="var(--panel)"/><circle cx="23" cy="7" r="4.5" fill="var(--muted)"/></svg>';
 const KEY_ROOF = '<svg width="46" height="14" aria-hidden="true"><line x1="2" y1="7" x2="44" y2="7" stroke="var(--muted)" stroke-width="2" stroke-dasharray="0.5 4.5" stroke-linecap="round"/><path d="M23 0.5 L29.5 7 L23 13.5 L16.5 7 Z" fill="var(--panel)"/><path d="M23 2 L28 7 L23 12 L18 7 Z" fill="var(--panel)" stroke="var(--muted)" stroke-width="2"/></svg>';
 const KEY_SIM = '<svg width="46" height="14" aria-hidden="true"><line x1="2" y1="7" x2="44" y2="7" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 4"/><circle cx="23" cy="7" r="6.5" fill="var(--panel)"/><circle cx="23" cy="7" r="4" fill="var(--panel)" stroke="var(--muted)" stroke-width="2"/></svg>';
-const KEY_PF = '<svg width="46" height="14" aria-hidden="true"><line x1="2" y1="7" x2="44" y2="7" stroke="var(--ink)" stroke-width="1.5" stroke-opacity=".7"/></svg>';
+const KEY_PF = '<svg width="46" height="14" aria-hidden="true"><line x1="2" y1="7" x2="44" y2="7" stroke="var(--ink)" stroke-width="2" stroke-opacity=".85"/><circle cx="23" cy="7" r="6.5" fill="var(--panel)"/><circle cx="23" cy="7" r="4.5" fill="var(--muted)"/></svg>';
 function cfgOn(c, sel, rsel) { const k = cfgKey(c); return (hasMain(c) && sel.has(k)) || rsel.has(k); }
 function cfgRowHtml(c, sel, rsel) {
   const k = cfgKey(c), main = hasMain(c), roof = hasRoof(c), on = main ? sel.has(k) : rsel.has(k), onR = rsel.has(k);
@@ -1173,7 +1174,7 @@ function filterHtml(cfgs, sel) {  // InferenceX-style filter right of the chart:
   h += '<div class="pskey"><div class="ctlhd">线型</div><div class="krow">' + KEY_REAL + '<span><b>真跑</b>：实线、实心点</span></div>' +
     '<div class="krow">' + KEY_SIM + '<span><b>Compass 仿真</b>：虚线、空心点</span></div>' +
     (RFON() ? '<div class="krow">' + KEY_ROOF + '<span><b>step roofline</b>：点线、空心菱形</span></div>' : '') +
-    (PF ? '<div class="krow">' + KEY_PF + '<span><b>帕累托前沿</b>：连起没有其它真跑点在两个坐标上同时更好的点；前沿上没有点的配置变淡</span></div>' : '') +
+    (PF ? '<div class="krow">' + KEY_PF + '<span><b>帕累托前沿</b>：连起没有其它真跑点在两个坐标上同时更好的点，点保留各自配置的颜色；其余曲线变淡</span></div>' : '') +
     '<p class="khint">颜色 = 部署配置；悬停配置可突出它的曲线。</p></div></aside>';
   return h;
 }
@@ -1197,7 +1198,7 @@ function renderPerf() {
     '<span class="axctl"><label class="ctllbl" for="px">横轴</label>' + selHtml('px', XOPT, PS.x) + helpBtn(PS.x, '横轴') + '<label class="chk"><input type="checkbox" id="plx"' + (PS.lx ? ' checked' : '') + '>对数</label></span>' +
     '<span class="axctl"><label class="chk"><input type="checkbox" id="ppar"' + (PS.par ? ' checked' : '') + '>突出帕累托前沿</label>' + helpBtn('par', '帕累托前沿') + '</span></div></div></div>';
   h += '<div class="panel chartpanel" style="margin-top:12px"><div class="cphd"><h2>' + esc(modelName(mid)) + ' · ' + esc(MET[PS.y].name) + ' 对 ' + esc(MET[PS.x].name) + '</h2><span class="cpbtns">' + rfBtn() + '<button class="linkbtn" type="button" data-csv="1" title="把图中各点的数值导出为 CSV">导出 CSV</button><button class="linkbtn" type="button" data-copy="1" title="复制当前视图的链接">复制链接</button></span></div>';
-  h += '<p class="sub">每个点是一个并发（c=…）。默认画出全部部署配置，可在右侧筛选栏取消勾选（取消的排到最后，「重置筛选」恢复全部）；图上方的 step roofline 开关整体显示或隐藏 roofline；默认突出帕累托前沿，前沿上没有点的配置变淡；悬停筛选栏中的配置可突出它的曲线。</p>';
+  h += '<p class="sub">每个点是一个并发（c=…）。默认画出全部部署配置，可在右侧筛选栏取消勾选（取消的排到最后，「重置筛选」恢复全部）；图上方的 step roofline 开关整体显示或隐藏 roofline；默认只突出帕累托前沿这一条线，其余曲线变淡；悬停筛选栏中的配置可突出它的曲线。</p>';
   h += '<div class="perfgrid"><div class="pmain">';
   if (missing.length) h += '<div class="notice">' + missNotice(missing) + '</div>';
   h += '<div id="pchart"></div>' + (mid === 'm31' && sel.has('1p2d') ? '<p class="tnote">注：1P2D 曲线上的仿真点由真跑值 ×（1 + 误差）推得，不是独立重算的仿真值。</p>' : '') + '</div>' + filterHtml(cfgs, sel) + '</div></div>';
