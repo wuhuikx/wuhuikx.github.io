@@ -11,6 +11,7 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
 - DSv4.1 两机 2P2D 检验页（只做检验，不参与拟合）：[2P2D c600，当前结果 i3xC](https://wuhuikx.github.io/LLM-Booster/compass/cellC_2p2d_test_dashboard.html)，见「Cell C：DSv4.1 2P2D 检验」一节。
 - GLM-5.3-Flash 与 qwen3.8 flash（每个配置单独一页，没有并进统一看板）：[GLM-5.3-Flash Cell A](https://wuhuikx.github.io/LLM-Booster/compass/glm53_cellA_dashboard.html) · [GLM-5.3-Flash Cell B（1P1D）](https://wuhuikx.github.io/LLM-Booster/compass/glm53_cellB_dashboard.html) · [qwen3.8 flash Cell A](https://wuhuikx.github.io/LLM-Booster/compass/qwen38_cellA_dashboard.html) · [qwen3.8 flash Cell B（1P1D，仅仿真）](https://wuhuikx.github.io/LLM-Booster/compass/qwen38_cellB_simonly_dashboard.html)，见「GLM-5.3-Flash 与 qwen3.8 flash」一节。
 - Kimi-K3 TP8 + DCP8（单机，单独一页，不是 Kimi-K3.1）：[Kimi-K3 TP8 + DCP8](https://wuhuikx.github.io/LLM-Booster/compass/kimik3_cellA_dashboard.html)，各并发的状态见「Kimi-K3 TP8 + DCP8」一节。
+- Cell A 并行策略（cellA_par，12-04 起）：7 个已有结果的配置（DSv4.1 TP4 / DEP4、M3.1 TP4 + indexer CP4 / DEP4、GLM-5.3 TP8 / TP2、qwen3.8 TP2 + EP2）在用户页「推理性能」筛选栏的「Cell A 并行策略（cellA_par）」一组（默认不勾选）和内部参考页的精度表里，见「Cell A 并行策略（cellA_par，12-04 起）」一节。
 - advice 并行寻优结果页：[MiniMax-M3.1-Flash 1P1D，decode A（TP4 + indexer CP）对 B（DEP4）](https://wuhuikx.github.io/LLM-Booster/compass/m31_1p1d_advice_dashboard.html)，见「MiniMax-M3.1-Flash 1P1D：advice 并行寻优」一节。
 - kernel 优化到位对比页：[MiniMax-M3.1-Flash 1P1D，step roofline 对 step-linear 和真跑](https://wuhuikx.github.io/LLM-Booster/compass/m31_1p1d_roofline_compare.html)，见「MiniMax-M3.1-Flash 1P1D：kernel 优化到位后的并行配置选择」一节。
 - MiniMax-M3.1-Flash 1P1D 采用配置 K2（12-06）的 Prometheus 真跑 / 仿真对比页：[12 个评分点（8 个目标点、4 个校准点）](https://wuhuikx.github.io/LLM-Booster/compass/m31_1p1d_k2_prom.html)，真跑为录制时的 CI 采集，仿真按仿真时钟重新渲染；两机 1P2D c240 无 Prometheus 采集。精度表（K2 与旧配置 COMBO4D 对照）在总入口的「精度表」标签页。
@@ -348,6 +349,88 @@ c=512 按每 lane 预热 2 次加 3600 s 的 agentic 预热宽限录制，仿真
 
 - **生成方式：** 登录节点 `bash /shared_nfs/perzhang/kimi/k3/dashboard_add.sh C`（新并发的真跑和仿真落到 `data/k3-cellA` 之后），重建本页、总入口的 Kimi 部分和本节；说明见 `/shared_nfs/perzhang/kimi/notes/K3_DASHBOARD.md`。本节 2026-12-05 02:40 UTC 生成。
 <!-- k3-cellA:end -->
+
+<!-- cellA-par:begin -->
+## Cell A 并行策略（cellA_par，12-04 起）
+
+用户 12-04 要求：#791 Cell A 的每个模型再加 2 组并行策略，共 10 组，对应 #592 H1.8（#778）的并行策略轴。每组的流程是：
+- 校准录制 → 拟合 → c=1…512 仿真。
+- 在一个中档并发录 **1 次真跑**，用来对账。
+
+各组的部署、负载、代码树和镜像都与该模型现有的 Cell A 相同，只改并行方式，例外见下表。GPU 只用 crusoe 的 MI355X，拟合和仿真在 MI308 主机的 CPU 容器里跑。结果和决定见 #791、#823。
+
+- **看板上的位置**
+  - 用户页「推理性能」：右侧筛选栏的「Cell A 并行策略（cellA_par）」一组，默认不勾选。
+  - 内部参考页「精度表」和「精度一览」：每组一张表。
+- **画法**
+  - 每个配置画 c=1…512 的仿真曲线，每个点是 6 个 seed 的平均，c1、c8 为 3 个 seed，GLM 的 c1 为 1 个。
+  - 只有验证档有真跑：只有在 TTFT P90、TPOT P90、每卡吞吐都在 10% 以内时才叠加真跑点（同 GLM、qwen3.8、Kimi 页面的规则，owner 11-30）。否则这一点只画仿真，并在点的说明里写明原因。
+  - 未覆盖的并发不画。
+- **评分**：误差 = 仿真 / 真跑 − 1，对 1 次真跑，取 6 个 seed 的平均（`one_real.py`）。下表依次为 TTFT P90 / TPOT P90 / 每卡吞吐（%），以及命中率误差（pt）。
+- **线**：DSv4.1、qwen3.8 为 5%，GLM、M3.1 为 10%。
+- **暂无 roofline**：DSv4.1 的两组正在移植，其它模型暂不做（用户决定）。
+
+| 模型 | 配置 | 代码树 / 栈 | law | 验证档 | 误差 | 命中率 | 结论 |
+|---|---|---|---|---|---|--:|---|
+| DeepSeek-V4.1-Flash | TP4：`-tp 4`，MoE TP4，不开 DP attention（4 卡） | Cell A v2 栈：752/dev `ce8c29f13` + `nightly_202611151511` | `tp4_PF_hkb` | c64 | −4.7 / −2.8 / +0.5 | +0.01 | 5% 以内 |
+| DeepSeek-V4.1-Flash | DEP4：DP attention 4 + EP4，标准 MoE + MoRI（4 卡） | 同上；不是 MegaMoE（该栈不支持） | `dep4_PF_hkb` | c64 | −2.4 / −3.2 / +0.4 | −0.10 | 5% 以内 |
+| MiniMax-M3.1-Flash | TP4 + indexer CP4（#781 A，`ATOM_M3_INDEXER_CP=1`，4 卡） | Cell A 树 `b1aea52c3` + Cell A 镜像 | `icp4_MFS_hkb` | c32 | −3.1 / +1.0 / −0.5 | −0.02 | 5% 以内；c512 未覆盖 |
+| MiniMax-M3.1-Flash | DEP4（#781 B，4 卡） | #781 的树 `bcf943928`，main 的 kernel 栈 | `dep4_MFS_hkb` | c32 | −3.6 / −7.5 / +0.4 | +1.80 | 10% 以内 |
+| GLM-5.3-Flash | TP8 + MTP3（8 卡） | `45d500256` + `nightly_202611151511` | `tp8_dmM0tqS2k` | c32（013 真跑） | −1.0 / −1.4 / +0.7 | +0.18 | 10% 以内 |
+| GLM-5.3-Flash | TP2 + MTP3（2 卡） | 同上 | `tp2_dmM0tqS2k` | c32 | **+29.1** / −5.3 / −0.4 | −0.10 | **未通过**（只画仿真）；c256、c512 未覆盖 |
+| qwen3.8 flash | TP2 + EP2（2 卡） | `b3f2bedf` + `nightly_202611151511` | `tp2ep2_sldsrpt` | c64（热重录） | −1.7 / −2.9 / +3.4 | +0.47 | 5% 以内 |
+| qwen3.8 flash | DP2：2 × TP1（2 卡） | 修复树 `615311928`（本地分支） | — | c64 | — | — | 进行中，没上看板 |
+| Kimi-K3 | TP8 + DCP1（c≥8 各档，8 卡） | K3 Cell A 栈 `a2c97e96f` | — | — | — | — | 未覆盖：引擎挂死 |
+| Kimi-K3 | PP2 × TP4（eager，8 卡） | 同上 | — | — | — | — | 未覆盖：Compass 不能给 PP 定价 |
+
+**说明**
+
+- **GLM TP2 未通过**（用户 12-08 不接受）
+  - c32 的 TTFT P90 为 +29.1%（各 seed +16 ~ +40），其余项在线内。
+  - law 对真跑自己的步定价准确：prefill −0.09%、decode −0.33%。差在突发时的入场顺序：真跑里，小请求能越过还在分词、读请求体的大冷 prompt 先进引擎，仿真里少，所以中等请求更常排在 TP2 的长 prefill 后面。
+  - 修正在查。看板上这一点只画仿真。
+  - c256、c512 未覆盖：TP2 的 KV 池约 960 万 token，客户端预热排不空（12 个仿真都停在预热排空，结果确定性）。
+- **M3.1 TP4 + indexer CP4**
+  - c512 未覆盖：预热排空要 1949 s，超过客户端 1800 s 的宽限；Cell A TP4 为 1747 s。同 Cell A M3.1 的 c512（owner 取消）。
+  - c64–c256 与 Cell A TP4 自己的真跑一样处在 KV 崩溃区（命中率 24 / 13 / 2%），这里慢约 11–12%：开 CP 后 C17 的四条快路径会自己关掉。
+- **M3.1 DEP4**
+  - Cell A 树上 ATOM 拒绝：DSpark draft 在 DP 下拿到 TP 1。所以改用 #781 的树，和 Cell A TP4 比时混进了 kernel 栈的差别。
+  - TPOT P90 −7.5%，在 10% 线内。
+- **GLM TP8**（用户 12-07 定：对校准所在节点 crusoe 013 的真跑评分）
+  - 被评分的是 `real1.jit1_gemm`，带 1 个约 0.3 s 的现场 JIT。
+  - 035 上的热重录慢约 8%：decode 慢 13–14%，prefill 慢 6–8%，主机、镜像、树、env 和 KV 池都相同，原因未查清。它只作参考，对它评分为 −8.8 / −10.7 / +9.5。
+  - 仿真曲线代表 013 速度的机器。
+- **qwen3.8 TP2 + EP2**
+  - 纯 TP2 被 ATOM 拒绝：640 / 2 = 320，不是 128 的倍数。
+  - 第一次 c64 是冷启动，有 2 个现场 qsa JIT，评分为 −12.5 / −8.8 / +6.7。采用的是预热后同容器热重录的那次（0 JIT）。
+- **DSv4.1 TP4**：`--max-num-seqs 64` 按整机算（DPA4 / DEP4 是每个 rank 64），所以 c128 起排队。
+- **qwen3.8 DP2**
+  - 12-04 的校准在 ATOM 里崩溃（PLE `ngram_context` 的 ValueError）。一行修复在本地分支 `cpar/qwen-dp2-ple-fix`，12-07 已在 GPU 上按规模验证。
+  - 校准已接受，c64 真跑在录。出结果后再上看板。
+- **Kimi-K3 TP8 + DCP1**：c128 档配置在 crusoe 035 上起服务后挂死。CPU 定位最可能（约 60%）是 035 NUMA1 的主机内存耗尽，触发 KFD 逐出；只录到内存读数，带防护的复现方案待批。
+- **Kimi-K3 PP2 × TP4**：引擎能跑（内存读数、600 s 冒烟都通过）。但 Compass 的 step-linear law 不给 PP 的各 stage 定价，另有 5 处拒绝，所以没有校准和真跑。
+- **拟合耗时**（CPU，308）：
+
+  | 配置 | 拟合耗时 |
+  |---|--:|
+  | DSv4.1 TP4 | 25 s |
+  | DSv4.1 DEP4 | 143 s |
+  | M3.1 icp4 | 81 s |
+  | M3.1 dep4 | 84 s |
+  | GLM TP8 | 111 s |
+  | GLM TP2 | 100 s |
+  | qwen3.8 TP2 + EP2 | 41 s |
+
+  校准录制的 GPU 分钟还没有按 #823 的口径统计，所以「校准与拟合时间」图里暂不列这 7 组。
+
+- **生成方式**
+  - **指标**：在每个模型的 MI308 仿真容器里，用该配置自己代码树的 `scripts/compass/one_real.py` 的 `run_metrics` 计算，口径同 validate.curves。每个点取 seed 平均，交互性 = 1000 / TPOT。
+    - 仿真：读 `s308/sims/c*_<law>_s*.done` 指向的输出。
+    - 真跑：读 `a_c<VC>/real1`；GLM TP8 读 013 那次真跑。
+  - **写入**：把结果手工并进 `index.html`（`CURVES.configs` 的 `group: "cpar"`、`META.cfg`、`GRP_NAME`）和 `internal.html`（`DATA.tables`、`DATA.strips`、`DATA.models` 的卡片项、`ACC_IDS`）。
+  - **数据来源**：crusoe `/shared_nfs/perzhang/cellA_par/<model>/RESULTS_<cfg>.md`，以及各模型仿真容器里的 `$KC/hub/hub_<cfg>.json`。
+  - 这两个总入口页由 `rl791/xmas/make_xmas.py` 等不在本仓库的脚本生成，重新生成时需要把本节的配置带上，否则会被覆盖。本节 2026-12-08 生成。
+<!-- cellA-par:end -->
 
 ## MiniMax-M3.1-Flash 1P1D：advice 并行寻优
 
