@@ -14,7 +14,7 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
 - advice 并行寻优结果页：[MiniMax-M3.1-Flash 1P1D，decode A（TP4 + indexer CP）对 B（DEP4）](https://wuhuikx.github.io/LLM-Booster/compass/m31_1p1d_advice_dashboard.html)，见「MiniMax-M3.1-Flash 1P1D：advice 并行寻优」一节。
 - kernel 优化到位对比页：[MiniMax-M3.1-Flash 1P1D，step roofline 对 step-linear 和真跑](https://wuhuikx.github.io/LLM-Booster/compass/m31_1p1d_roofline_compare.html)，见「MiniMax-M3.1-Flash 1P1D：kernel 优化到位后的并行配置选择」一节。
 - MiniMax-M3.1-Flash 1P1D 采用配置 K2（12-06）的 Prometheus 真跑 / 仿真对比页：[12 个评分点（8 个目标点、4 个校准点）](https://wuhuikx.github.io/LLM-Booster/compass/m31_1p1d_k2_prom.html)，真跑为录制时的 CI 采集，仿真按仿真时钟重新渲染；两机 1P2D c240 无 Prometheus 采集。精度表（K2 与旧配置 COMBO4D 对照）在总入口的「精度表」标签页。
-- step roofline 对比页（#791 配置只换 step 定价，5 个模型）：[DeepSeek-V4.1-Flash、MiniMax-M3.1-Flash、GLM-5.3-Flash、Qwen3.8-Flash-Next、Kimi-K3](https://wuhuikx.github.io/LLM-Booster/compass/roofline_791.html)，见「Step roofline：#791 配置只换 step 定价」一节。结论：只用 roofline 时 TPOT P90 在大多数点偏快 20–85%，三项都在 10% 内的点从 55 / 60 降到 5 / 60。
+- step roofline 对比页（#791 配置只换 step 定价，5 个模型）：[DeepSeek-V4.1-Flash、MiniMax-M3.1-Flash、GLM-5.3-Flash、Qwen3.8-Flash-Next、Kimi-K3](https://wuhuikx.github.io/LLM-Booster/compass/roofline_791.html)，见「Step roofline：#791 配置只换 step 定价」一节。结论：只用 roofline 时 TPOT P90 在大多数点偏快 20–85%，三项都在 10% 内的点从 55 / 61 降到 5 / 61。
 - DSv4.1 PD c32 / c64 配置寻优页（最终报告，含同节点对真机验证）：[DeepSeek-V4.1-Flash PD，c32 与 c64 换并行形状与 P/D 配比](https://wuhuikx.github.io/LLM-Booster/compass/dsv41_pd_c32c64_search.html)。结论：两个并发下 recipe 都不是最优，P 从 DEP4 缩到 DEP2（12 → 10 GPU）总吞吐不变，每 GPU 吞吐约 +20%；真机同节点对确认两个并发 y 约 +20%（c32 +20.1%，c64 +19.8%），x 与 recipe 持平（实测波动内），总吞吐与 E2E P90 不变，代价是 TTFT P90 高 4–11%。页面里有全部配置的 TTFT / ITL / E2E P90、总吞吐、输出吞吐与前缀命中率。4 个留出点的 Prometheus 实测对仿真：[对比页](https://wuhuikx.github.io/LLM-Booster/compass/dsv41_pd_c32c64_prom.html)。
 - 旧的多配置页（样本内定律）：[dashboard_v0_insample.html](https://wuhuikx.github.io/LLM-Booster/compass/dashboard_v0_insample.html)，见「旧多配置看板」一节。
 
@@ -369,13 +369,13 @@ c=512 按每 lane 预热 2 次加 3600 s 的 agentic 预热宽限录制，仿真
 | 模型 | 点数 | TTFT P90 | TPOT P90 | 吞吐/GPU | 三项都在 10% 内 |
 |---|--:|--:|--:|--:|--:|
 | DeepSeek-V4.1-Flash | 21 | 3.6 → **14.0** | 2.7 → **23.8** | 1.1 → **9.1** | 20 → **5** |
-| MiniMax-M3.1-Flash | 14 | 5.9 → **43.9** | 2.6 → **24.2** | 1.2 → **21.2** | 10 → **0** |
+| MiniMax-M3.1-Flash | 15 | 6.9 → **44.5** | 2.5 → **24.1** | 1.4 → **20.5** | 10 → **0** |
 | GLM-5.3-Flash | 14 | 3.3 → **43.6** | 3.4 → **60.4** | 1.4 → **112.0** | 14 → **0** |
 | Qwen3.8-Flash-Next（Cell A） | 7 | 2.0 → **62.0** | 3.8 → **64.5** | 1.0 → **148.0** | 7 → **0** |
 | Kimi-K3 | 4 | 2.6 → **43.8** | 3.2 → **37.1** | 1.5 → **49.5** | 4 → **0** |
 
 - 结论：只用 roofline，step 普遍被算快，decode 尤其明显，TPOT P90 在大多数点偏快 20–85%；闭环客户端因此多发请求：GLM、Qwen 在高并发下仿真吞吐是真跑的 2–5.5 倍，M3.1 +2% ~ +92%，DSv4.1 −12% ~ +21%，Kimi +32% ~ +51%。roofline 给的是每个 kernel 都跑到硬件上限时的下界，不能代替按当前 kernel 校准的 law 预测真跑。
 - 原因：把真跑的 step 用 roofline 重新定价，decode 只有实测的约 0.3–0.95（DSv4.1 单条序列 0.37，M3.1 0.70–0.99，GLM 0.29–0.49，Qwen 约 0.5–0.7，Kimi 约 0.6），roofline 几乎只算了读权重；prefill 在 DSv4.1 的大 chunk 上基本准（1.00–1.06），M3.1 0.56–0.64（PP 的 P 端 0.26–0.42），GLM、Kimi 约 0.5，Qwen 约 0.25。排队饱和的点（GLM / Qwen c512、DSv4.1 高负载 P/D）TTFT 反而偏高 10–31%。
-- Qwen3.8-Flash-Next Cell B 只做仿真（没有真跑），页面上列的是 roofline 相对 law 仿真的差异。没有跑的点：Kimi-K3 c8 / c16 / c32（host law 只在 Crusoe 上）和 Cell B。MiniMax-M3.1-Flash Cell C 1P2D 没有跑成：只用空闲 CPU 时 1P2D 的启动赶不上 KV 块等待，提高 CPU 上限又会把共享机器的负载推高，需要单独的时间窗口。
+- Qwen3.8-Flash-Next Cell B 只做仿真（没有真跑），页面上列的是 roofline 相对 law 仿真的差异。没有跑的点：Kimi-K3 c8 / c16 / c32（host law 只在 Crusoe 上）和 Cell B。MiniMax-M3.1-Flash Cell C 1P2D（c240）12-07 在单独的启动窗口里补跑完成，已列入表格。
 - 代码：主线的 roofline 对这 5 个模型都会拒绝定价，补齐的代码在 g08 本地分支（未 push）：`rl791/dsv41-ab`、`rl791/dsv41-c`、`rl791/m31-cellA`、`rl791/m31-combo2`、`rl791/dspark`、`rl791-glm`、`rl791/qwen-roofline`、`rl791/kimi`，各有手算单元测试；同一代码树上换回 law 定价时结果与正式运行逐字节一致。
 - 数据来源：`~/agent_scratch/rl791/{dsv41,m31,glm,qwen,kimi}/`（results.tsv、LOG.md），页面由 `~/agent_scratch/rl791/page/gen_page.py` 生成。
