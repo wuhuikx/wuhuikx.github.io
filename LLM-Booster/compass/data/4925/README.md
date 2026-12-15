@@ -1,0 +1,44 @@
+# jgong5/ATOM#4925：论文三张图背后的评分数据
+
+三个 CSV 对应 issue 的三项。误差一律为 仿真 / 真跑 − 1（百分数）。每行写明真跑、仿真运行和仿真所在的 jgong5/ATOM commit。
+
+| 文件 | 内容 |
+|---|---|
+| `item1_dsv41_1p1d_c256_6draw.csv` | DeepSeek-V4.1-Flash 1P1D c256，IRSW4-R 的 6 次抽样：TTFT P90、TPOT P90、每卡吞吐，及均值、SD、范围 |
+| `item2_dsv41_8p16d_c1228.csv` | DeepSeek-V4.1-Flash 8P16D C1228（24 卡）：`one_real.py` 打印的 12 项指标，真跑值、仿真值、带符号误差 |
+| `item3_per_seed_errors.csv` | 看板上每个评分格的逐 seed 误差，共 334 行 |
+| `item4_calibration_and_choice.csv` | jgong5 的追问：每个评分格的校准方式（生成设计还是记录清单，设计的 max G、VIF）、拟合输入里有没有被评分的真跑，以及「final / candidate 3 / adopted」配置是怎么选出来的、真跑有没有参与选择 |
+
+## 第 1 项：DSv4.1 1P1D c256，6 次抽样
+
+- 仿真树 `7df2238af`（`wip/752-irsw4`，经 jgong5/ATOM#4480 合入为 `4ff46b140`），定律 `v2gA_h0bsq_r3kpsC`（IRSW4）。1P 点打开 `COMPASS_ROUTER_SEED_FROM_ORDER=1`（VSW），发送顺序 seed 0–5 各一次；第 0 次就是看板上的单次结果。2026-12-08 起作为 #823 Cell B 表的口径。
+- 真跑 `hi c256:900`（g08，2026-11-25 04:18:54–04:53:54 UTC，录制树 `0510b4492`）。
+- 6 次均值：TTFT P90 +3.2%（SD 5.7），TPOT P90 −2.6%（SD 2.6，−7.2 ~ +0.2），每卡吞吐 +0.3%（SD 0.4，−0.1 ~ +1.0）。
+- 2P1D 只在 c128 评过分（3 次 VSW 抽样），见第 3 项。
+- 仿真运行目录在 2026-12-11 清理 g08 磁盘时删除；评分文件仍在 g08 `/var/tmp/perzhang_cellb2/views/i4r_/`。逐次的 TTFT P90 / TPOT P90 / 吞吐误差取自 #823 所用的全精度表，与评分文件里取整后的误差列最多差 0.1 个点。
+
+## 第 2 项：DSv4.1 8P16D C1228
+
+- 真跑 `x8_c1228_r8`（2026-11-24；P 为 4 个 `-tp 2` 实例，在 pit2-p03-g48；D 为 4 个 `-tp 4` 实例，在 g53、g52；共 24 卡；ROCm/ATOM `5effb67d4` recipe，录制树 `9dc0ae90e`；无 ingress；Store 1574 GiB，压测前清空；c=1228，900 s）。
+- 布局：P 每个实例 `-tp 2 --enable-dp-attention --enable-expert-parallel`（attention DP2，MoE EP2），max-num-seqs 64，max-num-batched-tokens 32768，`--dp-load-balance share_cache`；D 每个实例 `-tp 4 --enable-dp-attention`、不开 EP（attention DP4，MoE TP4），max-num-seqs 128，max-num-batched-tokens 1024，`least_requests`。两侧都是 fp8 KV、block 16、DSpark 5 个草稿（接受长度固定 3.51）。router 为 atomesh `--pd-disaggregation --dp-aware --prefill-policy cache_aware`。
+- 定律集 `laws_r8`：P step `6ab163e889e0`、P host `73d86163b51a`、D step `35b6ec8306d3`、D host `468d72598857`，加上 r8 自己的 Store 条目、KV 链路和 P 空闲周期 0.0538 s。
+- 仿真在 `f67c4e4d2`，定律只用 r8 拟合，**样本内**。
+- 按 10% 线，12 项中 10 项在内；TTFT P50 −10.2%、TTFT P99 −24.6% 在外。TTFT P99 落在真跑自身的 95% 区间（−64.6% ~ +11.0%）内，尾部按这个区间评判时才是 11 / 12。
+- 12 项中 concurrency 是输入，median TPOT 与 TPOT P50 是同一个量。
+- 在评分 commit 上重跑这一 recipe 的 `x_c1228`（2026-12-11）在第 19 分钟因 Store 读取失败而崩溃，未评分；cell X 之后改为 12 卡的 4P8D c614（jgong5/ATOM#4311）。
+
+## 第 3 项：逐 seed 误差
+
+- 来源：看板 `internal.html` 的 CURVES 数据，含每格每个 seed 的仿真值和每次有效真跑的值。误差 = 该 seed 仿真值 / 该格有效真跑均值 − 1，与看板口径相同；逐格的 seed 均值与看板发布的误差全部一致（174 项，差值都在 0.05 个点以内）。
+- DSv4.1 1P1D 用第 1 项的 IRSW4-R 抽样（5 个点各 6 次）；w1 c16 按用户 2026-12-08 的裁定，对 w1、w1r2、cal c16 三次真跑的均值评分。
+- 另加 Cell A 并行策略的 7 个配置（cellA_par），各 6 个 seed，取自 crusoe 上的 `one_real.py` 评分文件。
+- `status` 列：`graded`；`work in progress`（M3.1 1P1D、Kimi-K3）；`validation only`（DSv4.1 2P2D、M3.1 1P2D）；`not accepted`（GLM-5.3 TP2）。
+- commit 取自每次仿真 `summary.json` / `run.json` 的 `source_root`。以下几格没有完全对应的已推送 commit，`commit_note` 列写明：DPA4（`4b9c9f229` 加未提交的 tail_peers 补丁）、M3.1 TP4（`d8275e336` 加 host 标签修复补丁）、M3.1 TP4 + indexer CP4（本地 `b1aea52c3`，比 `d8275e336` 只多两个评分文件）、DSv4.1 2P2D（本地 `48b146eff`）、Kimi-K3（本地 `c2ee1db10`）。看板 README 为 DPA4、DEPA2、M3.1 TP4 写的代码树不是这些仿真实际所用的树。
+
+## 第 4 项：校准方式与配置选择（jgong5 追问）
+
+- 没有一个格子直接用 `scripts/compass/calib/` 里的配置文件。DPA4、DEPA2、M3.1 TP4、GLM-5.3 TP4、Qwen3.8 TP1、Kimi-K3 和 cellA_par 用的是 `gen_v1.py` 生成的设计，配置是从 `calib/` 派生的本地文件；DSv4.1 1P1D / 2P1D（IRSW4）、M3.1 1P1D（K2）和 GLM-5.3 1P1D 的 P/D 部分用的是旧式记录清单；8P16D 直接用被评分的真跑拟合。
+- max G 与 VIF 取自设计的 `plan.md`（录制前的干跑）和 `check_v1.py`（录制后对记录的复查），门槛为 VIF ≤ 10、decode G ≤ 1%、prefill G ≤ 2%。DPA4、M3.1 TP4、Qwen3.8 TP1、Kimi-K3、cellA_par 的 DSv4.1 TP4 和 M3.1 DEP4 都有一项没过，按例外冻结或改按 G 判定，表中逐格写明。
+- 被评分的真跑作为拟合输入的：IRSW4 的 hi c307、hi c256，K2 的 4 个校准点，8P16D。
+- `graded_reals_in_choice` 列：(a) 作为拟合输入；(b) 误差用于在候选之间选择或作为验收门槛；(c) 误差只决定了要做哪些候选，选择规则只用校准数据；(d) 没有参与。只有 GLM-5.3 1P1D（candidate 3）事先登记并做到了目标真跑不参与采用；K2 直接按 12 个评分点的超线数选出。
+- `confidence` 列：`files` 指已在运行目录或日志里核对；`notes` 指只来自工作笔记。
