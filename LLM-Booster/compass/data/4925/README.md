@@ -1,12 +1,13 @@
 # jgong5/ATOM#4925：论文三张图背后的评分数据
 
-三个 CSV 对应 issue 的三项。误差一律为 仿真 / 真跑 − 1（百分数）。每行写明真跑、仿真运行和仿真所在的 jgong5/ATOM commit。
+五个 CSV：前三个对应 issue 的三项，第 4、5 个回答 jgong5 的追问。误差一律为 仿真 / 真跑 − 1（百分数）。每行写明真跑、仿真运行和仿真所在的 jgong5/ATOM commit。
 
 | 文件 | 内容 |
 |---|---|
 | `item1_dsv41_1p1d_c256_6draw.csv` | DeepSeek-V4.1-Flash 1P1D c256，IRSW4-R 的 6 次抽样：TTFT P90、TPOT P90、每卡吞吐，及均值、SD、范围 |
 | `item2_dsv41_8p16d_c1228.csv` | DeepSeek-V4.1-Flash 8P16D C1228（24 卡）：`one_real.py` 打印的 12 项指标，真跑值、仿真值、带符号误差 |
-| `item3_per_seed_errors.csv` | 看板上每个评分格的逐 seed 误差，共 334 行 |
+| `item3_per_seed_errors.csv` | 看板上每个评分格的逐 seed 误差，共 340 行（2026-12-21 补 Kimi-K3 c128、修正 c72） |
+| `item5_trace_files.csv` | 每个评分格回放的 trace 文件（路径、sha256、大小）、真跑与仿真是否同一份字节、实际发出请求的输入长度 p50 / p90 |
 | `item4_calibration_and_choice.csv` | jgong5 的追问：每个评分格的校准方式（生成设计还是记录清单，设计的 max G、VIF）、拟合输入里有没有被评分的真跑，以及「final / candidate 3 / adopted」配置是怎么选出来的、真跑有没有参与选择 |
 
 ## 第 1 项：DSv4.1 1P1D c256，6 次抽样
@@ -42,3 +43,17 @@
 - 被评分的真跑作为拟合输入的：IRSW4 的 hi c307、hi c256，K2 的 4 个校准点，8P16D。
 - `graded_reals_in_choice` 列：(a) 作为拟合输入；(b) 误差用于在候选之间选择或作为验收门槛；(c) 误差只决定了要做哪些候选，选择规则只用校准数据；(d) 没有参与。只有 GLM-5.3 1P1D（candidate 3）事先登记并做到了目标真跑不参与采用；K2 直接按 12 个评分点的超线数选出。
 - `confidence` 列：`files` 指已在运行目录或日志里核对；`notes` 指只来自工作笔记。
+
+## 第 5 项：trace 文件（jgong5 追问，2026-12-21）
+
+- 共三份文件。**F1**：`semianalysisai/cc-traces-weka-062126` 修订 23f152f6，完整长度，sha256 `29b6a19e751f…`，1,847,151,435 B，393 条 trace。**F2**：同一数据集的 256k 截断版 `cc-traces-weka-062126-256k` 修订 8fecd2fc，sha256 `e39cd2ff3eba…`，568,864,747 B。**F3**：F1 的轮换版（第 219–392 行接第 0–218 行），只用于 M3.1 K2 的校准点 calhi1。
+- 只有 Qwen3.8（TP1 和 cellA_par 的 TP2 + EP2）回放 F2；其余所有评分格（含 Kimi-K3、8P16D、cellA_par 其余 6 个配置）都回放 F1。每格的真跑与仿真用同一份字节（`artifacts/workload.json` 的 `dataset_sha256` 与 393 个逐 trace 哈希一致）。
+- 每次运行都拿到全部 393 条 trace（seed 42，轨迹起点 0.25–0.75），各 lane 按行序取 trace，所以实际发出的是文件开头的一段：c1 约第 0–3 行，c64 约 0–130，c256 约 0–360，c512 和高并发 P/D 点为全部。
+- 设计文档的 88,768 / 204,288 正是 F2 全部 68,266 个模型请求（28,444 个顶层轮次加 39,822 个子代理内部请求）的 p50 / p90。只看 30,141 个顶层 `requests`、把 1,697 个子代理包装条目记为 0 时，p50 为 129,664。F1 全部 98,827 个请求的 p50 / p90 为 142,016 / 549,504。各格计时窗口内实际发出请求的 p50 / p90 见表。
+
+## 第 3 项的修正（2026-12-21）
+
+- Kimi-K3 c72：评分口径是 TTFT1（首个带 choice 的 SSE 块，LLM-Booster#835 §5）。c72（CI agg，不开 DSpark）的真跑里 TTFT1 比 aiperf 的 TTFT 短约 6%（两次真跑均值 8,236 对 8,776 ms），仿真里两者相同；原表取了 aiperf TTFT（6 个 seed 均值 −9.44%），现改为 TTFT1（−3.50%，与看板一致）。其余 Kimi 点两种定义相同。
+- 补上 Kimi-K3 c128 的 6 个 seed（real2、real3，定律 `kmergeD-WL-mad8main-pw`）：TTFT1 P90 −1.57%、TPOT P90 −8.77%、每卡吞吐 +3.67%（均值）。评分文件不含 p50 与交互性指标，这几列留空。
+- DSv4.1 1P1D w1 c16：看板的 −6.3% 是单次确定性结果对 w1、w1r2 两次真跑均值的误差；本表按用户 2026-12-08 的裁定对 w1、w1r2、cal c16 三次真跑均值评分（第 0 次抽样为 −11.6%），看板未改口径。
+- Kimi-K3 的校准录制：单机 8 卡，评分定律背后的录制共 411.5 分钟（含启动 512.8 分钟）；只算 step 定律的录制为 330.0 分钟。
