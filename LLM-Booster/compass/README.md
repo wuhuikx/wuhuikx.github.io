@@ -252,7 +252,7 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
 
 - **对象：** DeepSeek-V4.1-Flash，MI355X 单机 1P1D。P 为 TP2（DPA2 + EP2，MoRI），D 为 TP4（DPA4，不开 EP）；fp8 KV，MTP 5 个 draft（接受长度强制为 3.51），开 Mooncake Store。2P1D 为两个同样的 P 加一个 D。
 - **实测：** compass 主分支（录制树 0510b4492，digest `7d7bd41e`）上录制。c307、c256 也参与了 P 的 host law 拟合（校准内的点），r240（c=240）、w1（c=64、c=16）、2P1D c=128 是样本外点；aiperf 窗口 900 s（w1 为 600 s）。11-28 补录两条：w1 c16 的第二条目标真跑 w1r2（单列一组「c16 对 w1r2」），以及 2P1D c128 的重录 r2p1d2（第一次录制按设备空闲规则判无效）。c=16 的评分用三次有效真跑的平均：w1、w1r2 和校准录制里同一负载的 c16 段 CAL c16（user 12-08 定），页面上各画一组。
-- **仿真（当前配置，2026-12-23）：** IRSW4 加三处修正，law `v2gA_h0bsq_r3kpsCE`：prefill 一次前向超过 7168 个 token 时按阶段单独计价（jgong5/ATOM#5479），客户端按 aiperf 的顺序发送同一时刻的请求（jgong5/ATOM#5478），新引擎里 kernel 的首次调用计入耗时（jgong5/ATOM#5480）；jgong5/ATOM#5477 只修录制工具，不改仿真结果。参数只来自代码或 1P1D 校准录制，没有用 2P2D 数据。四个 PR 都还没有合入，三个修正的开关默认关闭。表中数字由原来的树加这三处修正跑出（`8037ae76b`）；PR 是移植到 `feature/atomcompass_new` 的同一改动，跑过测试，没有跑过整机仿真。1P1D 每点 6 个 seed（canon 加 seed 1–5），全部 0 次拒绝。
+- **仿真（当前配置，2026-12-23）：** IRSW4 加三处修正，law `v2gA_h0bsq_r3kpsCE`：prefill 一次前向超过 7168 个 token 时按阶段单独计价（jgong5/ATOM#5479），客户端按 aiperf 的顺序发送同一时刻的请求（jgong5/ATOM#5478），新引擎里 kernel 的首次调用计入耗时（jgong5/ATOM#5480）；jgong5/ATOM#5477 只修录制工具，不改仿真结果。参数只来自代码或 1P1D 校准录制，没有用 2P2D 数据。四个 PR 都还没有合入，三个修正的开关默认关闭。表中数字由原来的树加这三处修正跑出（`8037ae76b`）；PR 是移植到 `feature/atomcompass_new` 的同一改动，跑过测试，没有跑过整机仿真。1P1D 每点 6 个 seed（canon 加 seed 1–5），2P1D 3 个 seed，全部 0 次拒绝。
 - **误差（当前配置，仿真 / 实测 − 1，各 seed 平均，对有效实测平均；括号里是各 seed 的范围）：**
 
   | 点 | TTFT P90 | TPOT P90 | 每卡吞吐 | 命中率误差（pt） | 真跑 / 仿真（分钟） |
@@ -262,9 +262,9 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
   | r240 | +2.4%（−3.9 ~ +7.3） | +0.5% | −0.5% | 0.00 | 34.6 / 51.6 |
   | w1 c16（对 w1、w1r2、CAL c16 三次平均） | **+5.8%**（−9.9 ~ +18.0） | −0.4% | 0.0% | 0.00 | 13.7 / 11.4 |
   | w1 c64 | +1.6%（−2.2 ~ +4.0） | −1.5% | −0.1% | 0.00 | 16.3 / 17.2 |
-  | 2P1D c128（对 r2p1d2；**重跑中，仍是旧配置 IRSW4 的值**，3 个 seed） | +4.1%（+3.6 ~ +4.6） | −0.9% | −0.7% | 0.00 | 26.5 / 39.8 |
+  | 2P1D c128（对 r2p1d2，3 个 seed） | +3.1%（−1.8 ~ +9.0） | −0.8% | −0.2% | 0.00 | 26.5 / 44.0 |
 
-  五个 1P1D 点的平均绝对误差：TTFT P90 2.5%、TPOT P90 0.8%、吞吐 0.1%。五个点都在 10% 以内，超过 5% 的格子加粗。w1 c16 离散最大：三次真跑的 TTFT P90 为 1.149、1.053、1.299 s，相差 23%。和 IRSW4 的 6 个 seed 平均相比，1P1D 的变化都在一个标准误以内：三处修正针对的是两机 2P2D。2P1D c128 正在用当前配置重跑，它的面板在 [cellB_irsw4_dashboard.html](https://wuhuikx.github.io/LLM-Booster/compass/cellB_irsw4_dashboard.html)。仿真在共用的 g08 上多个同时跑，耗时只供参考。逐点说明见 [#823](https://github.com/wuhuikx/LLM-Booster/issues/823) 的 Cell B 节。
+  五个 1P1D 点的平均绝对误差：TTFT P90 2.5%、TPOT P90 0.8%、吞吐 0.1%。全部点都在 10% 以内，超过 5% 的格子加粗。w1 c16 离散最大：三次真跑的 TTFT P90 为 1.149、1.053、1.299 s，相差 23%。和 IRSW4 的 6 个 seed 平均相比，1P1D 的变化都在一个标准误以内：三处修正针对的是两机 2P2D。仿真在共用的 g08 上多个同时跑，耗时只供参考。逐点说明见 [#823](https://github.com/wuhuikx/LLM-Booster/issues/823) 的 Cell B 节。
 - **生成方式：** g08 上 `~perzhang/agent_scratch/752/dash/1223/build/build_dash_1223.sh`（compare_dashboard.py 取自 compass 主线 09121af34），由 DSv4.1 线维护。
 - **旧配置 IRSW4 的仿真（owner 12-06 定，页面 [cellB_irsw4_dashboard.html](https://wuhuikx.github.io/LLM-Booster/compass/cellB_irsw4_dashboard.html)）：** jgong5/ATOM `7df2238af`（`wip/752-irsw4`），经 jgong5/ATOM#4480 合入 `feature/atomcompass_new`（`4ff46b140`）。law `v2gA_h0bsq_r3kpsC`（r3k 加 Store 加载停放、保存轮询和 F2′ 拷贝争用列），另加 F10 突发接收、xPyD 网卡与 Store 分摊项、aiperf 启动顺序模型、P 前端准入模型、P 唤醒和确定性放置 `COMPASS_LP_PLACE=2`；参数都来自代码、配置或 CAL 记录（[#799](https://github.com/wuhuikx/LLM-Booster/issues/799)）。1P 点是确定性的（6 个发送顺序 seed 的步表逐字节相同），只画 canon 一次；2P1D 用多 P 开关组 VSW（`COMPASS_ROUTER_SEED_FROM_ORDER=1`），3 个 seed。全部仿真 0 次拒绝。
 - **旧配置 IRSW4 的误差（仿真 / 实测 − 1，对有效实测平均；1P 点为 canon 一次）：**
