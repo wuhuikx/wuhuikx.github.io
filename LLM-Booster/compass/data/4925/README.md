@@ -6,7 +6,7 @@
 |---|---|
 | `item1_dsv41_1p1d_c256_6draw.csv` | DeepSeek-V4.1-Flash 1P1D c256，IRSW4-R 的 6 次抽样：TTFT P90、TPOT P90、每卡吞吐，及均值、SD、范围 |
 | `item2_dsv41_8p16d_c1228.csv` | DeepSeek-V4.1-Flash 8P16D C1228（24 卡）：`one_real.py` 打印的 12 项指标，真跑值、仿真值、带符号误差 |
-| `item3_per_seed_errors.csv` | 看板上每个评分格的逐 seed 误差，共 340 行（2026-12-21 补 Kimi-K3 c128、修正 c72） |
+| `item3_per_seed_errors.csv` | 看板上每个评分格的逐 seed 误差，共 344 行（2026-12-21 补 Kimi-K3 c128、修正 c72；2026-12-23 DSv4.1 的 1P1D、2P1D、2P2D 换成当前配置） |
 | `item5_trace_files.csv` | 每个评分格回放的 trace 文件（路径、sha256、大小）、真跑与仿真是否同一份字节、实际发出请求的输入长度 p50 / p90 |
 | `item4_calibration_and_choice.csv` | jgong5 的追问：每个评分格的校准方式（生成设计还是记录清单，设计的 max G、VIF）、拟合输入里有没有被评分的真跑，以及「final / candidate 3 / adopted」配置是怎么选出来的、真跑有没有参与选择 |
 
@@ -31,16 +31,18 @@
 ## 第 3 项：逐 seed 误差
 
 - 来源：看板 `internal.html` 的 CURVES 数据，含每格每个 seed 的仿真值和每次有效真跑的值。误差 = 该 seed 仿真值 / 该格有效真跑均值 − 1，与看板口径相同；逐格的 seed 均值与看板发布的误差全部一致（174 项，差值都在 0.05 个点以内）。
-- DSv4.1 1P1D 用第 1 项的 IRSW4-R 抽样（5 个点各 6 次）；w1 c16 按用户 2026-12-08 的裁定，对 w1、w1r2、cal c16 三次真跑的均值评分。
+- DSv4.1 的七个 P/D 点（2026-12-23 起）用当前配置：IRSW4 加三处修正，即 eager prefill 单独一组系数的 law `v2gA_h0bsq_r3kpsCE`、客户端发送顺序、kernel 首次调用时长表（c256 和 w1 c16 不开这张表）。1P1D 5 个点各 6 次，2P1D c128 3 次，2P2D c600 10 次（每次另抽一次 Store 摆放），共 43 行，替换原来的 39 行；IRSW4 和 i3xC 的旧行见本文件的历史版本。w1 c16 仍按用户 2026-12-08 的裁定，对 w1、w1r2、cal c16 三次真跑的均值评分；2P2D 对 c2_r3、c2_r4 两次真跑的均值评分。仿真树 `8037ae76b`（1P1D、2P1D）和 `dd787ee24`（2P2D）是本地提交，没有推送；同样的改动在 jgong5/ATOM#5478（已合入 `a1b74013f`）、#5479（已合入 `d7c0db86c`）和 #5480（按裁定关闭，不加首次调用这一项）。
+- 首次调用表的大小：计时窗口里每个 P 组多算的时间，c307 平均 3.36 s（录制里是 3.91 s），r240 3.46 s（3.44 s），w1 c64 0.78 s（1.08 s）。
 - 另加 Cell A 并行策略的 7 个配置（cellA_par），各 6 个 seed，取自 crusoe 上的 `one_real.py` 评分文件。
-- `status` 列：`graded`；`work in progress`（M3.1 1P1D、Kimi-K3）；`validation only`（DSv4.1 2P2D、M3.1 1P2D）；`not accepted`（GLM-5.3 TP2）。
-- commit 取自每次仿真 `summary.json` / `run.json` 的 `source_root`。以下几格没有完全对应的已推送 commit，`commit_note` 列写明：DPA4（`4b9c9f229` 加未提交的 tail_peers 补丁）、M3.1 TP4（`d8275e336` 加 host 标签修复补丁）、M3.1 TP4 + indexer CP4（本地 `b1aea52c3`，比 `d8275e336` 只多两个评分文件）、DSv4.1 2P2D（本地 `48b146eff`）、Kimi-K3（本地 `c2ee1db10`）。看板 README 为 DPA4、DEPA2、M3.1 TP4 写的代码树不是这些仿真实际所用的树。
+- `status` 列：`graded`；`work in progress`（M3.1 1P1D、Kimi-K3）；`graded; validation only`（DSv4.1 2P2D：计入评分，但从不参与拟合）；`validation only`（M3.1 1P2D）；`not accepted`（GLM-5.3 TP2）。
+- commit 取自每次仿真 `summary.json` / `run.json` 的 `source_root`。以下几格没有完全对应的已推送 commit，`commit_note` 列写明：DPA4（`4b9c9f229` 加未提交的 tail_peers 补丁）、M3.1 TP4（`d8275e336` 加 host 标签修复补丁）、M3.1 TP4 + indexer CP4（本地 `b1aea52c3`，比 `d8275e336` 只多两个评分文件）、DSv4.1 1P1D、2P1D（本地 `8037ae76b`）和 2P2D（本地 `dd787ee24`）、Kimi-K3（本地 `c2ee1db10`）。看板 README 为 DPA4、DEPA2、M3.1 TP4 写的代码树不是这些仿真实际所用的树。
 
 ## 第 4 项：校准方式与配置选择（jgong5 追问）
 
 - 没有一个格子直接用 `scripts/compass/calib/` 里的配置文件。DPA4、DEPA2、M3.1 TP4、GLM-5.3 TP4、Qwen3.8 TP1、Kimi-K3 和 cellA_par 用的是 `gen_v1.py` 生成的设计，配置是从 `calib/` 派生的本地文件；DSv4.1 1P1D / 2P1D（IRSW4）、M3.1 1P1D（K2）和 GLM-5.3 1P1D 的 P/D 部分用的是旧式记录清单；8P16D 直接用被评分的真跑拟合。
 - max G 与 VIF 取自设计的 `plan.md`（录制前的干跑）和 `check_v1.py`（录制后对记录的复查），门槛为 VIF ≤ 10、decode G ≤ 1%、prefill G ≤ 2%。DPA4、M3.1 TP4、Qwen3.8 TP1、Kimi-K3、cellA_par 的 DSv4.1 TP4 和 M3.1 DEP4 都有一项没过，按例外冻结或改按 G 判定，表中逐格写明。
-- 被评分的真跑作为拟合输入的：IRSW4 的 hi c307、hi c256，K2 的 4 个校准点，8P16D。
+- 被评分的真跑作为拟合输入的：DSv4.1 P/D 当前配置的 hi c307、hi c256（首次调用表的时长还取自 r240、w1、w1r2），K2 的 4 个校准点，8P16D。
+- DSv4.1 1P1D 当前配置用到的校准录制（6 卡，从 P 端服务就绪到停止）共 **323.3 分钟**。其中耗时模型 242.3 分钟：cal 91.2、hi 85.8、P 端争用补录 caladdps 52.7、P 端突发补录 addp 12.6（用于 HTTP 接收和 P 端唤醒两组参数）。另外 81.0 分钟是 2026-11-20 的两份录制：prof3802 32.0，定 Store 读写价格；w1 48.9，定 KV 链路的速率和延迟（g08 上 c64、c16 负载的较早一次录制，不是打分用的 11-25 那次 w1）。连服务启动合计约 360 分钟。三处修正没有新增录制，争用录制仍在用：law 的拷贝争用一项由 cal、hi、caladdps 的 2,248、6,149、2,655 步拟合。没有计入的是硬件微基准：网络 b12（2026-11-30，租约 36 分钟，两台机器）和单卡测量 18.3 分钟。看板写 242.3，与 M3.1 的口径一致（都不含 Store 条目和链路）。原来的 229.7 漏了 addp；内部页的 189 是 12-08 之前的旧数（cal 97 + hi 92，从启动算到退出，没有计入争用录制）。
 - `graded_reals_in_choice` 列：(a) 作为拟合输入；(b) 误差用于在候选之间选择或作为验收门槛；(c) 误差只决定了要做哪些候选，选择规则只用校准数据；(d) 没有参与。只有 GLM-5.3 1P1D（candidate 3）事先登记并做到了目标真跑不参与采用；K2 直接按 12 个评分点的超线数选出。
 - `confidence` 列：`files` 指已在运行目录或日志里核对；`notes` 指只来自工作笔记。
 
@@ -55,5 +57,4 @@
 
 - Kimi-K3 c72：评分口径是 TTFT1（首个带 choice 的 SSE 块，LLM-Booster#835 §5）。c72（CI agg，不开 DSpark）的真跑里 TTFT1 比 aiperf 的 TTFT 短约 6%（两次真跑均值 8,236 对 8,776 ms），仿真里两者相同；原表取了 aiperf TTFT（6 个 seed 均值 −9.44%），现改为 TTFT1（−3.50%，与看板一致）。其余 Kimi 点两种定义相同。
 - 补上 Kimi-K3 c128 的 6 个 seed（real2、real3，定律 `kmergeD-WL-mad8main-pw`）：TTFT1 P90 −1.57%、TPOT P90 −8.77%、每卡吞吐 +3.67%（均值）。评分文件不含 p50 与交互性指标，这几列留空。
-- DSv4.1 1P1D w1 c16：看板的 −6.3% 是单次确定性结果对 w1、w1r2 两次真跑均值的误差；本表按用户 2026-12-08 的裁定对 w1、w1r2、cal c16 三次真跑均值评分（第 0 次抽样为 −11.6%），看板未改口径。
 - Kimi-K3 的校准录制：单机 8 卡，评分定律背后的录制共 411.5 分钟（含启动 512.8 分钟）；只算 step 定律的录制为 330.0 分钟。
