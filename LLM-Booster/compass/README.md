@@ -7,8 +7,8 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
 - **Compass 看板（给用户看，InferenceX 格式）：<https://wuhuikx.github.io/LLM-Booster/compass/index.html>**（12-07 起分成用户页和内部参考页两个文件，圣诞版外观）。四个标签页：①「推理性能」（默认）：MI355X 上同一部署、同一负载的真跑（实线）、Compass 仿真（虚线）和 step roofline（点线）的吞吐–延迟曲线；横轴、纵轴只用 InferenceX 也有的指标（横轴：P90 / 中位交互性、P90 首 token 延迟、中位端到端延迟；纵轴：每卡 Token 吞吐，MiniMax-M3.1 1P1D / 1P2D 另有每卡输出 Token 吞吐），可用开关切换对数坐标（12-08 起这一页不再有勾选框，「对数」「帕累托前沿」都是开关）；默认只突出两条帕累托前沿（12-10 起：Compass 仿真一条虚线，在全部仿真点里算；step roofline 一条点线，在全部 roofline 点里算，roofline 打开时才有；真跑不再单独画前沿，和其它曲线一样变淡；同一个配置和并发只标一次，先仿真、再 roofline。12-08 起：所有配置的曲线变淡到 20%，前沿线上的点保留各自配置的颜色和点型，不加圆圈；12-09 起每个前沿点旁标出它的配置和并发，如「3P1D（DEP2+DEP8） · c=1280」，标签先找不压任何内容的位置，找不到时可以压在变淡的曲线上（字带底色描边），离点较远时加一条细引线，实在放不下只写「c=…」；关掉「帕累托前沿」开关可显示全部曲线，链接加 `par=0`）；悬停看数值（与 InferenceX 的悬停框同一布局），点击看这个点的完整信息。图右侧是部署配置图例兼筛选栏（12-08 起取代「部署配置」下拉框和图下的数据表；12-08 晚起去掉勾选框，交互和「配置寻优」的图例一样）：默认画出全部部署配置；点击某个配置，它的曲线（真跑、仿真、roofline）不再变淡，其余曲线变淡；和「配置寻优」一样一次只突出一个（点另一个就换过去，再点取消，链接加 `hi=…`），色块为圆点，隐藏的配置是空心圆；Alt/⌘+点击隐藏或显示，隐藏的排到列表最后；「重置筛选」恢复默认（全部显示、不突出；没有改动时灰显）；悬停配置临时突出它的曲线；每行只写配置主名（如 DPA4、DEPA2、1P1D（DEP2+DEP8）、TP4），不写详细说明，也不分组（12-08 起；DeepSeek-V4.1-Flash 15 行），step roofline 只用图上方的总开关整体显示或隐藏（12-08 起去掉每行的 roofline 勾选）。图上方有 step roofline 总开关（显示或隐藏所有已选配置的 roofline，DeepSeek-V4.1-Flash 默认 5 条），以及导出 CSV、复制链接。MiniMax-M3.1-Flash 默认纵轴是每卡输出 Token 吞吐（1P1D / 1P2D 的真跑只发布了这一项；TP4 的输出吞吐由同一批记录重算，12-08）。②「精度和效率」（原「更多细节」）：精度一览、仿真效率和校准与拟合时间。校准与拟合时间（12-08 按各记录的实际时间重算）只列 GPU 上的校准录制和 CPU 上的拟合，不含录前准备、JIT 预热和重录；DSv4.1 1P1D / 2P1D 改按服务运行时间计并补上 P 端争用补录（229.7 分钟），P、D 两端的模型都用这组录制拟合（原注「复用单机 DPA4」有误）；新增 M3.1 1P1D（基础校准 69.3 + 为修高并发误差补录的 5 段 165.7；拟合 20.0 分钟，12-08 补：模型由多步拟合叠加，原日志只有结束时间，按原命令、原输入在 g08 CPU 上逐步重跑计时，结果与所用模型一致——P、D 两端 step / host 5.9、KV 调用模型 13.3（含基础模型选择 12.1）、Store 写入相关 0.9，Store 条目和链路两项未计入）。时间是墙钟分钟，不乘卡数；内部参考页的「校准开销」还是旧数。③「配置寻优」（12-08 新增）：「P/D部署+并行策略寻优」，即 step roofline 布局搜索看板（每种 P/D 部署和并行布局一条并发曲线，标出帕累托前沿），用和「推理性能」一样的模型切换；DeepSeek-V4.1-Flash（R1–R8，c1–c1024）；12-10 起加上 MiniMax-M3.1-Flash（M1–M5，c1–c256）、GLM-5.3-Flash（G1–G3、G6，c1–c512）、Qwen3.8-Flash-Next（Q0–Q5，c1–c512）和 Kimi-K3（K1–K4，c1–c256）的布局搜索，图上和图例里用各自的布局简称，每个模型附 4 条结论（数字由生成脚本逐条对数据核对）。④「成功案例」（原「场景落地」，12-08 改名；12-09 起排在「配置寻优」右边）（12-08 新增，原「推理性能」图下的 P/D 配比寻优卡片）：「DeepSeek-V4.1-Flash 使用仿真推荐配置，吞吐提升 20%」（原题「DeepSeek-V4.1-Flash · P/D 分离仿真配置寻优」）（c32 / c64 换并行形状和 P/D 配比；c512 / c768 / c1280 形状不变，只改 P/D 个数）先放各并发的图，再统一列出寻优结果表；以 ATOM 公开的部署配置为 baseline（页面不再写 recipe）。图上所有点（仿真和真跑）都按相对仿真 baseline 的百分比画（12-08 起；仿真 baseline 在原点，真跑 baseline 落在它的实际偏差处，空心 = 仿真、实心 = 真跑），一张图同时看两件事：寻优提升是 baseline 到推荐配置的箭头（虚线 = 仿真预测、实线 = 真跑实测，两支箭头方向和长度一致 = 仿真找对了配置）；仿真准确性是同一配置仿真点和真跑点之间的点线（长度 = 仿真误差）。c32 / c64（换形状，提升约 20%）两张图一个刻度，c512 / c768 / c1280（只改配比，提升几个百分点）三张图一个刻度。图上方两块指标：各并发仿真和真跑的每卡吞吐提升、8 对有真跑的配置里仿真误差的最大值（吞吐 6.1%、交互性 7.2%，都在 10% 以内）。图下两张表：「寻优提升：仿真预测 vs 真跑实测」和「仿真准确性：同一配置的仿真相对真跑」（✓ / ! / ✕ 标误差档；c768 / c1280 的真跑有 Mooncake Store 读取失败，TTFT 误差标 * 不计入精度）。绝对值在悬停和「全部数据点」表里；TTFT 变化到 2 倍以上时写成倍数。另有「MiniMax-M3.1-Flash · 1P1D仿真推荐不同并发下的最佳配置」（advice；原题「MiniMax-M3.1-Flash · 1P1D decode 仿真配置寻优」，12-10 改名）。12-09 起另有「MiniMax-M3.1-Flash 1P2D · 仿真找到系统瓶颈」卡片（`PD.cards.m31cap`）：三张图依次是当前系统的仿真与真跑对齐、系统解决 Store 加载争用与 P→D 发送瓶颈后的 Store 容量 × 并发、每池 1152 GiB 时再加速 Store 加载链路与 prefill 计算；数据和推导见 wuhuikx/LLM-Booster#841。全部候选形状、初筛点和 step roofline 布局搜索演示在内部参考页链接的「用户页完整版」快照 index_full.html 里。旧链接（`#v=…`、`#t=acc`、`#t=cal`、`#t=pages`）会自动转到内部参考页的同一位置。
 - **Compass 看板 · 内部参考（给团队看）：<https://wuhuikx.github.io/LLM-Booster/compass/internal.html>**：原总入口的全部内容——推理性能（含 seed 范围、真跑依据和评分表误差）、精度表（#823 全表）、校准开销、详细页面（每个配置的说明和交互看板）——同样的圣诞版外观；页头列出内部分析页：用户页完整版（12-08 快照）、step roofline 对比、M3.1 1P1D kernel 优化到位对比、DSv4.1 PD c32 / c64 配置寻优与留出点 Prometheus 对比、M3.1 1P1D advice 并行寻优与 K2 Prometheus 对比。
 - **统一看板（所有配置，可切换）：<https://wuhuikx.github.io/LLM-Booster/compass/dashboard.html>**，见下一节。
-- 详细页（每个配置单独一页，含旧定律的对照曲线）：[DSv4.1 DPA4](https://wuhuikx.github.io/LLM-Booster/compass/cellA_v2_dpa4_dashboard.html) · [DSv4.1 DEPA2](https://wuhuikx.github.io/LLM-Booster/compass/cellA_v2_depa2_dashboard.html) · [DSv4.1 1P1D / 2P1D](https://wuhuikx.github.io/LLM-Booster/compass/cellB_dashboard.html)（旧配置 r3k：[cellB_r3k_dashboard.html](https://wuhuikx.github.io/LLM-Booster/compass/cellB_r3k_dashboard.html)） · [M3.1 TP4](https://wuhuikx.github.io/LLM-Booster/compass/m31_cellA_dashboard.html)
-- DSv4.1 两机 2P2D 检验页（只做检验，不参与拟合）：[2P2D c600，当前结果 i3xC](https://wuhuikx.github.io/LLM-Booster/compass/cellC_2p2d_test_dashboard.html)，见「Cell C：DSv4.1 2P2D 检验」一节。
+- 详细页（每个配置单独一页，含旧定律的对照曲线）：[DSv4.1 DPA4](https://wuhuikx.github.io/LLM-Booster/compass/cellA_v2_dpa4_dashboard.html) · [DSv4.1 DEPA2](https://wuhuikx.github.io/LLM-Booster/compass/cellA_v2_depa2_dashboard.html) · [DSv4.1 1P1D / 2P1D](https://wuhuikx.github.io/LLM-Booster/compass/cellB_dashboard.html)（旧配置 IRSW4：[cellB_irsw4_dashboard.html](https://wuhuikx.github.io/LLM-Booster/compass/cellB_irsw4_dashboard.html)；r3k：[cellB_r3k_dashboard.html](https://wuhuikx.github.io/LLM-Booster/compass/cellB_r3k_dashboard.html)） · [M3.1 TP4](https://wuhuikx.github.io/LLM-Booster/compass/m31_cellA_dashboard.html)
+- DSv4.1 两机 2P2D 检验页（只做检验，不参与拟合）：[2P2D c600，当前配置，对两次真跑](https://wuhuikx.github.io/LLM-Booster/compass/cellC_2p2d_test_dashboard.html)（上一版 i3xC：[cellC_2p2d_i3xc_dashboard.html](https://wuhuikx.github.io/LLM-Booster/compass/cellC_2p2d_i3xc_dashboard.html)），见「DSv4.1 两机 2P2D 检验」一节。
 - GLM-5.3-Flash 与 qwen3.8 flash（每个配置单独一页，没有并进统一看板）：[GLM-5.3-Flash Cell A](https://wuhuikx.github.io/LLM-Booster/compass/glm53_cellA_dashboard.html) · [GLM-5.3-Flash Cell B（1P1D）](https://wuhuikx.github.io/LLM-Booster/compass/glm53_cellB_dashboard.html) · [qwen3.8 flash Cell A](https://wuhuikx.github.io/LLM-Booster/compass/qwen38_cellA_dashboard.html) · [qwen3.8 flash Cell B（1P1D，仅仿真）](https://wuhuikx.github.io/LLM-Booster/compass/qwen38_cellB_simonly_dashboard.html)，见「GLM-5.3-Flash 与 qwen3.8 flash」一节。
 - Kimi-K3 TP8 + DCP8（单机，单独一页，不是 Kimi-K3.1）：[Kimi-K3 TP8 + DCP8](https://wuhuikx.github.io/LLM-Booster/compass/kimik3_cellA_dashboard.html)，各并发的状态见「Kimi-K3 TP8 + DCP8」一节。
 - Cell A 并行策略（cellA_par，12-04 起）：7 个已有结果的配置（DSv4.1 TP4 / DEP4、M3.1 TP4 + indexer CP4 / DEP4、GLM-5.3 TP8 / TP2、qwen3.8 TP2 + EP2）在用户页「推理性能」右侧图例里（12-08 起不分组、默认显示）和内部参考页的精度表里，见「Cell A 并行策略（cellA_par，12-04 起）」一节。
@@ -242,18 +242,32 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
 
 - **运行时间（真跑服务时长 / 每个 seed 的仿真时长，分钟）：** c=1 32 / 5.4，c=8 33 / 8.0，c=32 37 / 14，c=64 88 / 6.5，c=128 137 / 8.5，c=256 236 / 约 10。仿真只用 CPU。详见 [#767](https://github.com/wuhuikx/LLM-Booster/issues/767)。
 
-## Cell B v2：1P1D 分离（DeepSeek-V4.1-Flash，compass 主分支重做，最终配置 IRSW4）
+## Cell B v2：1P1D 分离（DeepSeek-V4.1-Flash，compass 主分支重做，当前配置 = IRSW4 加三处修正）
 
 **交互式对比图：<https://wuhuikx.github.io/LLM-Booster/compass/cellB_dashboard.html>**
 
-12-08 起本页为最终配置 IRSW4；旧配置 r3k 的页面保留在 <https://wuhuikx.github.io/LLM-Booster/compass/cellB_r3k_dashboard.html>（下文「旧配置 r3k」两条）。
+12-23 起本页为当前配置：IRSW4 加三处修正，代码在 jgong5/ATOM#5477–#5480，**还没有合入**。旧配置 IRSW4 的页面保留在 <https://wuhuikx.github.io/LLM-Booster/compass/cellB_irsw4_dashboard.html>，更早的 r3k 在 <https://wuhuikx.github.io/LLM-Booster/compass/cellB_r3k_dashboard.html>（见下文「旧配置」各条）。
 
 直接打开即可，不需要登录。
 
 - **对象：** DeepSeek-V4.1-Flash，MI355X 单机 1P1D。P 为 TP2（DPA2 + EP2，MoRI），D 为 TP4（DPA4，不开 EP）；fp8 KV，MTP 5 个 draft（接受长度强制为 3.51），开 Mooncake Store。2P1D 为两个同样的 P 加一个 D。
-- **实测：** compass 主分支（录制树 0510b4492，digest `7d7bd41e`）上录制。c307、c256 也参与了 P 的 host law 拟合（校准内的点），r240（c=240）、w1（c=64、c=16）、2P1D c=128 是样本外点；aiperf 窗口 900 s（w1 为 600 s）。11-28 补录两条：w1 c16 的第二条目标真跑 w1r2（单列一组「c16 对 w1r2」），以及 2P1D c128 的重录 r2p1d2（第一次录制按设备空闲规则判无效）。
-- **仿真（最终配置 IRSW4，owner 12-06 定）：** jgong5/ATOM `7df2238af`（`wip/752-irsw4`），经 jgong5/ATOM#4480 合入 `feature/atomcompass_new`（`4ff46b140`）。law `v2gA_h0bsq_r3kpsC`（r3k 加 Store 加载停放、保存轮询和 F2′ 拷贝争用列），另加 F10 突发接收、xPyD 网卡与 Store 分摊项、aiperf 启动顺序模型、P 前端准入模型、P 唤醒和确定性放置 `COMPASS_LP_PLACE=2`；参数都来自代码、配置或 CAL 记录（[#799](https://github.com/wuhuikx/LLM-Booster/issues/799)）。1P 点是确定性的（6 个发送顺序 seed 的步表逐字节相同），只画 canon 一次；2P1D 用多 P 开关组 VSW（`COMPASS_ROUTER_SEED_FROM_ORDER=1`），3 个 seed。全部仿真 0 次拒绝。
-- **误差（IRSW4，仿真 / 实测 − 1，对有效实测平均）：**
+- **实测：** compass 主分支（录制树 0510b4492，digest `7d7bd41e`）上录制。c307、c256 也参与了 P 的 host law 拟合（校准内的点），r240（c=240）、w1（c=64、c=16）、2P1D c=128 是样本外点；aiperf 窗口 900 s（w1 为 600 s）。11-28 补录两条：w1 c16 的第二条目标真跑 w1r2（单列一组「c16 对 w1r2」），以及 2P1D c128 的重录 r2p1d2（第一次录制按设备空闲规则判无效）。c=16 的评分用三次有效真跑的平均：w1、w1r2 和校准录制里同一负载的 c16 段 CAL c16（user 12-08 定），页面上各画一组。
+- **仿真（当前配置，2026-12-23）：** IRSW4 加三处修正，law `v2gA_h0bsq_r3kpsCE`：prefill 一次前向超过 7168 个 token 时按阶段单独计价（jgong5/ATOM#5479），客户端按 aiperf 的顺序发送同一时刻的请求（jgong5/ATOM#5478），新引擎里 kernel 的首次调用计入耗时（jgong5/ATOM#5480）；jgong5/ATOM#5477 只修录制工具，不改仿真结果。参数只来自代码或 1P1D 校准录制，没有用 2P2D 数据。四个 PR 都还没有合入，三个修正的开关默认关闭。表中数字由原来的树加这三处修正跑出（`8037ae76b`）；PR 是移植到 `feature/atomcompass_new` 的同一改动，跑过测试，没有跑过整机仿真。1P1D 每点 6 个 seed（canon 加 seed 1–5），全部 0 次拒绝。
+- **误差（当前配置，仿真 / 实测 − 1，各 seed 平均，对有效实测平均；括号里是各 seed 的范围）：**
+
+  | 点 | TTFT P90 | TPOT P90 | 每卡吞吐 | 命中率误差（pt） | 真跑 / 仿真（分钟） |
+  |---|--:|--:|--:|--:|--:|
+  | c307（校准内） | −1.3%（−4.9 ~ +2.5） | −1.5% | 0.0% | 0.00 | 40.7 / 77.1 |
+  | c256（校准内） | +1.2%（−2.8 ~ +6.3） | +0.3% | +0.1% | 0.00 | 35.0 / 53.9 |
+  | r240 | +2.4%（−3.9 ~ +7.3） | +0.5% | −0.5% | 0.00 | 34.6 / 51.6 |
+  | w1 c16（对 w1、w1r2、CAL c16 三次平均） | **+5.8%**（−9.9 ~ +18.0） | −0.4% | 0.0% | 0.00 | 13.7 / 11.4 |
+  | w1 c64 | +1.6%（−2.2 ~ +4.0） | −1.5% | −0.1% | 0.00 | 16.3 / 17.2 |
+  | 2P1D c128（对 r2p1d2；**重跑中，仍是旧配置 IRSW4 的值**，3 个 seed） | +4.1%（+3.6 ~ +4.6） | −0.9% | −0.7% | 0.00 | 26.5 / 39.8 |
+
+  五个 1P1D 点的平均绝对误差：TTFT P90 2.5%、TPOT P90 0.8%、吞吐 0.1%。五个点都在 10% 以内，超过 5% 的格子加粗。w1 c16 离散最大：三次真跑的 TTFT P90 为 1.149、1.053、1.299 s，相差 23%。和 IRSW4 的 6 个 seed 平均相比，1P1D 的变化都在一个标准误以内：三处修正针对的是两机 2P2D。2P1D c128 正在用当前配置重跑，它的面板在 [cellB_irsw4_dashboard.html](https://wuhuikx.github.io/LLM-Booster/compass/cellB_irsw4_dashboard.html)。仿真在共用的 g08 上多个同时跑，耗时只供参考。逐点说明见 [#823](https://github.com/wuhuikx/LLM-Booster/issues/823) 的 Cell B 节。
+- **生成方式：** g08 上 `~perzhang/agent_scratch/752/dash/1223/build/build_dash_1223.sh`（compare_dashboard.py 取自 compass 主线 09121af34），由 DSv4.1 线维护。
+- **旧配置 IRSW4 的仿真（owner 12-06 定，页面 [cellB_irsw4_dashboard.html](https://wuhuikx.github.io/LLM-Booster/compass/cellB_irsw4_dashboard.html)）：** jgong5/ATOM `7df2238af`（`wip/752-irsw4`），经 jgong5/ATOM#4480 合入 `feature/atomcompass_new`（`4ff46b140`）。law `v2gA_h0bsq_r3kpsC`（r3k 加 Store 加载停放、保存轮询和 F2′ 拷贝争用列），另加 F10 突发接收、xPyD 网卡与 Store 分摊项、aiperf 启动顺序模型、P 前端准入模型、P 唤醒和确定性放置 `COMPASS_LP_PLACE=2`；参数都来自代码、配置或 CAL 记录（[#799](https://github.com/wuhuikx/LLM-Booster/issues/799)）。1P 点是确定性的（6 个发送顺序 seed 的步表逐字节相同），只画 canon 一次；2P1D 用多 P 开关组 VSW（`COMPASS_ROUTER_SEED_FROM_ORDER=1`），3 个 seed。全部仿真 0 次拒绝。
+- **旧配置 IRSW4 的误差（仿真 / 实测 − 1，对有效实测平均；1P 点为 canon 一次）：**
 
   | 点 | TTFT P90 | TPOT P90 | 每卡吞吐 | 命中率误差（pt） | 真跑 / 仿真（分钟） |
   |---|--:|--:|--:|--:|--:|
@@ -287,10 +301,19 @@ Compass 是 ATOM 推理引擎的虚拟时钟仿真器。这里放各 Cell 实测
 直接打开即可，不需要登录。
 
 - **规则：** Cell C 只做检验。真实数据只用来验证仿真、定位模型错误，不参与拟合，也不用来选 law（owner 11-26，11-30 重申）。DSv4.1 要闭环，Cell C 必须达标（owner 11-28）。
-- **对象：** 两台 MI355X（g24 + g27）上的 2P2D：2 个 P（TP2，DPA2 + EP2）、2 个 D（TP4，DPA4），Mooncake P/D，两台机器上都有 Store。负载 c600:900，seed 118。真跑 c2_r3（11-28，录制树与 law 相同，0510b4492，有效）。评分基准：owner 12-04 裁定只用 c2_r3；c2_r2（旧引擎 aff81d67，未开 OFFLOAD_PROFILE，P0 在共享的 g08 上）降为参考，两者相差约 2%。页面上只画 c2_r3。
-- **当前结果 i3xC（6 个 seed）：** F1 按发送顺序接收、F7 DP 唤醒不对称、F8c 固定的转发延迟、F10 按 uvloop 建模的接收加 router 连接池及其确定性修正，加 F2′ 前向期间的设备拷贝争用和多 P 多 D 的网卡与 Store 分摊项，按 owner 12-01、12-02 的 seed 规则通过校准门槛。页面只画真跑 c2_r3 和 i3xC。
-- **结果（对 c2_r3，6 个 seed）：** TTFT P90 **−9.4%**（−13.5 ~ −5.0，SE 1.2），**进 10%**；TPOT P90 +1.0%，吞吐/GPU +0.7%，命中率 0.0 pt（仿真 95.90%），未命中量 0.0%。参考：对 c2_r2、c2_r3 平均 −10.3%。误差在突发分钟和随后几分钟的回落：仿真消化积压太快。law J、cross_context、host 争用列三组过门槛后未采用；修正链 i3xCA-IRS（只用校准数据）在做。逐项排查见 [#823](https://github.com/wuhuikx/LLM-Booster/issues/823)。
-- **生成方式：** g08 上 `~perzhang/agent_scratch/752/dash/1201/build/build_dash_1201.sh cellc`，由 DSv4.1 线维护；只含当前结果的页面 `dsv41_cellC_2p2d_current.html` 12-04 06:01 UTC 重建（owner 12-04 基准），多组仿真的完整页保留在 `dsv41_cellC_2p2d_test.html`。
+- **对象：** 两台 MI355X 上的 2P2D：2 个 P（TP2，DPA2 + EP2）、2 个 D（TP4，DPA4），Mooncake P/D，两台机器上都有 Store。负载 c600:900，seed 118。两次有效真跑：c2_r3（11-28，g24 + g27）和 c2_r4（12-10，g37 + g52），引擎代码和负载都相同。**两次真跑的 TTFT P90 自己就相差 10%**（7.141 s 和 6.493 s），所以评分用两次的平均（owner 2026-12-23 定）。更早的 c2_r2（旧引擎 aff81d67，未开 OFFLOAD_PROFILE，P0 在共享的 g08 上）只作参考。页面上两次真跑各画一组，仿真是同样 10 个。
+- **当前配置（2026-12-23）：** 与 1P1D 的当前配置相同（IRSW4 加三处修正，见上一节；代码在 jgong5/ATOM#5477–#5480，还没有合入），仿真树 `dd787ee24`。10 个 seed，每个 seed 另抽一次 Store 数据摆放，全部 0 次拒绝。
+- **结果（10 个 seed 的平均，括号里是 95% 置信区间）：**
+
+  | 对比基准 | 真跑 TTFT P90 | TTFT P90 误差 | TPOT P90 | 每卡吞吐 | 命中率误差（pt） | 未命中量 |
+  |---|--:|--:|--:|--:|--:|--:|
+  | **两次真跑平均（评分）** | 6.817 s | **−4.4%**（−8.9 ~ 0.0） | +0.6% | −0.1% | 0.0 | −0.1% |
+  | 只比 c2_r3 | 7.141 s | −8.8%（−13.1 ~ −4.5） | +1.0% | +0.2% | 0.0 | 0.0% |
+  | 只比 c2_r4 | 6.493 s | +0.3%（−4.4 ~ +5.0） | +0.2% | −0.4% | 0.0 | −0.2% |
+
+  两次真跑平均的标准误约 4.7%，仿真的约 2.0%，合起来约 5 个点：能说仿真和真跑在误差内一致，不能说偏差就是 −4.4%。耗时：真跑 42.9 和 41.5 分钟；仿真每次 222 分钟（一台机器同时跑 10 个），比真跑慢约 5 倍。逐项说明见 [#823](https://github.com/wuhuikx/LLM-Booster/issues/823) 的 Cell C 节。
+- **旧结果：** 上一版页面 [cellC_2p2d_i3xc_dashboard.html](https://wuhuikx.github.io/LLM-Booster/compass/cellC_2p2d_i3xc_dashboard.html) 是更早的配置 i3xC（6 个 seed，只比 c2_r3）：TTFT P90 −9.4%。IRSW4 对两次平均为 −7.9%（14 次仿真）。
+- **生成方式：** g08 上 `~perzhang/agent_scratch/752/dash/1223/build/build_dash_1223.sh render_2p2d c600`，由 DSv4.1 线维护。
 
 ## GLM-5.3-Flash 与 qwen3.8 flash（单独页面）
 
