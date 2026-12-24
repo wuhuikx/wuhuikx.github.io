@@ -1,14 +1,15 @@
 # jgong5/ATOM#4925：论文三张图背后的评分数据
 
-五个 CSV：前三个对应 issue 的三项，第 4、5 个回答 jgong5 的追问。误差一律为 仿真 / 真跑 − 1（百分数）。每行写明真跑、仿真运行和仿真所在的 jgong5/ATOM commit。
+六个 CSV：前三个对应 issue 的三项，第 4、5 个回答 jgong5 的追问，第 6 个是看板 2026-12-24 起显示的 DSv4.1 P/D 数字。误差一律为 仿真 / 真跑 − 1（百分数）。每行写明真跑、仿真运行和仿真所在的 jgong5/ATOM commit。
 
 | 文件 | 内容 |
 |---|---|
 | `item1_dsv41_1p1d_c256_6draw.csv` | DeepSeek-V4.1-Flash 1P1D c256，IRSW4-R 的 6 次抽样：TTFT P90、TPOT P90、每卡吞吐，及均值、SD、范围 |
 | `item2_dsv41_8p16d_c1228.csv` | DeepSeek-V4.1-Flash 8P16D C1228（24 卡）：`one_real.py` 打印的 12 项指标，真跑值、仿真值、带符号误差 |
-| `item3_per_seed_errors.csv` | 看板上每个评分格的逐 seed 误差，共 344 行（2026-12-21 补 Kimi-K3 c128、修正 c72；2026-12-23 DSv4.1 的 1P1D、2P1D、2P2D 换成当前配置） |
+| `item3_per_seed_errors.csv` | 看板上每个评分格的逐 seed 误差，共 344 行（2026-12-21 补 Kimi-K3 c128、修正 c72；2026-12-23 DSv4.1 的 1P1D、2P1D、2P2D 换成当天的配置，论文用这一版） |
 | `item5_trace_files.csv` | 每个评分格回放的 trace 文件（路径、sha256、大小）、真跑与仿真是否同一份字节、实际发出请求的输入长度 p50 / p90 |
 | `item4_calibration_and_choice.csv` | jgong5 的追问：每个评分格的校准方式（生成设计还是记录清单，设计的 max G、VIF）、拟合输入里有没有被评分的真跑，以及「final / candidate 3 / adopted」配置是怎么选出来的、真跑有没有参与选择 |
+| `item6_dsv41_pd_without_first_calls.csv` | DSv4.1 七个 P/D 点去掉 kernel 首次调用一项后的逐 seed 误差，共 43 行，列与第 3 项相同，多一列 `first_call_term`（看板 2026-12-24 起的数字） |
 
 ## 第 1 项：DSv4.1 1P1D c256，6 次抽样
 
@@ -31,8 +32,9 @@
 ## 第 3 项：逐 seed 误差
 
 - 来源：看板 `internal.html` 的 CURVES 数据，含每格每个 seed 的仿真值和每次有效真跑的值。误差 = 该 seed 仿真值 / 该格有效真跑均值 − 1，与看板口径相同；逐格的 seed 均值与看板发布的误差全部一致（174 项，差值都在 0.05 个点以内）。
-- DSv4.1 的七个 P/D 点（2026-12-23 起）用当前配置：IRSW4 加三处修正，即 eager prefill 单独一组系数的 law `v2gA_h0bsq_r3kpsCE`、客户端发送顺序、kernel 首次调用时长表（c256 和 w1 c16 不开这张表）。1P1D 5 个点各 6 次，2P1D c128 3 次，2P2D c600 10 次（每次另抽一次 Store 摆放），共 43 行，替换原来的 39 行；IRSW4 和 i3xC 的旧行见本文件的历史版本。w1 c16 仍按用户 2026-12-08 的裁定，对 w1、w1r2、cal c16 三次真跑的均值评分；2P2D 对 c2_r3、c2_r4 两次真跑的均值评分。仿真树 `8037ae76b`（1P1D、2P1D）和 `dd787ee24`（2P2D）是本地提交，没有推送；同样的改动在 jgong5/ATOM#5478（已合入 `a1b74013f`）、#5479（已合入 `d7c0db86c`）和 #5480（按裁定关闭，不加首次调用这一项）。
+- DSv4.1 的七个 P/D 点（2026-12-23 起）用当天的配置：IRSW4 加三处修正，即 eager prefill 单独一组系数的 law `v2gA_h0bsq_r3kpsCE`、客户端发送顺序、kernel 首次调用时长表（c256 和 w1 c16 不开这张表）。1P1D 5 个点各 6 次，2P1D c128 3 次，2P2D c600 10 次（每次另抽一次 Store 摆放），共 43 行，替换原来的 39 行；IRSW4 和 i3xC 的旧行见本文件的历史版本。w1 c16 仍按用户 2026-12-08 的裁定，对 w1、w1r2、cal c16 三次真跑的均值评分；2P2D 对 c2_r3、c2_r4 两次真跑的均值评分。仿真树 `8037ae76b`（1P1D、2P1D）和 `dd787ee24`（2P2D）是本地提交，没有推送；同样的改动在 jgong5/ATOM#5478（已合入 `a1b74013f`）、#5479（已合入 `d7c0db86c`）和 #5480（按裁定关闭，不加首次调用这一项）。
 - 首次调用表的大小：计时窗口里每个 P 组多算的时间，c307 平均 3.36 s（录制里是 3.91 s），r240 3.46 s（3.44 s），w1 c64 0.78 s（1.08 s）。
+- 看板从 2026-12-24 起改为不计首次调用的数字（见第 6 项）；本项不变，论文用的仍是这一版。`source` 列里的两个页面已改名为 `cellB_firstcall_dashboard.html`（blob `b17764422`）和 `cellC_2p2d_firstcall_dashboard.html`（blob `edfb83385`）。
 - 另加 Cell A 并行策略的 7 个配置（cellA_par），各 6 个 seed，取自 crusoe 上的 `one_real.py` 评分文件。
 - `status` 列：`graded`；`work in progress`（M3.1 1P1D、Kimi-K3）；`graded; validation only`（DSv4.1 2P2D：计入评分，但从不参与拟合）；`validation only`（M3.1 1P2D）；`not accepted`（GLM-5.3 TP2）。
 - commit 取自每次仿真 `summary.json` / `run.json` 的 `source_root`。以下几格没有完全对应的已推送 commit，`commit_note` 列写明：DPA4（`4b9c9f229` 加未提交的 tail_peers 补丁）、M3.1 TP4（`d8275e336` 加 host 标签修复补丁）、M3.1 TP4 + indexer CP4（本地 `b1aea52c3`，比 `d8275e336` 只多两个评分文件）、DSv4.1 1P1D、2P1D（本地 `8037ae76b`）和 2P2D（本地 `dd787ee24`）、Kimi-K3（本地 `c2ee1db10`）。看板 README 为 DPA4、DEPA2、M3.1 TP4 写的代码树不是这些仿真实际所用的树。
@@ -52,6 +54,14 @@
 - 只有 Qwen3.8（TP1 和 cellA_par 的 TP2 + EP2）回放 F2；其余所有评分格（含 Kimi-K3、8P16D、cellA_par 其余 6 个配置）都回放 F1。每格的真跑与仿真用同一份字节（`artifacts/workload.json` 的 `dataset_sha256` 与 393 个逐 trace 哈希一致）。
 - 每次运行都拿到全部 393 条 trace（seed 42，轨迹起点 0.25–0.75），各 lane 按行序取 trace，所以实际发出的是文件开头的一段：c1 约第 0–3 行，c64 约 0–130，c256 约 0–360，c512 和高并发 P/D 点为全部。
 - 设计文档的 88,768 / 204,288 正是 F2 全部 68,266 个模型请求（28,444 个顶层轮次加 39,822 个子代理内部请求）的 p50 / p90。只看 30,141 个顶层 `requests`、把 1,697 个子代理包装条目记为 0 时，p50 为 129,664。F1 全部 98,827 个请求的 p50 / p90 为 142,016 / 549,504。各格计时窗口内实际发出请求的 p50 / p90 见表。
+
+## 第 6 项：DSv4.1 P/D 不计 kernel 首次调用（2026-12-24）
+
+- 按 jgong5 对 jgong5/ATOM#5480 的裁定，Compass 不给 kernel 首次调用计价，看板换成去掉这一项的结果。其余与第 3 项的七个 P/D 点相同：law、发送顺序、seed、真跑、仿真树都不变，只是不打开首次调用表。
+- c307、r240、w1 c64、2P1D c128、2P2D c600 重跑，共 31 次，0 次拒绝；c256 和 w1 c16 从来没有这一项，12 行与第 3 项是同一批仿真（`first_call_term` 列写明）。
+- TTFT P90 的 seed 均值（括号里是第 3 项的值）：c307 +1.0（−1.3）、r240 −0.7（+2.4）、w1 c64 +4.2（+1.6）、2P1D c128 +0.8（+3.1）、2P2D c600 −5.5（−4.4）；c256 +1.2、w1 c16 +5.8 不变。差别都不超过 1.4 个标准误。
+- 去掉首次调用表以后，r240、w1、w1r2 三次真跑不再给任何参数提供数值（第 4 项里括号内的说明只适用于第 3 项的配置）。
+- 重跑在 mi308-21 上。仿真目录：g08 `/var/tmp/perzhang_cellb2/c2int/sims/`，名字见 `sim_run` 列。
 
 ## 第 3 项的修正（2026-12-21）
 
