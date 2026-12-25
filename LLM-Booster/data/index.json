@@ -1,5 +1,5 @@
 {
-  "lastUpdate": 1798210540573,
+  "lastUpdate": 1798231178217,
   "source": "",
   "runs": [
     {
@@ -39693,36 +39693,6 @@
       "file": "sglang-atom/atom_sglang_sglang-oob_20260907_qwen3-32b-fp8-mi308_isl8192_osl1024_83a22aa_34137419399.json"
     },
     {
-      "run_id": "atom_vllm_20261204_qwen3-5-397b-a17b_isl1024_osl1024_73442a3",
-      "date": "2026-12-04",
-      "timestamp": 1796411099343,
-      "model": "Qwen3.5-397B-A17B",
-      "backend": "vLLM-ATOM",
-      "config_label": "atom-vllm_qwen3-5-397b-a17b_tp4",
-      "source": "OOB",
-      "client_bench": "vllm bench",
-      "precision": null,
-      "hardware": "mi355x",
-      "n_points": 5,
-      "gsm8k": null,
-      "file": "vllm-atom/atom_vllm_20261204_qwen3-5-397b-a17b_isl1024_osl1024_73442a3.json"
-    },
-    {
-      "run_id": "atom_vllm_20261204_qwen3-5-397b-a17b_isl8192_osl1024_73442a3",
-      "date": "2026-12-04",
-      "timestamp": 1796411099343,
-      "model": "Qwen3.5-397B-A17B",
-      "backend": "vLLM-ATOM",
-      "config_label": "atom-vllm_qwen3-5-397b-a17b_tp4",
-      "source": "OOB",
-      "client_bench": "vllm bench",
-      "precision": null,
-      "hardware": "mi355x",
-      "n_points": 5,
-      "gsm8k": null,
-      "file": "vllm-atom/atom_vllm_20261204_qwen3-5-397b-a17b_isl8192_osl1024_73442a3.json"
-    },
-    {
       "run_id": "atom_vllm_20261205_glm-5-3-flash-kpool-mtp-pc_isl1024_osl1024_30ef37f",
       "date": "2026-12-05",
       "timestamp": 1796491558857,
@@ -40456,6 +40426,36 @@
       "n_points": 5,
       "gsm8k": null,
       "file": "vllm-atom/atom_vllm_20261224_minimax-m3-eagle3_isl8192_osl1024_6b08b8d.json"
+    },
+    {
+      "run_id": "atom_vllm_20261225_qwen3-5-397b-a17b_isl1024_osl1024_614bd44",
+      "date": "2026-12-25",
+      "timestamp": 1798215960254,
+      "model": "Qwen3.5-397B-A17B",
+      "backend": "vLLM-ATOM",
+      "config_label": "atom-vllm_qwen3-5-397b-a17b_tp4",
+      "source": "OOB",
+      "client_bench": "vllm bench",
+      "precision": null,
+      "hardware": "mi355x",
+      "n_points": 5,
+      "gsm8k": null,
+      "file": "vllm-atom/atom_vllm_20261225_qwen3-5-397b-a17b_isl1024_osl1024_614bd44.json"
+    },
+    {
+      "run_id": "atom_vllm_20261225_qwen3-5-397b-a17b_isl8192_osl1024_614bd44",
+      "date": "2026-12-25",
+      "timestamp": 1798215960254,
+      "model": "Qwen3.5-397B-A17B",
+      "backend": "vLLM-ATOM",
+      "config_label": "atom-vllm_qwen3-5-397b-a17b_tp4",
+      "source": "OOB",
+      "client_bench": "vllm bench",
+      "precision": null,
+      "hardware": "mi355x",
+      "n_points": 5,
+      "gsm8k": null,
+      "file": "vllm-atom/atom_vllm_20261225_qwen3-5-397b-a17b_isl8192_osl1024_614bd44.json"
     }
   ]
 }
