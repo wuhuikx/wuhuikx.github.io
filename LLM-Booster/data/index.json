@@ -1,5 +1,5 @@
 {
-  "lastUpdate": 1798351175433,
+  "lastUpdate": 1798378560458,
   "source": "",
   "runs": [
     {
@@ -39691,51 +39691,6 @@
       "n_points": 5,
       "gsm8k": null,
       "file": "sglang-atom/atom_sglang_sglang-oob_20260907_qwen3-32b-fp8-mi308_isl8192_osl1024_83a22aa_34137419399.json"
-    },
-    {
-      "run_id": "atom_vllm_20261205_glm-5-3-flash-kpool-mtp-pc_isl1024_osl1024_30ef37f",
-      "date": "2026-12-05",
-      "timestamp": 1796491558857,
-      "model": "GLM-5.3-Flash-kpool-MTP-PC",
-      "backend": "vLLM-ATOM",
-      "config_label": "atom-vllm_glm-5-3-flash-kpool-mtp-pc_tp4",
-      "source": "OOB",
-      "client_bench": "vllm bench",
-      "precision": null,
-      "hardware": "mi355x",
-      "n_points": 5,
-      "gsm8k": null,
-      "file": "vllm-atom/atom_vllm_20261205_glm-5-3-flash-kpool-mtp-pc_isl1024_osl1024_30ef37f.json"
-    },
-    {
-      "run_id": "atom_vllm_20261205_glm-5-3-flash-kpool-mtp-pc_isl1024_osl8192_30ef37f",
-      "date": "2026-12-05",
-      "timestamp": 1796491558857,
-      "model": "GLM-5.3-Flash-kpool-MTP-PC",
-      "backend": "vLLM-ATOM",
-      "config_label": "atom-vllm_glm-5-3-flash-kpool-mtp-pc_tp4",
-      "source": "OOB",
-      "client_bench": "vllm bench",
-      "precision": null,
-      "hardware": "mi355x",
-      "n_points": 5,
-      "gsm8k": null,
-      "file": "vllm-atom/atom_vllm_20261205_glm-5-3-flash-kpool-mtp-pc_isl1024_osl8192_30ef37f.json"
-    },
-    {
-      "run_id": "atom_vllm_20261205_glm-5-3-flash-kpool-mtp-pc_isl8192_osl1024_30ef37f",
-      "date": "2026-12-05",
-      "timestamp": 1796491558857,
-      "model": "GLM-5.3-Flash-kpool-MTP-PC",
-      "backend": "vLLM-ATOM",
-      "config_label": "atom-vllm_glm-5-3-flash-kpool-mtp-pc_tp4",
-      "source": "OOB",
-      "client_bench": "vllm bench",
-      "precision": null,
-      "hardware": "mi355x",
-      "n_points": 5,
-      "gsm8k": null,
-      "file": "vllm-atom/atom_vllm_20261205_glm-5-3-flash-kpool-mtp-pc_isl8192_osl1024_30ef37f.json"
     },
     {
       "run_id": "atom_vllm_20261207_deepseek-v4-flash_isl1024_osl1024_2aaec2f",
