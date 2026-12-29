@@ -1,5 +1,5 @@
 {
-  "lastUpdate": 1798551792150,
+  "lastUpdate": 1798579350758,
   "source": "",
   "runs": [
     {
@@ -40456,6 +40456,51 @@
       "n_points": 5,
       "gsm8k": null,
       "file": "vllm-atom/atom_vllm_20261228_deepseek-v4-flash_isl8192_osl1024_86b7043.json"
+    },
+    {
+      "run_id": "atom_vllm_20261229_deepseek-v4-1-flash-dspark_isl1024_osl1024_5928246",
+      "date": "2026-12-29",
+      "timestamp": 1798561050081,
+      "model": "DeepSeek-V4.1-Flash-DSpark",
+      "backend": "vLLM-ATOM",
+      "config_label": "atom-vllm_deepseek-v4-1-flash-dspark_tp4",
+      "source": "OOB",
+      "client_bench": "vllm bench",
+      "precision": null,
+      "hardware": "mi355x",
+      "n_points": 5,
+      "gsm8k": null,
+      "file": "vllm-atom/atom_vllm_20261229_deepseek-v4-1-flash-dspark_isl1024_osl1024_5928246.json"
+    },
+    {
+      "run_id": "atom_vllm_20261229_deepseek-v4-1-flash-dspark_isl1024_osl8192_5928246",
+      "date": "2026-12-29",
+      "timestamp": 1798561050081,
+      "model": "DeepSeek-V4.1-Flash-DSpark",
+      "backend": "vLLM-ATOM",
+      "config_label": "atom-vllm_deepseek-v4-1-flash-dspark_tp4",
+      "source": "OOB",
+      "client_bench": "vllm bench",
+      "precision": null,
+      "hardware": "mi355x",
+      "n_points": 5,
+      "gsm8k": null,
+      "file": "vllm-atom/atom_vllm_20261229_deepseek-v4-1-flash-dspark_isl1024_osl8192_5928246.json"
+    },
+    {
+      "run_id": "atom_vllm_20261229_deepseek-v4-1-flash-dspark_isl8192_osl1024_5928246",
+      "date": "2026-12-29",
+      "timestamp": 1798561050081,
+      "model": "DeepSeek-V4.1-Flash-DSpark",
+      "backend": "vLLM-ATOM",
+      "config_label": "atom-vllm_deepseek-v4-1-flash-dspark_tp4",
+      "source": "OOB",
+      "client_bench": "vllm bench",
+      "precision": null,
+      "hardware": "mi355x",
+      "n_points": 5,
+      "gsm8k": null,
+      "file": "vllm-atom/atom_vllm_20261229_deepseek-v4-1-flash-dspark_isl8192_osl1024_5928246.json"
     }
   ]
 }
