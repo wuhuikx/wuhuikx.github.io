@@ -1,5 +1,5 @@
 {
-  "lastUpdate": 1798579350758,
+  "lastUpdate": 1798596031626,
   "source": "",
   "runs": [
     {
@@ -39691,51 +39691,6 @@
       "n_points": 5,
       "gsm8k": null,
       "file": "sglang-atom/atom_sglang_sglang-oob_20260907_qwen3-32b-fp8-mi308_isl8192_osl1024_83a22aa_34137419399.json"
-    },
-    {
-      "run_id": "atom_vllm_20261208_deepseek-v4-1-flash-dspark_isl1024_osl1024_e8f2357",
-      "date": "2026-12-08",
-      "timestamp": 1796748358240,
-      "model": "DeepSeek-V4.1-Flash-DSpark",
-      "backend": "vLLM-ATOM",
-      "config_label": "atom-vllm_deepseek-v4-1-flash-dspark_tp4",
-      "source": "OOB",
-      "client_bench": "vllm bench",
-      "precision": null,
-      "hardware": "mi355x",
-      "n_points": 5,
-      "gsm8k": null,
-      "file": "vllm-atom/atom_vllm_20261208_deepseek-v4-1-flash-dspark_isl1024_osl1024_e8f2357.json"
-    },
-    {
-      "run_id": "atom_vllm_20261208_deepseek-v4-1-flash-dspark_isl1024_osl8192_e8f2357",
-      "date": "2026-12-08",
-      "timestamp": 1796748358240,
-      "model": "DeepSeek-V4.1-Flash-DSpark",
-      "backend": "vLLM-ATOM",
-      "config_label": "atom-vllm_deepseek-v4-1-flash-dspark_tp4",
-      "source": "OOB",
-      "client_bench": "vllm bench",
-      "precision": null,
-      "hardware": "mi355x",
-      "n_points": 5,
-      "gsm8k": null,
-      "file": "vllm-atom/atom_vllm_20261208_deepseek-v4-1-flash-dspark_isl1024_osl8192_e8f2357.json"
-    },
-    {
-      "run_id": "atom_vllm_20261208_deepseek-v4-1-flash-dspark_isl8192_osl1024_e8f2357",
-      "date": "2026-12-08",
-      "timestamp": 1796748358240,
-      "model": "DeepSeek-V4.1-Flash-DSpark",
-      "backend": "vLLM-ATOM",
-      "config_label": "atom-vllm_deepseek-v4-1-flash-dspark_tp4",
-      "source": "OOB",
-      "client_bench": "vllm bench",
-      "precision": null,
-      "hardware": "mi355x",
-      "n_points": 5,
-      "gsm8k": null,
-      "file": "vllm-atom/atom_vllm_20261208_deepseek-v4-1-flash-dspark_isl8192_osl1024_e8f2357.json"
     },
     {
       "run_id": "atom_vllm_20261209_kimi-k3-dspark-dcp8_isl1024_osl1024_47da54a",
