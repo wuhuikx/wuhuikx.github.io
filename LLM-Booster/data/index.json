@@ -1,5 +1,5 @@
 {
-  "lastUpdate": 1798623115430,
+  "lastUpdate": 1798652832061,
   "source": "",
   "runs": [
     {
@@ -40456,6 +40456,51 @@
       "n_points": 5,
       "gsm8k": null,
       "file": "vllm-atom/atom_vllm_20261229_deepseek-v4-1-flash-dspark_isl8192_osl1024_5928246.json"
+    },
+    {
+      "run_id": "atom_vllm_20261230_kimi-k3-dspark-dcp8_isl1024_osl1024_3a857ee",
+      "date": "2026-12-30",
+      "timestamp": 1798652307368,
+      "model": "Kimi-K3-DSpark-DCP8",
+      "backend": "vLLM-ATOM",
+      "config_label": "atom-vllm_kimi-k3-dspark-dcp8_tp8",
+      "source": "OOB",
+      "client_bench": "vllm bench",
+      "precision": null,
+      "hardware": "mi355x",
+      "n_points": 5,
+      "gsm8k": null,
+      "file": "vllm-atom/atom_vllm_20261230_kimi-k3-dspark-dcp8_isl1024_osl1024_3a857ee.json"
+    },
+    {
+      "run_id": "atom_vllm_20261230_kimi-k3-dspark-dcp8_isl1024_osl8192_3a857ee",
+      "date": "2026-12-30",
+      "timestamp": 1798652307368,
+      "model": "Kimi-K3-DSpark-DCP8",
+      "backend": "vLLM-ATOM",
+      "config_label": "atom-vllm_kimi-k3-dspark-dcp8_tp8",
+      "source": "OOB",
+      "client_bench": "vllm bench",
+      "precision": null,
+      "hardware": "mi355x",
+      "n_points": 5,
+      "gsm8k": null,
+      "file": "vllm-atom/atom_vllm_20261230_kimi-k3-dspark-dcp8_isl1024_osl8192_3a857ee.json"
+    },
+    {
+      "run_id": "atom_vllm_20261230_kimi-k3-dspark-dcp8_isl8192_osl1024_3a857ee",
+      "date": "2026-12-30",
+      "timestamp": 1798652307368,
+      "model": "Kimi-K3-DSpark-DCP8",
+      "backend": "vLLM-ATOM",
+      "config_label": "atom-vllm_kimi-k3-dspark-dcp8_tp8",
+      "source": "OOB",
+      "client_bench": "vllm bench",
+      "precision": null,
+      "hardware": "mi355x",
+      "n_points": 5,
+      "gsm8k": null,
+      "file": "vllm-atom/atom_vllm_20261230_kimi-k3-dspark-dcp8_isl8192_osl1024_3a857ee.json"
     }
   ]
 }
