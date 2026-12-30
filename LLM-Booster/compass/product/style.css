@@ -111,6 +111,20 @@ dialog::backdrop { background: rgb(10 25 30 / .55); } dialog h3 { margin-top: 20
 .facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 26px; margin: 14px 0; } .facts dt { color: var(--muted); font-size: .87rem; } .facts dd { margin: 0; overflow-wrap: anywhere; }
 .trace { color: var(--muted); font-size: .93rem; }
 
+.view-tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; background: rgb(255 255 255 / .12); padding: 3px; border-radius: 8px; }
+.view-tabs button { border: 0; background: transparent; color: rgb(255 255 255 / .8); padding: 6px 12px; border-radius: 6px; font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
+.view-tabs button[aria-selected="true"] { background: #fff; color: var(--deep); }
+.status-hero { padding: 28px 0 92px; }
+.status-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
+.status-head h1 { font-size: clamp(1.7rem, 3vw, 2.3rem); margin-bottom: 6px; }
+.status-head .lead { margin: 0; font-size: 1rem; max-width: 68ch; }
+.status-meta { margin: 0; font-size: .88rem; color: var(--mint); }
+.status-hero .stats { margin-top: 20px; padding-top: 16px; }
+.panel-head { margin-bottom: 14px; }
+.panel-head h2 { margin-bottom: 4px; }
+.panel-head .sub { margin: 0; }
+[hidden] { display: none !important; }
+
 @media (max-width: 960px) {
   .herogrid, .steps, .trio, .three, .cases { grid-template-columns: 1fr; } .herogrid { gap: 30px; } .stats { grid-template-columns: 1fr 1fr; }
 }

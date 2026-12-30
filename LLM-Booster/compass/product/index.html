@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Compass: optimize LLM serving before deployment</title>
+<title>Compass Performance Status</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -11,13 +11,12 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap bar">
-    <a class="brand" href="#overview">Compass</a>
+    <a class="brand" href="#status">Compass</a>
+    <div class="view-tabs" role="tablist" aria-label="Page view">
+      <button type="button" role="tab" data-view="status" aria-selected="true">Performance Status</button>
+      <button type="button" role="tab" data-view="guide" aria-selected="false">Capabilities &amp; Guide</button>
+    </div>
     <nav aria-label="Main">
-      <a href="#overview">Overview</a>
-      <a href="#explore">Explore</a>
-      <a href="#cases">Results</a>
-      <a href="#accuracy">Accuracy</a>
-      <a href="#capabilities">Capabilities</a>
       <a data-doc href="https://github.com/wuhuikx/LLM-Booster/blob/main/dashboard/compass/README.md" target="_blank" rel="noopener">Documentation</a>
       <a class="tech" href="../index.html">Technical Dashboard</a>
     </nav>
@@ -25,64 +24,81 @@
 </header>
 
 <main id="main">
-  <section class="hero" id="overview">
-    <div class="wrap herogrid">
-      <div>
-        <h1>Optimize LLM Serving Before Deployment</h1>
-        <p class="lead">Simulate workloads, explore deployment configurations, and discover better performance with fewer GPU experiments.</p>
-        <p class="actions">
-          <a class="btn primary" href="#explore">Explore Simulations</a>
-          <a class="btn" href="#cases">View Optimization Cases</a>
-        </p>
+  <div id="view-status" data-panel="status">
+    <section class="hero status-hero" id="status">
+      <div class="wrap status-head">
+        <div>
+          <h1>Compass Performance Status</h1>
+          <p class="lead">Direct view of hardware-validated simulation accuracy, model throughput, and configuration trade-offs.</p>
+        </div>
+        <p class="status-meta" id="status-meta"></p>
       </div>
-      <div class="proof" id="proof"></div>
-    </div>
-    <div class="wrap"><div class="stats" id="stats"></div></div>
-  </section>
+      <div class="wrap"><div class="stats" id="stats"></div></div>
+    </section>
 
-  <section class="wrap" id="explore">
-    <div class="panel">
-      <h2>Explore Compass results</h2>
-      <div class="steps" id="steps"></div>
-      <p class="notice" id="notice" role="status"></p>
-      <div id="results"></div>
-    </div>
-  </section>
+    <section class="wrap" id="explore">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Model &amp; Configuration Explorer</h2>
+          <p class="sub">Select a platform, model, and workload to inspect measured vs. simulated performance.</p>
+        </div>
+        <div class="steps" id="steps"></div>
+        <p class="notice" id="notice" role="status"></p>
+        <div id="results"></div>
+      </div>
+    </section>
 
-  <section class="wrap" id="cases">
-    <h2>Validated results</h2>
-    <p class="sub">Predicted by Compass, then measured on hardware.</p>
-    <div class="grid cases" id="validated"></div>
-    <h2 class="second">Optimization opportunities</h2>
-    <p class="sub">Predicted by Compass. Not measured yet.</p>
-    <div class="grid cases" id="opportunities"></div>
-  </section>
+    <section class="wrap" id="accuracy">
+      <h2>Simulation vs. Hardware Accuracy</h2>
+      <p class="sub">Each dot is one deployment at one concurrency. On the line, simulation equals measurement; the band is ±10%.</p>
+      <div class="toggle" id="metric" role="group" aria-label="Metric"></div>
+      <div id="parity"></div>
+    </section>
 
-  <section class="wrap" id="accuracy">
-    <h2>How close is the simulation to hardware?</h2>
-    <p class="sub">Each dot is one deployment at one concurrency. On the line, simulation equals measurement; the band is ±10%.</p>
-    <div class="toggle" id="metric" role="group" aria-label="Metric"></div>
-    <div id="parity"></div>
-  </section>
+    <section class="wrap" id="cases">
+      <h2>Validated results</h2>
+      <p class="sub">Predicted by Compass, then measured on hardware.</p>
+      <div class="grid cases" id="validated"></div>
+      <h2 class="second">Optimization opportunities</h2>
+      <p class="sub">Predicted by Compass. Not measured yet.</p>
+      <div class="grid cases" id="opportunities"></div>
+    </section>
+  </div>
 
-  <section class="wrap" id="capabilities">
-    <h2>What Compass does</h2>
-    <div class="grid three">
-      <article><h3>Performance Prediction</h3><p>Estimate throughput and latency for a model, a load and a GPU layout before running it.</p></article>
-      <article><h3>Configuration Optimization</h3><p>Compare parallel layouts, prefill/decode ratios and concurrency, then test only the best candidates.</p></article>
-      <article><h3>GPU-Efficient Experimentation</h3><p>After a one-time calibration, simulations run on CPU, many at once, while GPUs do other work.</p></article>
-    </div>
-  </section>
+  <div id="view-guide" data-panel="guide" hidden>
+    <section class="hero" id="overview">
+      <div class="wrap herogrid">
+        <div>
+          <h1>Optimize LLM Serving Before Deployment</h1>
+          <p class="lead">Simulate workloads, explore deployment configurations, and discover better performance with fewer GPU experiments.</p>
+          <p class="actions">
+            <button type="button" class="btn primary" data-view="status">Open Performance Status</button>
+            <a class="btn" href="#quickstart">How to Run</a>
+          </p>
+        </div>
+        <div class="proof" id="proof"></div>
+      </div>
+    </section>
 
-  <section class="wrap" id="quickstart">
-    <h2>Go deeper</h2>
-    <div class="grid three">
-      <a class="tile" href="../index.html"><b>Open Technical Dashboard</b><span>Full curves, accuracy tables and layout search.</span></a>
-      <a class="tile" data-doc href="https://github.com/wuhuikx/LLM-Booster/blob/main/dashboard/compass/README.md" target="_blank" rel="noopener"><b>View Documentation</b><span>Methods and calibration, in Chinese. Access required.</span></a>
-      <a class="tile" href="https://github.com/wuhuikx/LLM-Booster/issues/791" target="_blank" rel="noopener"><b>Run Simulation</b><span>Runs from the command line. Start at the project tracker. Access required.</span></a>
-    </div>
-    <details class="labels"><summary>What the validation labels mean</summary><dl class="legend" id="legend"></dl></details>
-  </section>
+    <section class="wrap" id="capabilities">
+      <h2>What Compass does</h2>
+      <div class="grid three">
+        <article><h3>Performance Prediction</h3><p>Estimate throughput and latency for a model, a load and a GPU layout before running it.</p></article>
+        <article><h3>Configuration Optimization</h3><p>Compare parallel layouts, prefill/decode ratios and concurrency, then test only the best candidates.</p></article>
+        <article><h3>GPU-Efficient Experimentation</h3><p>After a one-time calibration, simulations run on CPU, many at once, while GPUs do other work.</p></article>
+      </div>
+    </section>
+
+    <section class="wrap" id="quickstart">
+      <h2>How to use Compass</h2>
+      <div class="grid three">
+        <a class="tile" href="../index.html"><b>Open Technical Dashboard</b><span>Full curves, accuracy tables and layout search.</span></a>
+        <a class="tile" data-doc href="https://github.com/wuhuikx/LLM-Booster/blob/main/dashboard/compass/README.md" target="_blank" rel="noopener"><b>View Documentation</b><span>Methods and calibration, in Chinese. Access required.</span></a>
+        <a class="tile" href="https://github.com/wuhuikx/LLM-Booster/issues/791" target="_blank" rel="noopener"><b>Run Simulation</b><span>Runs from the command line. Start at the project tracker. Access required.</span></a>
+      </div>
+      <details class="labels" open><summary>What the validation labels mean</summary><dl class="legend" id="legend"></dl></details>
+    </section>
+  </div>
 </main>
 
 <footer><div class="wrap" id="foot"></div></footer>

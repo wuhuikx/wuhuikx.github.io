@@ -189,11 +189,18 @@
     // The buttons were rebuilt; give focus back to the one that was used.
     if (focus) { const el = [...document.querySelectorAll('button[data-pick="' + focus + '"]')].find((x) => x.dataset.value === state[focus]); if (el) el.focus({preventScroll: true}); }
   }
+  function setView(v) {
+    const k = v === 'guide' ? 'guide' : 'status';
+    $('view-status').hidden = k !== 'status';
+    $('view-guide').hidden = k !== 'guide';
+    document.querySelectorAll('[role="tab"][data-view]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === k)));
+  }
   document.addEventListener('click', (ev) => {
     if (ev.target === $('detail')) { $('detail').close(); return; }
-    const t = ev.target.closest('[data-case],[data-row],[data-close],[data-stat],[data-pick],[data-metric],[data-reset]'), d = t && t.dataset;
+    const t = ev.target.closest('[data-case],[data-row],[data-close],[data-stat],[data-pick],[data-metric],[data-reset],[data-view]'), d = t && t.dataset;
     if (!t) return;
     if ('close' in d) $('detail').close();
+    else if (d.view) { setView(d.view); history.replaceState(null, '', '#' + d.view); window.scrollTo({top: 0}); }
     else if (d.case) caseView(byId(D.cases, d.case));
     else if (d.row) pointView(shown[+d.row]);
     else if (d.stat) statView(d.stat);
@@ -202,13 +209,17 @@
     else if (d.pick) { const c = L.choose(D, state, d.pick, d.value); go(c.state, c.note, d.pick); }
   });
   function route() {
-    if (!location.hash.startsWith('#explore?')) return;
-    state = L.parse(D, location.hash); note = '';
+    const h = location.hash;
+    if (h === '#guide' || h === '#overview' || h === '#capabilities' || h === '#quickstart') { setView('guide'); return; }
+    setView('status');
+    if (!h.startsWith('#explore?')) return;
+    state = L.parse(D, h); note = '';
     results();
     $('explore').scrollIntoView();  // "#explore?..." is not an element id, so the browser does not scroll by itself
   }
   window.addEventListener('hashchange', route);
 
+  $('status-meta').textContent = 'Updated ' + S.source.asOf + ' · commit ' + S.source.commit.slice(0, 8);
   $('legend').innerHTML = Object.keys(L.LABELS).map((k) => '<div><dt>' + badge(k) + '</dt><dd>' + esc(L.LABELS[k]) + '</dd></div>').join('');
   $('foot').innerHTML = '<p>Results as of ' + esc(S.source.asOf) + '. Generated from <a href="../index.html">the technical dashboard</a>, commit ' + esc(S.source.commit.slice(0, 12)) + '. Loads are AgentX multi-turn agentic traffic.</p>';
   hero(); stats(); cases(); parity(); results(); route();
