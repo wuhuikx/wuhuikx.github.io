@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compass simulator</title>
+<meta name="description" content="Compass runs the ATOM serving engine on ordinary CPUs and simulates only the GPU work, so you can find the right LLM deployment before you book the GPUs.">
+<meta property="og:title" content="Compass, the ATOM serving simulator">
+<meta property="og:description" content="Find the right LLM deployment before you book the GPUs.">
+<!-- Draft for review: remove the next line when the page goes live. -->
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230f2733'/%3E%3Cpath d='M23 9l-4.6 9.4L9 23l4.6-9.4z' fill='%23fff'/%3E%3Cpath d='M23 9l-4.6 9.4-4.8-4.8z' fill='%23f06ab4'/%3E%3C/svg%3E">
+<script>
+/* Language: English by default. ?lang=zh or #lang=zh wins, then the choice kept by the Compass dashboard (same key). */
+(function () {
+  var ok = function (v) { return v === 'en' || v === 'zh' ? v : null; }, kept = null;
+  try { kept = localStorage.getItem('compass-lang'); } catch (e) { /* no storage */ }
+  var l = ok(new URLSearchParams(location.search).get('lang')) || ok(new URLSearchParams(location.hash.slice(1)).get('lang')) || ok(kept) || 'en';
+  document.documentElement.lang = l === 'zh' ? 'zh-CN' : 'en';
+})();
+</script>
+<style>
+/* Data: data.js, written by build_data.pl from ../index.html (run it again when the dashboard changes).
+   Layout: the hero is a nautical chart drawn from real results; every section after it is plain text with one figure.
+   The grounds follow the chart: shallow water, deep water, then land. */
+@font-face { font-family: "Commissioner Display"; src: url(fonts/commissioner-display.woff2) format("woff2"); font-weight: 600 800; font-display: swap; }
+@font-face { font-family: "Commissioner Text"; src: url(fonts/commissioner-text.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "Commissioner Slant"; src: url(fonts/commissioner-slant.woff2) format("woff2"); font-weight: 400 600; font-display: swap; }
+:root {
+  --paper: #ffffff; --ink: #0f2733; --ink-2: #48616d; --rule: #c9d8df;
+  --water: #f4f9fb; --shoal-1: #e0ecf2; --shoal-2: #c6dce7; --land: #f2e4b9; --land-ink: #5a4b1a;
+  --rose: #a3126b; --rose-2: #d0609f; --on-rose: #ffffff;
+  --prefill: #b4851c; --decode: #1f76a3;
+  --deep: #0f2733; --deep-ink: #e6eff3; --deep-2: #a3bac5; --deep-rule: #35566a; --deep-rose: #f59acb;
+  --cjk: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "Source Han Sans SC";
+  --f-display: "Commissioner Display", var(--cjk), system-ui, sans-serif;
+  --f-text: "Commissioner Text", var(--cjk), system-ui, sans-serif;
+  --f-slant: "Commissioner Slant", "Commissioner Text", system-ui, sans-serif;
+  --gut: max(20px, min(4.2vw, 60px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  color-scheme: dark;
+  --paper: #0a171e; --ink: #dfe9ee; --ink-2: #9db2bd; --rule: #27424f;
+  --water: #0e222c; --shoal-1: #14313e; --shoal-2: #1c4354; --land: #38301a; --land-ink: #d9c88f;
+  --rose: #f283bf; --rose-2: #b84a8b; --on-rose: #2b0a1d;
+  --prefill: #c4922c; --decode: #3d9bd1;
+  --deep: #050e13; --deep-ink: #dfe9ee; --deep-2: #9db2bd; --deep-rule: #2a4656; --deep-rose: #f59acb;
+} }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0a171e; --ink: #dfe9ee; --ink-2: #9db2bd; --rule: #27424f;
+  --water: #0e222c; --shoal-1: #14313e; --shoal-2: #1c4354; --land: #38301a; --land-ink: #d9c88f;
+  --rose: #f283bf; --rose-2: #b84a8b; --on-rose: #2b0a1d;
+  --prefill: #c4922c; --decode: #3d9bd1;
+  --deep: #050e13; --deep-ink: #dfe9ee; --deep-2: #9db2bd; --deep-rule: #2a4656; --deep-rose: #f59acb;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.6 var(--f-text); }
+html[lang="en"] .zh, html[lang="zh-CN"] .en { display: none; }
+html[lang="zh-CN"] body { font-size: 1.03rem; line-height: 1.75; }
+[hidden] { display: none !important; }
+h1, h2, h3, p, figure, table, ul { margin: 0; }
+h1, h2 { font-family: var(--f-display); font-weight: 700; text-wrap: balance; }
+.ph { font-style: normal; display: inline-block; }   /* a phrase that should not break inside a Chinese heading */
+h1 { font-size: clamp(2.3rem, 1.35rem + 2.75vw, 3.6rem); line-height: 1.05; letter-spacing: -.012em; }
+h2 { font-size: clamp(1.85rem, 1.3rem + 1.7vw, 2.75rem); line-height: 1.1; letter-spacing: -.01em; }
+h3 { font-size: 1.2rem; line-height: 1.3; font-weight: 700; }
+html[lang="zh-CN"] h1 { font-size: clamp(2.05rem, 1.3rem + 2.15vw, 3.05rem); line-height: 1.25; letter-spacing: 0; }
+html[lang="zh-CN"] h2 { font-size: clamp(1.7rem, 1.25rem + 1.35vw, 2.4rem); line-height: 1.3; letter-spacing: 0; }
+p { text-wrap: pretty; }
+a { color: inherit; text-decoration-color: var(--rose); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+a:hover { color: var(--rose); }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--rose); outline-offset: 3px; border-radius: 2px; }
+.wrap { max-width: 1500px; margin-inline: auto; padding-inline: var(--gut); }
+.skip { position: absolute; left: -999px; } .skip:focus { left: 12px; top: 12px; z-index: 9; background: var(--paper); padding: 8px 12px; }
+.dim { color: var(--ink-2); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* ---------- top bar */
+.top .wrap { display: flex; align-items: center; gap: 12px 28px; min-height: 68px; flex-wrap: wrap; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font: 700 1.35rem/1 var(--f-display); text-decoration: none; margin-right: auto; }
+.brand:hover { color: inherit; }
+.brand svg { width: 30px; height: 30px; }
+.top nav { display: flex; gap: 26px; font-size: .97rem; }
+.top nav a { text-decoration: none; } .top nav a:hover { text-decoration: underline; }
+.lang { display: flex; border: 1px solid var(--rule); border-radius: 99px; padding: 2px; }
+.lang button { border: 0; background: none; border-radius: 99px; padding: 3px 12px; font-size: .87rem; line-height: 1.5; color: var(--ink-2); }
+.lang button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+/* ---------- hero */
+.hero { padding-block: 26px 76px; }
+.hero .wrap { display: grid; grid-template-columns: minmax(330px, 4.6fr) 9fr; gap: 26px clamp(32px, 4.4vw, 72px); }
+.pitch { padding-top: 40px; display: flex; flex-direction: column; }
+.pitch .lead { margin-top: 22px; font-size: 1.16rem; line-height: 1.58; max-width: 33em; }
+html[lang="zh-CN"] .pitch .lead { font-size: 1.1rem; line-height: 1.8; }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 28px; }
+.btn { display: inline-block; background: var(--rose); color: var(--on-rose); font-weight: 600; text-decoration: none; padding: 12px 22px; border-radius: 3px; }
+.btn:hover { background: var(--ink); color: var(--paper); }
+.key { margin-top: auto; padding-top: 34px; font-size: .92rem; line-height: 1.5; }
+.key dl { margin: 0; display: grid; grid-template-columns: 44px 1fr; gap: 9px 12px; align-items: baseline; }
+.key dt { text-align: right; } .key dd { margin: 0; color: var(--ink-2); }
+.snd { font-family: var(--f-slant); font-size: 1.05rem; color: var(--ink-2); } .snd.hw { font-family: var(--f-text); font-weight: 700; color: var(--ink); }
+
+.sheet { min-width: 0; }
+.models { display: flex; gap: 2px 22px; overflow-x: auto; scrollbar-width: none; margin-bottom: 6px; }
+.models::-webkit-scrollbar { display: none; }
+.models button { flex: none; border: 0; background: none; padding: 8px 0 7px; font-size: .97rem; color: var(--ink-2); border-bottom: 3px solid transparent; }
+.models button:hover { color: var(--ink); } .models button[aria-pressed="true"] { color: var(--ink); font-weight: 700; border-color: var(--rose); }
+#map { position: relative; } #map svg { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+#map text { font-family: var(--f-text); fill: var(--ink-2); font-size: 12.5px; }
+#map .sector { touch-action: none; cursor: grab; } #map.steering svg, #map.steering .sector { cursor: grabbing; }
+#map .s { font-family: var(--f-slant); fill: var(--ink-2); font-variant-numeric: tabular-nums; paint-order: stroke; stroke-width: 4px; stroke-linejoin: round; } #map .s.hw { font-family: var(--f-text); font-weight: 700; fill: var(--ink); }
+#map .title { font-family: var(--f-display); font-weight: 700; font-size: 20px; fill: var(--land-ink); } #map .cart { fill: var(--land-ink); }
+#map .call { fill: var(--ink); paint-order: stroke; stroke: var(--land); stroke-width: 5px; stroke-linejoin: round; } #map .call.b { font-weight: 700; font-size: 15px; }
+#map .pole { fill: var(--rose); font-weight: 600; paint-order: stroke; stroke: var(--water); stroke-width: 4px; stroke-linejoin: round; }
+
+.helm { border-top: 1px solid var(--rule); margin-top: 6px; padding-top: 14px; }
+.steer { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; font-size: .95rem; font-weight: 600; }
+.steer input { -webkit-appearance: none; appearance: none; width: 100%; height: 30px; margin: 0; background: none; cursor: pointer; }
+.steer input::-webkit-slider-runnable-track { height: 2px; background: var(--rose-2); }
+.steer input::-moz-range-track { height: 2px; background: var(--rose-2); }
+.steer input::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -8px; background: var(--rose); border: 0; border-radius: 2px; transform: rotate(45deg); }
+.steer input::-moz-range-thumb { width: 18px; height: 18px; background: var(--rose); border: 0; border-radius: 2px; transform: rotate(45deg); }
+.fix { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.36fr); gap: 18px 36px; margin-top: 10px; }
+.fix h2 { font: 700 1.55rem/1.2 var(--f-display); letter-spacing: 0; margin-top: 2px; }
+html[lang="zh-CN"] .fix h2 { font-size: 1.42rem; }
+.gpus { display: grid; gap: 5px; margin-top: 12px; font-size: .9rem; line-height: 1.3; color: var(--ink-2); } .gpus p { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 12px; } .gpus .set { display: flex; gap: 8px; } .gpus .set span { display: flex; gap: 2px; }
+.gpus i { width: 12px; height: 12px; border-radius: 2px; background: var(--decode); } .gpus .p i { background: var(--prefill); } .gpus .one i { background: var(--ink-2); }
+.fix .dim { font-size: .95rem; line-height: 1.5; }
+.fix table { width: 100%; border-collapse: collapse; font-size: .97rem; line-height: 1.35; align-self: start; }
+.fix th { font-weight: 400; text-align: left; color: var(--ink-2); padding: 7px 0; } .fix td { text-align: right; padding: 7px 0 7px 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fix thead th { font-size: .88rem; padding: 0 0 6px 12px; text-align: right; white-space: nowrap; } .fix tbody tr { border-top: 1px solid var(--rule); }
+.fix th small { font-size: .86rem; opacity: .85; } .fix td b { font-size: 1.12rem; } .fix td.off { color: var(--ink-2); font-size: .9rem; } .fix td.none { color: var(--ink-2); white-space: normal; }
+.k { display: inline-block; width: 14px; height: 3px; vertical-align: 3px; margin-right: 6px; background: var(--rose); } .k.hw { background: var(--ink); }
+.note { font-size: .92rem; line-height: 1.5; color: var(--ink-2); margin-top: 8px; }
+.linkish { border: 0; background: none; padding: 0; text-decoration: underline; text-decoration-color: var(--rose); text-decoration-thickness: 2px; text-underline-offset: 4px; } .linkish:hover { color: var(--rose); }
+
+#tip { position: fixed; z-index: 20; pointer-events: none; background: var(--ink); color: var(--paper); padding: 10px 13px; border-radius: 3px; font-size: .88rem; line-height: 1.45; max-width: 300px; }
+#tip b { font-size: .97rem; } #tip table { border-collapse: collapse; margin-top: 4px; } #tip td { padding: 1px 12px 1px 0; font-variant-numeric: tabular-nums; } #tip td + td { text-align: right; padding-right: 0; padding-left: 10px; font-weight: 700; }
+
+/* ---------- sections */
+section { padding-block: clamp(64px, 7.5vw, 112px); }
+.shoal { background: var(--shoal-1); } .deep { background: var(--deep); color: var(--deep-ink); } .ashore { background: var(--land); }
+.intro { max-width: 43em; } .intro p { margin-top: 18px; font-size: 1.12rem; }
+html[lang="zh-CN"] .intro p { font-size: 1.07rem; }
+
+/* accuracy */
+.verdict { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 28px clamp(32px, 6vw, 96px); align-items: end; }
+.tally b { display: block; font: 700 clamp(3.2rem, 2rem + 4.4vw, 5.6rem)/1 var(--f-display); letter-spacing: -.02em; }
+html[lang="zh-CN"] .tally b { font-size: clamp(2.6rem, 1.7rem + 3.2vw, 4.4rem); letter-spacing: 0; }
+.tally span { display: block; margin-top: 12px; font-size: 1.12rem; line-height: 1.5; max-width: 27em; }
+.card { background: var(--paper); margin-top: 44px; padding: 26px clamp(18px, 2.4vw, 34px) 20px; border: 1px solid var(--shoal-2); outline: 1px solid var(--shoal-2); outline-offset: 4px; }
+.panels { display: grid; grid-template-columns: calc((100% - 208px) / 3 + 168px) 1fr 1fr; gap: 20px; }
+.panels h3 { font-size: 1.05rem; } .panels p { font-size: .95rem; color: var(--ink-2); } .panels > div:first-child > :not(svg) { padding-left: 168px; }
+.panels svg { display: block; width: 100%; height: auto; margin-top: 8px; } .panels text { font-family: var(--f-text); font-size: 12.5px; fill: var(--ink-2); } .panels .m { font-size: 14px; fill: var(--ink); }
+.panels .out { font-weight: 700; fill: var(--ink); }
+.misses { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 7fr) minmax(0, 5fr); gap: 16px clamp(24px, 3.6vw, 56px); margin-top: 40px; } .misses p { font-size: 1rem; line-height: 1.6; }
+.more { display: flex; flex-wrap: wrap; gap: 10px 28px; margin-top: 30px; }
+
+/* how it works */
+.deep a, .deep .linkish { text-decoration-color: var(--deep-rose); } .deep a:hover { color: var(--deep-rose); }
+.engine { margin-top: 104px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.65fr); position: relative; }
+.engine > div { border: 1px solid var(--deep-rule); border-right-width: 0; padding: 18px 16px 22px; min-height: 104px; }
+.engine > div b { display: block; font-size: 1.08rem; line-height: 1.3; } .engine > div span { display: block; margin-top: 6px; font-size: .93rem; line-height: 1.45; color: var(--deep-2); }
+.engine .slot { background: var(--deep-rose); border-color: var(--deep-rose); color: #2b0a1d; position: relative; } .engine .slot span { color: #4a1534; }
+.engine .slot::before { content: ""; position: absolute; left: 24px; top: -28px; width: 2px; height: 28px; background: var(--deep-rose); }
+.engine .gone { position: absolute; right: 0; bottom: calc(100% + 28px); left: calc(100% * 5 / 6.65); border: 1px dashed var(--deep-2) !important; min-height: 0; padding: 9px 16px; color: var(--deep-2); }
+.engine .gone { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; } .engine .gone b { font-size: 1rem; font-weight: 400; } .engine .gone span { margin: 0; font-size: 1rem; }
+.brace { display: grid; grid-template-columns: 5fr 1.65fr; margin-top: 12px; font-size: .95rem; color: var(--deep-2); } .brace > span:last-child { padding-left: 16px; color: var(--deep-rose); }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px clamp(28px, 4vw, 64px); margin-top: 60px; } .facts p { margin-top: 8px; color: var(--deep-2); font-size: 1.02rem; }
+
+/* the case */
+.found { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 40px clamp(36px, 6vw, 96px); align-items: start; }
+.trial { border-collapse: collapse; width: 100%; } .trial th, .trial td { text-align: left; vertical-align: top; padding: 0; font-weight: 400; }
+.trial thead th { font-size: .95rem; color: var(--ink-2); padding-bottom: 10px; } .trial thead th:nth-child(n + 2) { text-align: right; padding-left: 20px; }
+.trial tbody tr { border-top: 1px solid var(--rule); } .trial tbody th, .trial tbody td { padding: 22px 0 24px; } .trial tbody th { font-weight: 700; padding-right: 24px; white-space: nowrap; }
+.trial .gain { text-align: right; padding-left: 20px; font: 700 clamp(1.7rem, 1.1rem + 1.8vw, 2.6rem)/1 var(--f-display); white-space: nowrap; vertical-align: bottom; } .trial .gain small { display: none; font: 400 .9rem/1.4 var(--f-text); color: var(--ink-2); margin-top: 8px; }
+.trial .sim { color: var(--rose); }
+.cells { display: grid; gap: 7px; margin-top: 14px; font-weight: 400; } .cells div { display: flex; align-items: center; gap: 3px; } .cells em { font-style: normal; font-size: .9rem; color: var(--ink-2); width: 5.4em; flex: none; }
+.cells i { width: 17px; height: 17px; border-radius: 2px; background: var(--decode); } .cells .p { background: var(--prefill); } .cells .p + .d, .cells .f + .d { margin-left: 7px; } .cells .f { background: none; border: 1.5px dashed var(--ink-2); }
+.swatch { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 16px; font-size: .92rem; color: var(--ink-2); } .swatch i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -1px; margin-right: 7px; }
+.after { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px clamp(28px, 4vw, 64px); margin-top: 52px; } .after p { margin-top: 8px; }
+
+/* start */
+.ashore .wrap { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: 48px clamp(36px, 5vw, 80px); }
+.ashore .dim { color: var(--land-ink); }
+.prompt { margin-top: 28px; background: var(--ink); color: var(--paper); border-radius: 4px; } .prompt header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 11px 12px 11px 20px; font-size: .95rem; border-bottom: 1px solid rgb(127 150 160 / .4); }
+.prompt button { flex: none; border: 1px solid currentColor; background: none; border-radius: 3px; padding: 4px 14px; font-size: .92rem; } .prompt button:hover { background: var(--paper); color: var(--ink); }
+.prompt p { font-size: 1.05rem; line-height: 1.6; padding: 18px 20px 20px; overflow-wrap: anywhere; }
+.alt { margin-top: 18px; }
+.cost { border-collapse: collapse; width: 100%; margin-top: 14px; } .cost th, .cost td { text-align: left; vertical-align: top; padding: 14px 18px 14px 0; line-height: 1.45; } .cost th { font-weight: 400; font-size: .93rem; color: var(--land-ink); padding-block: 0 8px; } .cost tbody tr { border-top: 1px solid color-mix(in srgb, var(--land-ink) 45%, transparent); } .cost td:last-child { padding-right: 0; } .cost td:last-child a { white-space: nowrap; } .cost td:nth-child(2) { font-weight: 700; }
+
+footer { padding-bottom: 44px; font-size: .95rem; } footer::before { content: ""; display: block; height: 8px; margin-bottom: 34px; border-block: 1px solid var(--ink); background: repeating-linear-gradient(90deg, var(--ink) 0 36px, var(--paper) 36px 72px); } footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px 40px; } footer p { color: var(--ink-2); max-width: 46em; } footer nav { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+
+dialog { width: min(980px, calc(100vw - 32px)); max-height: 86vh; border: 0; border-radius: 4px; background: var(--paper); color: var(--ink); padding: 0; }
+dialog::backdrop { background: rgb(8 22 30 / .6); } dialog header { display: flex; justify-content: space-between; gap: 20px; align-items: center; padding: 20px 24px 14px; } dialog h2 { font-size: 1.4rem; }
+.scroll { overflow: auto; max-height: calc(86vh - 84px); padding: 0 24px 24px; } .scroll table { border-collapse: collapse; width: 100%; font-size: .92rem; line-height: 1.4; } .scroll th { position: sticky; top: 0; background: var(--paper); text-align: left; font-weight: 600; padding: 8px 14px 8px 0; box-shadow: inset 0 -1px var(--rule); } .scroll td { padding: 7px 14px 7px 0; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; } .scroll .r { text-align: right; }
+
+@media (max-width: 1240px) { .found { grid-template-columns: minmax(0, 1fr); } .trial { max-width: 780px; } }
+@media (max-width: 1080px) {
+  .hero .wrap { grid-template-columns: minmax(0, 1fr); } .pitch { padding-top: 16px; display: contents; } .pitch > div { max-width: 44em; padding-top: 14px; } .key { order: 3; padding-top: 0; } .sheet { order: 2; }
+  .key dl { max-width: 44em; } .panels { grid-template-columns: minmax(0, 1fr); gap: 30px; } .panels > div > :not(svg) { padding-left: 168px; }
+  .misses, .ashore .wrap { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 820px) {
+  .top nav { display: none; } .hero { padding-block: 8px 56px; }
+  .fix, .verdict, .facts, .after { grid-template-columns: minmax(0, 1fr); } .steer { grid-template-columns: 1fr 1fr; gap: 0 12px; } .steer input { grid-column: 1 / -1; grid-row: 2; } .steer span:last-child { text-align: right; }
+  .engine { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 40px; } .engine > div { min-height: 0; border-right-width: 1px; margin: 0 -1px -1px 0; } .engine .slot { grid-column: 1 / -1; order: 2; } .engine .gone { position: static; grid-column: 1 / -1; order: 1; } .engine .slot::before { display: none; } .engine .kv { grid-column: 1 / -1; } .brace { display: none; }
+  .panels > div > :not(svg), .panels > div:first-child > :not(svg) { padding-left: 0; }
+  .trial, .trial tbody, .trial tr, .trial th, .trial td { display: block; } .trial thead th:nth-child(n + 2) { display: none; } .trial thead th { padding-bottom: 12px; } .trial tbody th { padding: 20px 0 6px; } .trial tbody td { padding: 6px 0; } .trial tbody tr { padding-bottom: 18px; } .trial td.gain { display: inline-block; text-align: left; padding: 16px 36px 0 0; } .trial .gain small { display: block; margin-top: 5px; }
+  .cost thead { display: none; } .cost, .cost tbody, .cost tr, .cost td { display: block; } .cost td { padding: 0; } .cost tr { padding: 14px 0; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main"><span class="en">Skip to content</span><span class="zh">跳到正文</span></a>
+
+<header class="top"><div class="wrap">
+  <a class="brand" href="#main"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M23.4 8.6l-5 9.8-9.8 5 5-9.8z" fill="currentColor"/><path d="M23.4 8.6l-5 9.8-4.8-4.8z" fill="var(--rose)"/></svg>Compass</a>
+  <nav>
+    <a href="#accuracy"><span class="en">Accuracy</span><span class="zh">精度</span></a>
+    <a href="#how"><span class="en">How it works</span><span class="zh">原理</span></a>
+    <a href="#case"><span class="en">In use</span><span class="zh">案例</span></a>
+    <a href="#start"><span class="en">Get started</span><span class="zh">开始使用</span></a>
+  </nav>
+  <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="zh" lang="zh-CN">中文</button></div>
+</div></header>
+
+<main id="main">
+<div class="hero"><div class="wrap">
+  <div class="pitch">
+    <div>
+      <h1><span class="en">Find the right deployment before you book the GPUs</span><span class="zh"><i class="ph">占用 GPU 之前，</i><i class="ph">先找到最好的</i><i class="ph">部署方案</i></span></h1>
+      <p class="lead en">Compass runs the ATOM serving engine on ordinary CPUs and simulates only the GPU work. It predicts throughput and latency for every setup you are considering, so only the best one has to go to hardware.</p>
+      <p class="lead zh">Compass 在普通 CPU 上运行 ATOM 推理引擎的真实代码，只有 GPU 计算是仿真的。你在考虑的每种方案，吞吐和延迟都能先算出来，只有最好的那个才需要上真机。</p>
+      <p class="acts"><a class="btn" href="#start"><span class="en">Run a prediction</span><span class="zh">跑一次预测</span></a><a href="#accuracy"><span class="en">See how far off it is</span><span class="zh">看看它差多少</span></a></p>
+    </div>
+    <div class="key">
+      <dl>
+        <dt class="snd">173</dt><dd><span class="en">A simulated setup. The number is its throughput per GPU in thousands of tokens per second, input and output together.</span><span class="zh">一种仿真过的方案。数字是每卡吞吐，单位千 token/秒，输入和输出合计。</span></dd>
+        <dt class="snd hw">173</dt><dd><span class="en">Measured on hardware as well.</span><span class="zh">真机上也测过。</span></dd>
+        <dt><svg viewBox="0 0 34 12" width="34" height="12" aria-hidden="true"><path d="M0 6h34" stroke="var(--ink)" stroke-width="1.6"/><circle cx="17" cy="6" r="4.2" fill="var(--ink)" stroke="var(--paper)" stroke-width="1.5"/></svg></dt><dd><span class="en">The shoreline. No setup gets past it and still answers within 5&nbsp;s.</span><span class="zh">岸线。越过它的方案，首 token 都超过 5 秒。</span></dd>
+        <dt class="snd hw">+</dt><dd><span class="en">Too slow to answer. More than one request in ten waits over 5&nbsp;s for its first token.</span><span class="zh">响应太慢。超过一成的请求要等 5 秒以上才出首 token。</span></dd>
+      </dl>
+    </div>
+  </div>
+  <div class="sheet">
+    <div class="models" id="models" role="group" aria-label="Model"></div>
+    <div id="map"><noscript><p class="note"><span class="en">This chart needs JavaScript. The same numbers are on the <a href="../index.html">technical dashboard</a>.</span><span class="zh">这张图需要 JavaScript。同样的数字在<a href="../index.html">技术看板</a>上。</span></p></noscript></div>
+    <div class="helm">
+      <div class="steer"><span class="more-gpu" id="pole-a"></span><input type="range" id="bearing" min="0" max="1" step="1" value="0"><span id="pole-b"></span></div>
+      <div class="fix" id="fix"></div>
+    </div>
+  </div>
+</div></div>
+
+<section class="shoal" id="accuracy"><div class="wrap">
+  <div class="verdict">
+    <div class="intro">
+      <h2><span class="en">How far off is it?</span><span class="zh">它差多少？</span></h2>
+      <p class="en">A ship's compass comes with a deviation card: its error on every heading, written down. This is ours. We simulated 74 setups and also ran every one of them on MI355X servers.</p>
+      <p class="zh">船上的罗经都附一张自差表，写明它在每个航向上偏多少。这是 Compass 的自差表：74 种方案，每一种既做了仿真，也在 MI355X 真机上跑过。</p>
+    </div>
+    <p class="tally"><b id="tally"></b><span class="en">are within 10% of hardware on throughput, first token and time per token, all three at once.</span><span class="zh">吞吐、首 token、每 token 耗时三项同时落在真机的 10% 以内。</span></p>
+  </div>
+  <figure class="card"><div class="panels" id="panels"></div></figure>
+  <div class="misses">
+    <h3><span class="en">The three outside the line</span><span class="zh">没达标的三个</span></h3>
+    <p class="en">Two are DeepSeek-V4.1-Flash under heavy load, where Compass expected the first token after 1.5&nbsp;s and 1.9&nbsp;s and hardware took 4.6&nbsp;s and 4.0&nbsp;s. In both hardware runs the shared KV store failed to return cached prompts, so the servers computed them again. The simulation has no such failures.</p>
+    <p class="zh">两个是高负载下的 DeepSeek-V4.1-Flash：首 token 算出来是 1.5 秒和 1.9 秒，真机是 4.6 秒和 4.0 秒。这两次真机运行里，共享 KV 存储读取失败，已经缓存的前缀又重算了一遍。仿真里没有这种故障。</p>
+    <p class="en">The third is GLM-5.3-Flash on two GPUs at 32 sessions, where the first token came out 29% too high. We have not explained it yet, so the dashboard lists that setup as simulation only.</p>
+    <p class="zh">第三个是 GLM-5.3-Flash 用 2 张卡、32 个会话，首 token 偏高 29%。原因还没查清，所以看板上这个方案只标为仿真。</p>
+  </div>
+  <p class="more"><button type="button" class="linkish" id="all-graded"></button><a href="../index.html"><span class="en">Open the technical dashboard</span><span class="zh">打开技术看板</span></a></p>
+</div></section>
+
+<section class="deep" id="how"><div class="wrap">
+  <div class="intro">
+    <h2><span class="en">The engine is real. Only the GPU is simulated.</span><span class="zh"><i class="ph">引擎是真的，</i><i class="ph">只有 GPU 是仿真的</i></span></h2>
+    <p class="en">Compass starts the same ATOM server you would deploy and replaces one part of it, the GPU's forward pass. A model calibrated on the real GPU says how long each step takes, and the server's clock moves forward by that much.</p>
+    <p class="zh">Compass 启动的就是你要部署的那个 ATOM 服务，只换掉一处：GPU 的前向计算。每一步要花多久，由在真实 GPU 上校准过的模型给出，服务的时钟就往前走这么多。</p>
+  </div>
+  <div class="engine">
+    <div><b class="en">Router</b><b class="zh">路由器</b><span class="en">Picks an instance</span><span class="zh">选实例</span></div>
+    <div><b class="en">API server</b><b class="zh">API 服务</b><span class="en">Takes real requests</span><span class="zh">接收真实请求</span></div>
+    <div><b class="en">Tokenizer</b><b class="zh">分词器</b><span class="en">Reads real prompts</span><span class="zh">处理真实输入</span></div>
+    <div><b class="en">Scheduler</b><b class="zh">调度器</b><span class="en">Forms every batch</span><span class="zh">决定每一批算什么</span></div>
+    <div class="kv"><b class="en">KV cache</b><b class="zh">KV 缓存</b><span class="en">Hits and evictions</span><span class="zh">命中与淘汰</span></div>
+    <div class="slot"><b class="en">Predicted step time</b><b class="zh">算出这一步的耗时</b><span class="en">Added to the clock. No kernel runs.</span><span class="zh">加到时钟上，不运行任何 kernel。</span></div>
+    <div class="gone"><b class="en">GPU forward pass</b><b class="zh">GPU 前向计算</b><span class="en">taken out</span><span class="zh">已换下</span></div>
+  </div>
+  <div class="brace" aria-hidden="true"><span><span class="en">ATOM's own code, unmodified</span><span class="zh">ATOM 自己的代码，原样运行</span></span><span><span class="en">Compass</span><span class="zh">Compass</span></span></div>
+  <div class="facts">
+    <div><h3><span class="en">It decides what your server would decide</span><span class="zh">做的决定和真实服务一样</span></h3>
+      <p class="en">Batching, queueing, cache hits and evictions come from the engine's own code. Nobody had to write an imitation of them.</p>
+      <p class="zh">怎么组批、怎么排队、缓存命中还是淘汰，都由引擎自己的代码决定，没有另写一套去模仿。</p></div>
+    <div><h3><span class="en">It needs CPUs and nothing else</span><span class="zh">只要 CPU</span></h3>
+      <p class="en">Our 16-GPU example plays 31 minutes of traffic in 8 minutes on 16 CPU cores. The largest deployments simulate slower than real time, so we run them side by side, ten on one machine.</p>
+      <p class="zh">16 卡的示例部署，31 分钟的流量在 16 个 CPU 核上 8 分钟跑完。最大的部署仿真比真机慢，我们就并排跑，一台机器同时跑十个。</p></div>
+    <div><h3><span class="en">It says when it doesn't know</span><span class="zh">不知道就直说</span></h3>
+      <p class="en">Ask for a setup it has no calibration for and Compass refuses and names what is missing. Steps it had to extrapolate are counted in the report.</p>
+      <p class="zh">没有校准过的配置，Compass 会拒绝，并写明缺什么。需要外推的步数，报告里单独列出来。</p></div>
+  </div>
+</div></section>
+
+<section id="case"><div class="wrap">
+  <div class="found">
+    <div class="intro">
+      <h2><span class="en">It found two GPUs that weren't needed</span><span class="zh">它找出了两张用不着的卡</span></h2>
+      <p class="en">The public recipe for DeepSeek-V4.1-Flash serves 32 and 64 agent sessions on 12 GPUs. Compass compared 19 setups on CPUs and picked the same change at both loads: run prefill on 2 GPUs instead of 4.</p>
+      <p class="zh">DeepSeek-V4.1-Flash 的公开 recipe 用 12 张卡服务 32 和 64 个 agent 会话。Compass 在 CPU 上比较了 19 种方案，两种负载选出的是同一个改动：prefill 从 4 张卡减到 2 张。</p>
+      <p class="en">Then the recipe and the winner ran on the same servers, back to back.</p>
+      <p class="zh">然后，recipe 和选中的方案在同一组服务器上先后各跑了一遍。</p>
+    </div>
+    <div>
+      <table class="trial">
+        <thead><tr><th><span class="en">Throughput per GPU against the recipe</span><span class="zh">每卡吞吐，与 recipe 相比</span></th><th><span class="en">Predicted</span><span class="zh">预测</span></th><th><span class="en">Measured</span><span class="zh">实测</span></th></tr></thead>
+        <tbody>
+          <tr><th><span class="en">32 sessions</span><span class="zh">32 个会话</span><div class="cells" data-cells></div></th>
+            <td class="gain">+20.0%<small><span class="en">predicted</span><span class="zh">预测</span></small></td><td class="gain">+20.1%<small><span class="en">measured</span><span class="zh">实测</span></small></td></tr>
+          <tr><th><span class="en">64 sessions</span><span class="zh">64 个会话</span><div class="cells" data-cells></div></th>
+            <td class="gain">+20.0%<small><span class="en">predicted</span><span class="zh">预测</span></small></td><td class="gain">+19.8%<small><span class="en">measured</span><span class="zh">实测</span></small></td></tr>
+        </tbody>
+      </table>
+      <p class="swatch"><span><i style="background:var(--prefill)"></i><span class="en">Prefill GPU</span><span class="zh">prefill 卡</span></span><span><i style="background:var(--decode)"></i><span class="en">Decode GPU</span><span class="zh">decode 卡</span></span><span><i style="border:1.5px dashed var(--ink-2)"></i><span class="en">Freed</span><span class="zh">省下来的卡</span></span></p>
+    </div>
+  </div>
+  <div class="after">
+    <div><h3><span class="en">What it costs</span><span class="zh">代价</span></h3>
+      <p class="en">The first token comes 4% to 11% later. Total throughput, end-to-end time and the speed for each user do not change beyond run-to-run variation.</p>
+      <p class="zh">首 token 晚 4%–11%。总吞吐、端到端时间和每个用户的速度都没有变化，差别在多次运行的波动之内。</p></div>
+    <div><h3><span class="en">It also shows what not to cut</span><span class="zh">它也会告诉你什么不该省</span></h3>
+      <p class="en">At 512 sessions, dropping a prefill instance looked 7.5% better per GPU, but Compass showed the first token going from 0.9&nbsp;s to 9.6&nbsp;s. On hardware the gain was 3.3% and the first token took 10.6&nbsp;s.</p>
+      <p class="zh">512 个会话时，少用一个 prefill 实例，每卡吞吐看起来能高 7.5%，但 Compass 同时算出首 token 会从 0.9 秒变成 9.6 秒。真机上只高了 3.3%，首 token 要 10.6 秒。</p></div>
+  </div>
+  <p class="more"><a href="../dsv41_pd_c32c64_search.html"><span class="en">Read the full search report (in Chinese)</span><span class="zh">看完整的寻优报告</span></a></p>
+</div></section>
+
+<section class="ashore" id="start"><div class="wrap">
+  <div>
+    <h2><span class="en">Make your first prediction</span><span class="zh">跑出你的第一个预测</span></h2>
+    <p class="en" style="margin-top:18px">You need a Linux machine with Docker and 16 CPU cores, and no GPU. The example predicts DeepSeek-V4-Pro on 16 MI355X GPUs. Once everything is downloaded it runs in 11 minutes.</p>
+    <p class="zh" style="margin-top:18px">需要一台装了 Docker、有 16 个 CPU 核的 Linux 机器，不需要 GPU。示例预测的是 DeepSeek-V4-Pro 跑在 16 张 MI355X 上的表现，下载完成后 11 分钟跑完。</p>
+    <div class="prompt"><header><span class="en">Give this to Claude Code or another coding agent</span><span class="zh">把这段话发给 Claude Code 或其他编程 agent</span><button type="button" id="copy"></button></header><p id="prompt"></p></div>
+    <p class="alt"><a href="https://github.com/jgong5/ATOM/blob/feature/atomcompass_new/scripts/compass/USER_QUICKSTART.md"><span class="en">Or follow the guide by hand</span><span class="zh">或者自己照着说明做</span></a></p>
+  </div>
+  <div>
+    <h3><span class="en">How much GPU time does it take?</span><span class="zh">要占用多少 GPU 时间？</span></h3>
+    <table class="cost">
+      <thead><tr><th><span class="en">You want to</span><span class="zh">你想做的事</span></th><th><span class="en">GPU time</span><span class="zh">GPU 时间</span></th><th><span class="en">Guide</span><span class="zh">说明</span></th></tr></thead>
+      <tbody>
+        <tr><td><span class="en">Run the example</span><span class="zh">跑示例</span></td><td><span class="en">None</span><span class="zh">不需要</span></td><td><a href="https://github.com/jgong5/ATOM/blob/feature/atomcompass_new/scripts/compass/USER_QUICKSTART.md"><span class="en">First prediction</span><span class="zh">第一次预测</span></a></td></tr>
+        <tr><td><span class="en">Compare setups that are already calibrated</span><span class="zh">比较已经校准过的方案</span></td><td><span class="en">None</span><span class="zh">不需要</span></td><td><a href="https://github.com/jgong5/ATOM/blob/feature/atomcompass_new/scripts/compass/ADVICE.md"><span class="en">Search</span><span class="zh">方案搜索</span></a></td></tr>
+        <tr><td><span class="en">Rank layouts nobody has run yet</span><span class="zh">给还没人跑过的布局排序</span></td><td><span class="en">Minutes, to read memory sizes</span><span class="zh">几分钟，读取显存占用</span></td><td><a href="https://github.com/jgong5/ATOM/blob/feature/atomcompass_new/scripts/compass/ROOFLINE.md" class="en">Roofline</a><a href="https://github.com/jgong5/ATOM/blob/feature/atomcompass_new/scripts/compass/ROOFLINE_zh.md" class="zh">Roofline 估算</a></td></tr>
+        <tr><td><span class="en">Add a model or a machine</span><span class="zh">加一个新模型或新机型</span></td><td><span class="en">0.5 to 7 hours of recording, once per layout</span><span class="zh">录制 0.5–7 小时，每种布局做一次</span></td><td><a href="https://github.com/jgong5/ATOM/blob/feature/atomcompass_new/scripts/compass/QUICKSTART.md"><span class="en">Calibration</span><span class="zh">校准</span></a></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <p><span class="en">Results are from the public Compass dashboard as of 27 December 2026, for AgentX coding-agent traffic on AMD Instinct MI355X.</span><span class="zh">结果取自公开的 Compass 看板，截至 2026 年 12 月 27 日；负载是 AgentX 编程 agent 流量，硬件是 AMD Instinct MI355X。</span></p>
+  <nav><a href="../index.html"><span class="en">Technical dashboard</span><span class="zh">技术看板</span></a><a href="https://github.com/jgong5/ATOM/tree/feature/atomcompass_new/scripts/compass"><span class="en">Source and guides</span><span class="zh">源码与说明</span></a></nav>
+</div></footer>
+
+<div id="tip" hidden></div>
+<dialog id="book" aria-labelledby="book-h"><header><h2 id="book-h"></h2><button type="button" class="linkish" id="book-x"></button></header><div class="scroll" id="book-t" tabindex="0"></div></dialog>
+
+<script src="data.js"></script>
+<script>
+(() => {
+'use strict';
+const D = window.COMPASS, $ = (id) => document.getElementById(id);
+const LIMIT = 5;          // seconds for the first token (P90): the bound `compass advice` assumes when the user names none
+const SAME = 1.01;        // two frontier setups less than 1% apart in speed count as one heading; the higher throughput stays
+const CALM = matchMedia('(prefers-reduced-motion: reduce)');
+let LANG = document.documentElement.lang === 'zh-CN' ? 'zh' : 'en';
+const tr = (en, zh) => (LANG === 'zh' ? zh : en);
+
+/* ---------- words and numbers */
+const fixed = (v, n) => v.toLocaleString('en-US', {minimumFractionDigits: n, maximumFractionDigits: n});
+const kilo = (v) => fixed(v / 1000, v >= 9995 ? 1 : 2) + 'k';
+const speed = (v) => fixed(v, v >= 99.95 ? 0 : 1);
+const secs = (v) => fixed(v, v >= 9.995 ? 1 : 2) + (LANG === 'zh' ? ' 秒' : ' s');
+const pct = (v, n = 1) => (v > 0 ? '+' : v < 0 ? '−' : '') + fixed(Math.abs(v), n) + '%';
+const sessions = (n) => tr(fixed(n, 0) + (n === 1 ? ' session' : ' sessions'), fixed(n, 0) + ' 个会话');
+const gpus = (n) => tr(n + (n === 1 ? ' GPU' : ' GPUs'), n + ' 卡');
+const setup = (c) => (c.s ? tr('Single instance', '单实例') : tr(c.p[0] + ' prefill + ' + c.d[0] + ' decode', c.p[0] + ' 个 prefill + ' + c.d[0] + ' 个 decode'));
+const median = (a) => { const s = a.slice().sort((x, y) => x - y), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
+const modelName = (id) => D.models.find((m) => m.id === id).name;
+const gpuRow = (c) => { const g = (n, k, cls, t) => '<p><span class="set">' + ('<span class="' + cls + '">' + '<i></i>'.repeat(k) + '</span>').repeat(n) + '</span>' + t + '</p>', t = c.t.split(' + '); return c.s ? g(1, c.s, 'one', c.t) : g(c.p[0], c.p[1], 'p', 'Prefill, ' + t[0]) + g(c.d[0], c.d[1], 'd', 'Decode, ' + t[1]); };
+
+/* ---------- the chart */
+const map = {model: 'dsv41', sel: -1, phi: 0, vel: 0, raf: 0};
+const ptsOf = (m) => D.pts.filter((p) => D.cfg[p.k].m === m && p.s[1] !== null);
+function frontier(pts) {
+  const ok = pts.filter((p) => p.s[2] <= LIMIT).sort((a, b) => b.s[1] - a.s[1] || b.s[0] - a.s[0]), out = [];
+  for (const p of ok) if (!out.length || p.s[0] > out[out.length - 1].s[0] * SAME) out.push(p);
+  return out;
+}
+function nice(v) { if (!v) return 0; const e = 10 ** Math.floor(Math.log10(v)), m = v / e; return [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].reduce((a, b) => (Math.abs(b - m) < Math.abs(a - m) ? b : a)) * e; }
+/* Monotone cubic through the frontier (Fritsch-Carlson), sampled: used both to draw the coast and to find where a bearing meets it. */
+function coast(P) {
+  const n = P.length; if (n === 1) return P.slice();
+  const h = [], d = [], t = [];
+  for (let i = 0; i < n - 1; i++) { h[i] = P[i + 1][0] - P[i][0]; d[i] = (P[i + 1][1] - P[i][1]) / h[i]; }
+  t[0] = d[0]; t[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) t[i] = d[i - 1] * d[i] <= 0 ? 0 : 3 * (h[i - 1] + h[i]) / ((2 * h[i] + h[i - 1]) / d[i - 1] + (h[i] + 2 * h[i - 1]) / d[i]);
+  const out = [];
+  for (let i = 0; i < n - 1; i++) for (let s = 0; s < 14; s++) { const u = s / 14, a = u * u * (3 - 2 * u), b = u * (1 - u) * (1 - u), c = u * u * (u - 1);
+    out.push([P[i][0] + u * h[i], P[i][1] * (1 - a) + P[i + 1][1] * a + h[i] * (t[i] * b + t[i + 1] * c)]); }
+  out.push(P[n - 1]); return out;
+}
+function drawMap() {
+  const box = $('map'), W = Math.max(300, Math.round(box.clientWidth)), slim = W < 560;
+  const H = slim ? Math.round(W * 1.02) : Math.round(Math.max(400, Math.min(W * .645, Math.max(innerHeight, 700) - 366)));
+  const M = {l: slim ? 40 : 52, t: 26, r: slim ? 4 : 8, b: 44}, PW = W - M.l - M.r, PH = H - M.t - M.b, OX = M.l, OY = M.t + PH;
+  const pts = ptsOf(map.model), F = frontier(pts);
+  const xm = Math.max(...pts.map((p) => p.s[0])) * 1.17, ym = Math.max(...pts.map((p) => p.s[1])) * 1.1;
+  const X = (v) => OX + PW * Math.sqrt(v / xm), Y = (v) => OY - PH * Math.sqrt(v / ym);   // square-root scales: small servers and large ones both stay readable
+  const C = coast(F.map((p) => [X(p.s[0]), Y(p.s[1])])), last = C[C.length - 1];
+  const line = 'M' + OX + ' ' + C[0][1].toFixed(1) + C.map((q) => 'L' + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('') + 'L' + last[0].toFixed(1) + ' ' + OY;
+  const R = Math.min(PW, PH) * (slim ? .37 : .36), RAD = Math.PI / 180, fs = slim ? 10.5 : 13, band = slim ? 24 : 44;
+  const ticks = (max, n) => [...new Set(Array.from({length: n + 1}, (_, i) => nice(max * (i / n) ** 2)))].filter((v) => v <= max);
+  const tx = ticks(xm, slim ? 4 : 7), ty = ticks(ym, slim ? 4 : 6);
+  let s = '<defs><clipPath id="wet"><path d="' + line + 'L' + OX + ' ' + OY + 'Z"/></clipPath><clipPath id="neat"><rect x="' + OX + '" y="' + M.t + '" width="' + PW + '" height="' + PH + '"/></clipPath></defs>';
+  s += '<rect x="' + OX + '" y="' + M.t + '" width="' + PW + '" height="' + PH + '" fill="var(--land)"/><g clip-path="url(#wet)"><rect x="' + OX + '" y="' + M.t + '" width="' + PW + '" height="' + PH + '" fill="var(--water)"/>';
+  s += '<path d="' + line + '" fill="none" stroke="var(--shoal-1)" stroke-width="' + band * 2.46 + '"/><path d="' + line + '" fill="none" stroke="var(--shoal-2)" stroke-width="' + band + '"/>';
+  tx.slice(1).forEach((v) => { s += '<path d="M' + X(v) + ' ' + M.t + 'V' + OY + '" stroke="var(--rule)" fill="none"/>'; }); ty.slice(1).forEach((v) => { s += '<path d="M' + OX + ' ' + Y(v) + 'H' + (OX + PW) + '" stroke="var(--rule)" fill="none"/>'; });
+  s += '</g><path d="' + line + '" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round" clip-path="url(#neat)"/>';
+  /* the border of a nautical chart doubles as its scale: alternating blocks, five between two labelled values */
+  const bar = (t, P, vert, end) => { const e = [...t, vert ? ym : xm]; let k = 0, o = ''; for (let i = 0; i < e.length - 1; i++) for (let j = 0; j < 5; j++) { const a = P(e[i] + (e[i + 1] - e[i]) * j / 5), b = P(e[i] + (e[i + 1] - e[i]) * (j + 1) / 5); if (k++ % 2 === 0) o += vert ? '<rect x="' + (OX - 6) + '" y="' + b.toFixed(1) + '" width="6" height="' + (a - b).toFixed(1) + '"/>' : '<rect x="' + a.toFixed(1) + '" y="' + OY + '" width="' + (b - a).toFixed(1) + '" height="6"/>'; } return o; };
+  s += '<g fill="var(--ink)">' + bar(tx, X, false) + bar(ty, Y, true) + '</g><path d="M' + (OX - 6) + ' ' + M.t + 'V' + (OY + 6) + 'H' + (OX + PW) + 'M' + OX + ' ' + M.t + 'V' + OY + 'H' + (OX + PW) + '" fill="none" stroke="var(--ink)"/>';
+  tx.slice(1).forEach((v) => { s += '<text x="' + X(v) + '" y="' + (OY + 21) + '" text-anchor="middle">' + fixed(v, 0) + '</text>'; }); ty.slice(1).forEach((v) => { s += '<text x="' + (OX - 11) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + fixed(v / 1000, 0) + 'k</text>'; });
+  s += '<text x="' + (OX - 6) + '" y="' + (M.t - 11) + '">' + tr('Throughput per GPU, tokens/s', '每卡吞吐，token/秒') + '</text><text x="' + (OX + PW) + '" y="' + (M.t - 11) + '" text-anchor="end">' + (slim ? tr('AgentX on MI355X', 'AgentX，MI355X') : tr('AgentX coding-agent traffic on AMD Instinct MI355X', 'AgentX 编程 agent 负载，AMD Instinct MI355X')) + '</text><text x="' + (OX + PW) + '" y="' + (OY + 38) + '" text-anchor="end">' + tr('Speed for each user, tokens/s (P90)', '每个用户的速度，token/秒（P90）') + '</text>';
+  /* title block, on the land no setup reaches */
+  const n = pts.length, hw = pts.filter((p) => p.r).length, busy = [];
+  if (!slim) { const rx = OX + PW - 20, rows = [tr(n + ' setups simulated, ' + hw + ' also measured', '仿真 ' + n + ' 种方案，' + hw + ' 种有真机实测')];
+    s += '<g id="block"><text class="title" x="' + rx + '" y="' + (M.t + 38) + '" text-anchor="end">' + modelName(map.model) + '</text>' + rows.map((r, i) => '<text class="cart" x="' + rx + '" y="' + (M.t + 60 + i * 18) + '" text-anchor="end">' + r + '</text>').join('') + '</g>'; }
+  /* soundings: frontier first, then measured, then the rest; one that would overlap another becomes a dot */
+  const hit = [], put = (x, y, w, h) => { const b = [x - w / 2, y - h / 2, x + w / 2, y + h / 2]; if (busy.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) return false; busy.push(b); return true; };
+  busy.push([OX, OY - 26, OX + R + 104, OY], [OX, OY - R - 26, OX + 100, OY - R - 6]);
+  const offshore = (x, y) => Math.min(...C.map((q) => Math.hypot(q[0] - x, q[1] - y)), Math.abs(C[0][1] - y) + Math.max(0, x - C[0][0]), Math.abs(last[0] - x) + Math.max(0, last[1] - y));
+  const word = (p) => (p.s[2] > LIMIT ? '+' : fixed(p.s[1] / 1000, p.s[1] >= 9950 ? 0 : 1)), wide = (t, z) => t.length * z * .56 + 3;
+  const say = (p, x, y, z, more) => { const slow = p.s[2] > LIMIT, d = offshore(x, y); return '<text class="s' + (p.r || slow ? ' hw' : '') + '"' + (more || '') + ' style="font-size:' + (slow ? z + 2 : z) + 'px;stroke:var(--' + (d < band / 2 ? 'shoal-2' : d < band * 1.23 ? 'shoal-1' : 'water') + ')' + (slow ? ';opacity:.5' : '') + '" x="' + x.toFixed(1) + '" y="' + (y + z * .36).toFixed(1) + '" text-anchor="middle">' + word(p) + '</text>'; };
+  let snd = '', dots = '', shore = '';
+  F.forEach((p, i) => { const x = X(p.s[0]), y = Y(p.s[1]), k = Math.min(C.length - 1, i * 14), a = C[Math.max(0, k - 2)], b = C[Math.min(C.length - 1, k + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, z = fs + 1, w = wide(word(p), z), off = 7 + Math.abs(nx) * w / 2 + Math.abs(ny) * z * .45;
+    hit.push({x, y, p}); shore += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (slim ? 3.4 : 4.2) + '" fill="var(--ink)" stroke="var(--land)" stroke-width="1.5"/>'; busy.push([x - 5, y - 5, x + 5, y + 5]);
+    if (put(x + nx * off, y + ny * off, w, z)) snd += say(p, x + nx * off, y + ny * off, z, ' data-f="' + i + '"'); });
+  pts.filter((p) => !F.includes(p)).sort((a, b) => (!!b.r - !!a.r) || b.s[1] - a.s[1]).forEach((p) => { const x = X(p.s[0]), y = Y(p.s[1]), slow = p.s[2] > LIMIT; hit.push({x, y, p});
+    if (put(x, y, slow ? 11 : wide(word(p), fs), slow ? 11 : fs)) snd += say(p, x, y, fs); else if (put(x, y, 7, 7)) dots += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="1.7" fill="var(--ink-2)"/>'; });
+  s += '<path id="ray" stroke="var(--rose)" stroke-width="1.8" fill="none" pointer-events="none"/>' + dots + snd + shore;
+  /* the rose: a quarter of a compass, because only this quarter means anything here */
+  const arc = (r) => 'M' + OX + ' ' + (OY - r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (OX + r) + ' ' + OY; let rose = '';
+  for (let i = 0; i <= 45; i++) { const a = i * 2 * RAD, len = i % 15 === 0 ? 17 : i % 5 === 0 ? 11 : 6; rose += 'M' + (OX + R * Math.sin(a)).toFixed(1) + ' ' + (OY - R * Math.cos(a)).toFixed(1) + 'L' + (OX + (R - len) * Math.sin(a)).toFixed(1) + ' ' + (OY - (R - len) * Math.cos(a)).toFixed(1); }
+  s += '<path d="' + arc(R) + arc(R - 21) + rose + '" fill="none" stroke="var(--rose)" stroke-width="1.1"/>';
+  s += '<text class="pole" x="' + (OX + 8) + '" y="' + (OY - R - 11) + '">' + tr('more per GPU', '每卡更多') + '</text><text class="pole" x="' + (OX + R + 10) + '" y="' + (OY - 9) + '">' + tr('faster per user', '每人更快') + '</text>';
+  s += '<path class="sector" d="M' + OX + ' ' + OY + 'V' + (OY - R - 24) + 'A' + (R + 24) + ' ' + (R + 24) + ' 0 0 1 ' + (OX + R + 24) + ' ' + OY + 'Z" fill="transparent"/>';
+  const kn = -R + 10.5, kr = slim ? 13 : 16, kw = kr * .62;
+  s += '<g id="needle" pointer-events="none"><path d="M0 0L' + (-R * .055) + ' ' + (-R * .24) + 'L0 ' + (kn + kr + 3) + 'Z" fill="var(--rose)"/><path d="M0 0L' + (R * .055) + ' ' + (-R * .24) + 'L0 ' + (kn + kr + 3) + 'Z" fill="var(--rose-2)"/><path d="M0 ' + (kn - kr) + 'L' + kw + ' ' + kn + 'L0 ' + (kn + kr) + 'L' + -kw + ' ' + kn + 'Z" fill="var(--rose)" stroke="var(--water)" stroke-width="2.5" stroke-linejoin="round"/></g>';
+  if (!map.used) s += '<text class="pole" id="hint" pointer-events="none">' + tr('drag', '拖动') + '</text>';
+  s += '<circle cx="' + OX + '" cy="' + OY + '" r="6" fill="var(--rose)" pointer-events="none"/><g id="mark" pointer-events="none"></g>';
+  box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + tr('Chart of simulated setups for ', '仿真方案图：') + modelName(map.model) + '">' + s + '</svg>';
+  const ang = (x, y) => Math.atan2(x - OX, OY - y) / RAD, th = F.map((p) => ang(X(p.s[0]), Y(p.s[1]))), Ca = C.map((q) => ang(q[0], q[1])), Cr = C.map((q) => Math.hypot(q[0] - OX, OY - q[1]));
+  const reach = (a) => { if (a <= Ca[0]) return (OY - C[0][1]) / Math.cos(a * RAD); const e = Ca.length - 1; if (a >= Ca[e]) return (last[0] - OX) / Math.sin(a * RAD); let i = 1; while (Ca[i] < a) i++; const u = (a - Ca[i - 1]) / (Ca[i] - Ca[i - 1] || 1); return Cr[i - 1] + (Cr[i] - Cr[i - 1]) * u; };
+  const block = $('block') && $('block').getBBox();
+  Object.assign(map, {W, H, OX, OY, PW, PH, T: M.t, R, F, C, th, X, Y, hit, reach, ang, slim, block});
+}
+function turn() { const a = Math.max(0, Math.min(90, map.phi)), to = 'translate(' + map.OX + ' ' + map.OY + ') rotate(' + a.toFixed(2) + ')'; $('needle').setAttribute('transform', to); $('ray').setAttribute('transform', to);
+  const hint = $('hint'), b = (a < 55 ? a + 13 : a - 13) * Math.PI / 180; if (hint) { hint.setAttribute('x', (map.OX + (map.R + 11) * Math.sin(b)).toFixed(1)); hint.setAttribute('y', (map.OY - (map.R + 11) * Math.cos(b) + 4).toFixed(1)); }
+  $('ray').setAttribute('d', 'M0 ' + (-map.R - 1) + 'V' + (-Math.max(map.R + 1, map.reach(a))).toFixed(1)); }
+/* a damped needle: loose on the first swing, firm while somebody steers */
+function swing(k, c) {
+  cancelAnimationFrame(map.raf); const goal = map.th[map.sel];
+  if (CALM.matches) { map.phi = goal; map.vel = 0; return turn(); }
+  let t0 = performance.now();
+  const step = (t) => { let dt = Math.min(.05, (t - t0) / 1000); t0 = t; for (; dt > 0; dt -= .004) { const h = Math.min(dt, .004); map.vel += (k * (goal - map.phi) - c * map.vel) * h; map.phi += map.vel * h; }
+    if (Math.abs(goal - map.phi) < .05 && Math.abs(map.vel) < .5) { map.phi = goal; map.vel = 0; turn(); return; } turn(); map.raf = requestAnimationFrame(step); };
+  map.raf = requestAnimationFrame(step);
+}
+function mark() {
+  const p = map.F[map.sel], c = D.cfg[p.k], x = map.X(p.s[0]), y = map.Y(p.s[1]), g = $('mark'), right = map.OX + map.PW - 8, C = map.C;
+  g.innerHTML = '<circle cx="' + x + '" cy="' + y + '" r="' + (map.slim ? 9 : 11) + '" fill="none" stroke="var(--rose)" stroke-width="2.6"/>' + (map.slim ? '' : '<g><text class="call b">' + setup(c) + '</text><text class="call" y="17">' + gpus(c.g) + tr(', ', '，') + sessions(p.c) + '</text></g>');
+  document.querySelectorAll('#map [data-f]').forEach((e) => { e.style.visibility = +e.dataset.f === map.sel ? 'hidden' : ''; });   // the bearing line would run through it, and the table below gives the value
+  if (map.slim) return;
+  /* the name goes on the land: beside the point if the shore leaves room there, otherwise above it */
+  const w = g.lastChild.getBBox().width, shoreX = (v) => C.reduce((m, q) => (q[1] <= v ? q[0] : m), C[0][0]), shoreY = (v) => { const q = C.find((o) => o[0] >= v); return v < C[0][0] ? C[0][1] : q ? q[1] : C[C.length - 1][1]; };
+  const above = (tx) => [tx, Math.min(shoreY(tx) - 16, y - 20) - 17], beside = (dy) => [Math.max(x + 18, shoreX(y + 25 + dy) + 14), y + 1 + dy], F = map.F.map((o) => [map.X(o.s[0]), map.Y(o.s[1])]);
+  const bad = ([tx, ty]) => (tx + w > right ? 1e4 : 0) + (ty < map.T + 14 ? 1e4 : 0) + 200 * F.filter(([a, b]) => a > tx - 7 && a < tx + w + 7 && b > ty - 20 && b < ty + 28).length + Math.max(0, tx - x - 40);
+  const [tx, ty] = [beside(0), beside(-16), above(Math.min(x - 10, right - w)), beside(14), above(Math.min(x + 14, right - w))].reduce((a, b) => (bad(b) < bad(a) ? b : a));
+  g.lastChild.setAttribute('transform', 'translate(' + tx.toFixed(1) + ' ' + ty.toFixed(1) + ')');
+  const b = map.block; $('block').style.visibility = b && tx < b.x + b.width && tx + w > b.x - 14 && ty - 22 < b.y + b.height && ty + 28 > b.y ? 'hidden' : '';
+}
+function readout() {
+  const p = map.F[map.sel], c = D.cfg[p.k], s = p.s, r = p.r;
+  const row = (name, unit, v, i) => '<tr><th>' + name + (unit ? ' <small>' + unit + '</small>' : '') + '</th><td><b>' + v(s[i]) + '</b></td>' + (r ? '<td>' + v(r[i]) + '</td><td class="off">' + pct((s[i] / r[i] - 1) * 100) + '</td>' : '');
+  const tps = tr('tokens/s', 'token/秒'), rows = [row(tr('Throughput per GPU', '每卡吞吐'), tps, kilo, 1), row(tr('Speed for each user', '每个用户的速度'), tps, speed, 0), row(tr('First token', '首 token'), '', secs, 2)];
+  if (!r) rows[0] += '<td class="none" colspan="2" rowspan="3">' + tr('Not run on hardware yet', '还没有上真机') + '</td>';
+  $('fix').innerHTML = '<div><p class="dim">' + tr('Best setup in this direction', '这个方向上最好的方案') + '</p><h2>' + setup(c) + '</h2><p class="dim">' + gpus(c.g) + tr(', ', '，') + tr(sessions(p.c) + ' at once', '同时 ' + sessions(p.c)) + '</p><div class="gpus">' + gpuRow(c) + '</div></div>'
+    + '<div><table><thead><tr><th></th><th><i class="k"></i>Compass</th>' + (r ? '<th><i class="k hw"></i>' + tr('Hardware', '真机') + '</th><th>' + tr('Off by', '相差') + '</th>' : '<th colspan="2"><i class="k hw"></i>' + tr('Hardware', '真机') + '</th>') + '</tr></thead><tbody>' + rows.map((x) => x + '</tr>').join('') + '</tbody></table>'
+    + (p.store ? '<p class="note">' + tr('In this hardware run the shared KV store failed reads, which delayed the first token.', '这次真机运行里共享 KV 存储读取失败，首 token 因此变慢。') + '</p>' : '')
+    + '<p class="note"><button type="button" class="linkish" id="all-sim">' + tr('All ' + map.hit.length + ' setups as a table', '用表格看全部 ' + map.hit.length + ' 种方案') + '</button></p></div>';
+  $('all-sim').onclick = () => openBook('sim');
+  const b = $('bearing'); b.max = map.F.length - 1; b.value = map.sel; b.setAttribute('aria-label', tr('Direction: from more throughput per GPU to more speed for each user', '方向：从每卡吞吐更高，到每个用户更快'));
+  b.setAttribute('aria-valuetext', setup(c) + ', ' + gpus(c.g) + ', ' + sessions(p.c));
+}
+function pick(i, k = 260, c = 24) { if (i === map.sel) return; map.sel = i; mark(); readout(); swing(k, c); }
+const touched = () => { map.used = true; if ($('hint')) $('hint').remove(); };
+const steer = (a) => pick(map.th.reduce((b, t, i) => (Math.abs(t - a) < Math.abs(map.th[b] - a) ? i : b), 0));
+function chart(first) {   // draw everything for the current model, language and width
+  const was = map.sel; drawMap();
+  if (was < 0 || was >= map.F.length) { const ok = map.F.map((p, i) => i).filter((i) => map.F[i].r && !map.F[i].store); map.sel = (ok.length ? ok : [0]).reduce((b, i) => (Math.abs(map.th[i] - 45) < Math.abs(map.th[b] - 45) ? i : b)); }
+  $('pole-a').textContent = tr('More from each GPU', '每张卡产出更多'); $('pole-b').textContent = tr('Faster for each user', '每个用户更快');
+  $('models').innerHTML = D.models.map((m) => '<button type="button" data-m="' + m.id + '" aria-pressed="' + (m.id === map.model) + '">' + m.name + '</button>').join('');
+  mark(); readout(); if (first) { map.phi = 0; map.vel = 0; turn(); swing(46, 3.6); } else { cancelAnimationFrame(map.raf); map.phi = map.th[map.sel]; map.vel = 0; turn(); }
+}
+$('models').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.dataset.m === map.model) return; map.model = b.dataset.m; map.sel = -1; chart(true); $('models').querySelector('[aria-pressed="true"]').focus({preventScroll: true}); });
+$('bearing').addEventListener('input', (e) => { touched(); pick(+e.target.value); });
+const at = (e) => { const r = $('map').firstElementChild.getBoundingClientRect(), k = map.W / r.width; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; };
+const inPlot = ([x, y]) => x > map.OX - 8 && x < map.OX + map.PW && y > map.T && y < map.OY + 8;
+$('map').addEventListener('pointerdown', (e) => { const q = at(e); if (!inPlot(q) || (e.pointerType !== 'mouse' && !e.target.closest('.sector'))) return; e.preventDefault(); map.drag = true; touched(); $('map').classList.add('steering'); $('map').setPointerCapture(e.pointerId); tip(null); steer(map.ang(...q)); });
+$('map').addEventListener('pointermove', (e) => { const q = at(e); if (map.drag) return steer(map.ang(...q)); if (e.pointerType !== 'mouse') return; let b = null, d = 17; for (const h of map.hit) { const g = Math.hypot(h.x - q[0], h.y - q[1]); if (g < d) { d = g; b = h.p; } } tip(b && setupTip(b), e); });
+['pointerup', 'pointercancel'].forEach((n) => $('map').addEventListener(n, () => { map.drag = false; $('map').classList.remove('steering'); }));
+$('map').addEventListener('click', (e) => { const q = at(e); if (e.pointerType !== 'mouse' && inPlot(q)) steer(map.ang(...q)); });
+$('map').addEventListener('pointerleave', () => tip(null));
+
+/* ---------- tooltip */
+function tip(html, e) { const t = $('tip'); if (!html) { t.hidden = true; return; } t.innerHTML = html; t.hidden = false; const w = t.offsetWidth, h = t.offsetHeight; t.style.left = Math.max(8, Math.min(innerWidth - w - 8, e.clientX + 16)) + 'px'; t.style.top = (e.clientY + h + 24 > innerHeight ? e.clientY - h - 14 : e.clientY + 16) + 'px'; }
+function setupTip(p) { const c = D.cfg[p.k], r = p.r, line = (n, v, i) => '<tr><td>' + n + '</td><td>' + v(p.s[i]) + '</td>' + (r ? '<td>' + v(r[i]) + '</td>' : '') + '</tr>';
+  return '<b>' + setup(c) + '</b> ' + c.t + '<br>' + gpus(c.g) + tr(', ', '，') + sessions(p.c) + '<table>' + (r ? '<tr><td></td><td>Compass</td><td>' + tr('Hardware', '真机') + '</td></tr>' : '') + line(tr('Per GPU', '每卡吞吐'), kilo, 1) + line(tr('Per user', '每个用户'), speed, 0) + line(tr('First token', '首 token'), secs, 2) + '</table>'; }
+
+/* ---------- the deviation card */
+const graded = D.pts.filter((p) => p.e).concat([D.rejected]);
+function card() {
+  $('tally').textContent = tr(D.within + ' of ' + D.graded, D.graded + ' 个里有 ' + D.within + ' 个');
+  $('all-graded').textContent = tr('All ' + D.graded + ' as a table', '用表格看全部 ' + D.graded + ' 个');
+  const names = [tr('Throughput per GPU', '每卡吞吐'), tr('First token, P90', '首 token，P90'), tr('Time per token, P90', '每 token 耗时，P90')], root = $('panels'), wide = matchMedia('(min-width: 1081px)').matches;
+  root.innerHTML = names.map((n, j) => '<div><h3>' + n + '</h3><p>' + tr('Median error ', '误差中位数 ') + fixed(median(graded.map((p) => Math.abs(p.e[j]))), 1) + '%</p></div>').join('');
+  [...root.children].forEach((el, j) => {
+    const W = el.clientWidth, named = !wide || j === 0, tight = !wide && W < 560, left = tight || !named ? 8 : 168, count = (m) => graded.filter((p) => D.cfg[p.k].m === m.id).length, tall = D.models.map((m) => Math.round(tight ? 54 + 1.9 * count(m) : 46 + 2.1 * count(m))), H = tall.reduce((a, b) => a + b, 34), x = (v) => left + (v + 13) / 26 * (W - left - 8), foot = H - 34;
+    let s = '<rect x="' + x(-10) + '" width="' + (x(10) - x(-10)) + '" y="0" height="' + foot + '" fill="var(--water)"/>';
+    [-10, 10].forEach((v) => { s += '<path d="M' + x(v) + ' 0V' + foot + '" stroke="var(--ink-2)" stroke-width="1.5" stroke-dasharray="6 4"/>'; }); s += '<path d="M' + x(0) + ' 0V' + foot + '" stroke="var(--ink)"/>';
+    [[-10, '−10%'], [0, '0'], [10, '+10%']].forEach(([v, t]) => { s += '<text x="' + x(v) + '" y="' + (foot + 18) + '" text-anchor="middle">' + t + '</text>'; });
+    s += '<text x="' + (x(-5)) + '" y="' + (foot + 18) + '" text-anchor="middle">' + tr('too low', '偏低') + '</text><text x="' + x(5) + '" y="' + (foot + 18) + '" text-anchor="middle">' + tr('too high', '偏高') + '</text>';
+    D.models.forEach((m, i) => { const y0 = tall.slice(0, i).reduce((a, b) => a + b, 0), cy = y0 + (tall[i] + (tight ? 20 : 0)) / 2, own = graded.filter((p) => D.cfg[p.k].m === m.id), put = [];
+      if (i) s += '<path d="M' + (tight || named ? 0 : left) + ' ' + y0 + 'H' + W + '" stroke="var(--rule)"/>';
+      if (named || tight) s += tight ? '<text class="m" x="0" y="' + (y0 + 19) + '" style="paint-order:stroke;stroke:var(--paper);stroke-width:5px">' + m.name + '</text>' : '<text class="m" x="0" y="' + (cy - 1) + '">' + m.name + '</text><text x="0" y="' + (cy + 16) + '">' + tr(own.length + ' setups', own.length + ' 个') + '</text>';
+      own.map((p) => [p.e[j], p]).sort((a, b) => Math.abs(a[0]) - Math.abs(b[0])).forEach(([v, p]) => { const id = graded.indexOf(p);
+        if (Math.abs(v) > 10) { const k = put.filter((q) => q.far === Math.sign(v)).length, dy = own.filter((q) => Math.abs(q.e[j]) > 10).length > 1 ? (k ? 10 : -10) : 5, px = x(Math.sign(v) * 11.6); put.push({far: Math.sign(v)});
+          s += '<circle data-g="' + id + '" cx="' + px + '" cy="' + (cy + dy) + '" r="4.6" fill="none" stroke="var(--ink)" stroke-width="2"/><text class="out" x="' + px + '" y="' + (cy + dy + (dy > 0 ? 18 : -10)) + '" text-anchor="middle">' + pct(v, 0) + '</text>'; return; }
+        const px = x(v), near = put.filter((q) => q.x !== undefined && Math.abs(q.x - px) < 8.6), dy = [0, ...near.flatMap((q) => { const g = Math.sqrt(8.6 ** 2 - (q.x - px) ** 2) + .01; return [q.y - g, q.y + g]; })].sort((a, b) => Math.abs(a) - Math.abs(b)).find((o) => near.every((q) => Math.hypot(q.x - px, q.y - o) >= 8.6)); put.push({x: px, y: dy});
+        s += '<circle data-g="' + id + '" cx="' + px.toFixed(1) + '" cy="' + (cy + dy).toFixed(1) + '" r="4.2" fill="var(--ink)" stroke="var(--water)" stroke-width=".9"/>'; }); });
+    el.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + names[j] + '">' + s + '</svg>');
+  });
+}
+$('panels').addEventListener('pointermove', (e) => { const g = e.target.closest('[data-g]'); if (!g) return tip(null); const p = graded[+g.dataset.g], c = D.cfg[p.k]; tip(p.s && p.s[1] !== null ? setupTip(p).replace('<b>', '<b>' + modelName(c.m) + '</b><br><b>') : '<b>' + modelName(c.m) + '</b><br>' + setup(c) + ' ' + c.t + '<br>' + gpus(c.g) + tr(', ', '，') + sessions(p.c) + '<table>' + [tr('Throughput', '吞吐'), tr('First token', '首 token'), tr('Time per token', '每 token 耗时')].map((n, i) => '<tr><td>' + n + '</td><td>' + pct(p.e[i]) + '</td></tr>').join('') + '</table>', e); });
+$('panels').addEventListener('pointerleave', () => tip(null));
+
+/* ---------- tables behind the figures */
+function openBook(kind) {
+  const all = kind === 'graded', list = all ? graded : ptsOf(map.model).sort((a, b) => b.s[1] - a.s[1]), h = (t, r) => '<th' + (r ? ' class="r"' : '') + '>' + t + '</th>', d = (t) => '<td class="r">' + t + '</td>', dash = '–';
+  $('book-h').textContent = all ? tr('Simulated and measured: ' + D.graded + ' setups', '既有仿真也有实测的 ' + D.graded + ' 种方案') : modelName(map.model); $('book-x').textContent = tr('Close', '关闭');
+  const head = (all ? h(tr('Model', '模型')) : '') + h(tr('Setup', '方案')) + h(tr('Layout', '并行方式')) + h(tr('GPUs', '卡数'), 1) + h(tr('Sessions', '会话数'), 1) + (all ? h(tr('Throughput error', '吞吐误差'), 1) + h(tr('First token error', '首 token 误差'), 1) + h(tr('Time per token error', '每 token 耗时误差'), 1) : h(tr('Tokens/s per GPU', '每卡 token/秒'), 1) + h(tr('measured', '实测'), 1) + h(tr('Tokens/s per user', '每用户 token/秒'), 1) + h(tr('measured', '实测'), 1) + h(tr('First token', '首 token'), 1) + h(tr('measured', '实测'), 1));
+  $('book-t').innerHTML = '<table><thead><tr>' + head + '</tr></thead><tbody>' + list.map((p) => { const c = D.cfg[p.k]; return '<tr>' + (all ? '<td>' + modelName(c.m) + '</td>' : '') + '<td>' + setup(c) + '</td><td>' + c.t + '</td>' + d(c.g) + d(fixed(p.c, 0)) + (all ? p.e.map((v) => d(pct(v))).join('') : d(fixed(p.s[1], 0)) + d(p.r ? fixed(p.r[1], 0) : dash) + d(speed(p.s[0])) + d(p.r ? speed(p.r[0]) : dash) + d(secs(p.s[2])) + d(p.r ? secs(p.r[2]) : dash)) + '</tr>'; }).join('') + '</tbody></table>';
+  $('book').showModal(); $('book-t').scrollTop = 0;
+}
+$('all-graded').onclick = () => openBook('graded'); $('book-x').onclick = () => $('book').close(); $('book').addEventListener('click', (e) => { if (e.target === $('book')) $('book').close(); });
+
+/* ---------- words that scripts write */
+const GUIDE = 'https://github.com/jgong5/ATOM/blob/feature/atomcompass_new/scripts/compass/USER_QUICKSTART.md';
+function words() {
+  document.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === LANG)));
+  $('prompt').innerHTML = tr('Set up Compass from this guide, run its example, then open report.html and explain the result to me: ', '按这份说明装好 Compass，跑通里面的示例，然后打开 report.html，把结论讲给我：') + GUIDE.replace(/([^:/])\/(?=\w)/g, '$1/<wbr>'); $('copy').textContent = tr('Copy', '复制');
+  const cells = (name, p, f) => '<div><em>' + name + '</em>' + '<i class="p"></i>'.repeat(p) + '<i class="f"></i>'.repeat(f) + '<i class="d"></i>'.repeat(8) + '</div>';
+  document.querySelectorAll('[data-cells]').forEach((el) => { el.innerHTML = cells(tr('Recipe', 'Recipe'), 4, 0) + cells('Compass', 2, 2); });
+}
+$('copy').onclick = async () => { const b = $('copy'), done = (t) => { b.textContent = t; setTimeout(() => { b.textContent = tr('Copy', '复制'); }, 1800); };
+  try { await navigator.clipboard.writeText($('prompt').textContent); done(tr('Copied', '已复制')); } catch (err) { const r = document.createRange(); r.selectNodeContents($('prompt')); const g = getSelection(); g.removeAllRanges(); g.addRange(r); done(tr('Selected, press Ctrl+C', '已选中，按 Ctrl+C')); } };
+document.querySelector('.lang').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.dataset.lang === LANG) return; LANG = b.dataset.lang; document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en'; try { localStorage.setItem('compass-lang', LANG); } catch (err) { /* no storage */ }
+  const u = new URL(location.href); if (LANG === 'zh') u.searchParams.set('lang', 'zh'); else u.searchParams.delete('lang'); try { history.replaceState(null, '', u); } catch (err) { /* opened from disk */ } words(); chart(false); card(); });
+
+words(); chart(true); card();
+let seen = innerWidth, wait = 0; addEventListener('resize', () => { if (innerWidth === seen) return; seen = innerWidth; clearTimeout(wait); wait = setTimeout(() => { chart(false); card(); }, 120); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { mark(); card(); });
+})();
+</script>
+</body>
+</html>
