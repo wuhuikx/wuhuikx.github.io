@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compass: optimize LLM serving before deployment</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="#overview">Compass</a>
+    <nav aria-label="Main">
+      <a href="#overview">Overview</a>
+      <a href="#explore">Explore</a>
+      <a href="#cases">Results</a>
+      <a href="#accuracy">Accuracy</a>
+      <a href="#capabilities">Capabilities</a>
+      <a data-doc href="https://github.com/wuhuikx/LLM-Booster/blob/main/dashboard/compass/README.md" target="_blank" rel="noopener">Documentation</a>
+      <a class="tech" href="../index.html">Technical Dashboard</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" id="overview">
+    <div class="wrap herogrid">
+      <div>
+        <h1>Optimize LLM Serving Before Deployment</h1>
+        <p class="lead">Simulate workloads, explore deployment configurations, and discover better performance with fewer GPU experiments.</p>
+        <p class="actions">
+          <a class="btn primary" href="#explore">Explore Simulations</a>
+          <a class="btn" href="#cases">View Optimization Cases</a>
+        </p>
+      </div>
+      <div class="proof" id="proof"></div>
+    </div>
+    <div class="wrap"><div class="stats" id="stats"></div></div>
+  </section>
+
+  <section class="wrap" id="explore">
+    <div class="panel">
+      <h2>Explore Compass results</h2>
+      <div class="steps" id="steps"></div>
+      <p class="notice" id="notice" role="status"></p>
+      <div id="results"></div>
+    </div>
+  </section>
+
+  <section class="wrap" id="cases">
+    <h2>Validated results</h2>
+    <p class="sub">Predicted by Compass, then measured on hardware.</p>
+    <div class="grid cases" id="validated"></div>
+    <h2 class="second">Optimization opportunities</h2>
+    <p class="sub">Predicted by Compass. Not measured yet.</p>
+    <div class="grid cases" id="opportunities"></div>
+  </section>
+
+  <section class="wrap" id="accuracy">
+    <h2>How close is the simulation to hardware?</h2>
+    <p class="sub">Each dot is one deployment at one concurrency. On the line, simulation equals measurement; the band is ±10%.</p>
+    <div class="toggle" id="metric" role="group" aria-label="Metric"></div>
+    <div id="parity"></div>
+  </section>
+
+  <section class="wrap" id="capabilities">
+    <h2>What Compass does</h2>
+    <div class="grid three">
+      <article><h3>Performance Prediction</h3><p>Estimate throughput and latency for a model, a load and a GPU layout before running it.</p></article>
+      <article><h3>Configuration Optimization</h3><p>Compare parallel layouts, prefill/decode ratios and concurrency, then test only the best candidates.</p></article>
+      <article><h3>GPU-Efficient Experimentation</h3><p>After a one-time calibration, simulations run on CPU, many at once, while GPUs do other work.</p></article>
+    </div>
+  </section>
+
+  <section class="wrap" id="quickstart">
+    <h2>Go deeper</h2>
+    <div class="grid three">
+      <a class="tile" href="../index.html"><b>Open Technical Dashboard</b><span>Full curves, accuracy tables and layout search.</span></a>
+      <a class="tile" data-doc href="https://github.com/wuhuikx/LLM-Booster/blob/main/dashboard/compass/README.md" target="_blank" rel="noopener"><b>View Documentation</b><span>Methods and calibration, in Chinese. Access required.</span></a>
+      <a class="tile" href="https://github.com/wuhuikx/LLM-Booster/issues/791" target="_blank" rel="noopener"><b>Run Simulation</b><span>Runs from the command line. Start at the project tracker. Access required.</span></a>
+    </div>
+    <details class="labels"><summary>What the validation labels mean</summary><dl class="legend" id="legend"></dl></details>
+  </section>
+</main>
+
+<footer><div class="wrap" id="foot"></div></footer>
+
+<dialog id="detail" aria-labelledby="dtitle"></dialog>
+
+<script src="data.js"></script>
+<script src="logic.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
