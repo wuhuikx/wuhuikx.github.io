@@ -241,7 +241,7 @@ dialog::backdrop { background: rgb(8 22 30 / .6); } dialog header { display: fle
     </div>
     <div class="key">
       <dl>
-        <dt class="snd">173</dt><dd><span class="en">A simulated setup. The number is its throughput per GPU in thousands of tokens per second, input and output together.</span><span class="zh">一种仿真过的方案。数字是每卡吞吐，单位千 token/秒，输入和输出合计。</span></dd>
+        <dt class="snd">173</dt><dd><span class="en">A simulated setup. The number is its throughput per GPU in thousands of tokens per second, input and output together. A small dot is a setup whose number did not fit.</span><span class="zh">一种仿真过的方案。数字是每卡吞吐，单位千 token/秒，输入和输出合计。小圆点是放不下数字的方案。</span></dd>
         <dt class="snd hw">173</dt><dd><span class="en">Measured on hardware as well.</span><span class="zh">真机上也测过。</span></dd>
         <dt><svg viewBox="0 0 34 12" width="34" height="12" aria-hidden="true"><path d="M0 6h34" stroke="var(--ink)" stroke-width="1.6"/><circle cx="17" cy="6" r="4.2" fill="var(--ink)" stroke="var(--paper)" stroke-width="1.5"/></svg></dt><dd><span class="en">The shoreline. No setup gets past it and still answers within 5&nbsp;s.</span><span class="zh">岸线。越过它的方案，首 token 都超过 5 秒。</span></dd>
         <dt class="snd hw">+</dt><dd><span class="en">Too slow to answer. More than one request in ten waits over 5&nbsp;s for its first token.</span><span class="zh">响应太慢。超过一成的请求要等 5 秒以上才出首 token。</span></dd>
