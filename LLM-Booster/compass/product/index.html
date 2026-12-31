@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Compass Performance Status</title>
+<title>Compass Performance Explorer</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -13,8 +13,9 @@
   <div class="wrap bar">
     <a class="brand" href="#status">Compass</a>
     <div class="view-tabs" role="tablist" aria-label="Page view">
-      <button type="button" role="tab" data-view="status" aria-selected="true">Performance Status</button>
-      <button type="button" role="tab" data-view="guide" aria-selected="false">Capabilities &amp; Guide</button>
+      <button type="button" role="tab" data-view="status" aria-selected="true">Performance</button>
+      <button type="button" role="tab" data-view="accuracy" aria-selected="false">Accuracy &amp; Cases</button>
+      <button type="button" role="tab" data-view="guide" aria-selected="false">Ask Agent &amp; Guide</button>
     </div>
     <nav aria-label="Main">
       <a data-doc href="https://github.com/wuhuikx/LLM-Booster/blob/main/dashboard/compass/README.md" target="_blank" rel="noopener">Documentation</a>
@@ -25,27 +26,34 @@
 
 <main id="main">
   <div id="view-status" data-panel="status">
-    <section class="hero status-hero" id="status">
+    <section class="hero status-strip" id="status">
       <div class="wrap status-head">
         <div>
-          <h1>Compass Performance Status</h1>
-          <p class="lead">Direct view of hardware-validated simulation accuracy, model throughput, and configuration trade-offs.</p>
+          <h1>Compass Performance Explorer</h1>
+          <p class="lead">Measured vs. simulated serving performance across platforms, models, and workloads.</p>
         </div>
         <p class="status-meta" id="status-meta"></p>
       </div>
-      <div class="wrap"><div class="stats" id="stats"></div></div>
     </section>
 
     <section class="wrap" id="explore">
       <div class="panel">
-        <div class="panel-head">
-          <h2>Model &amp; Configuration Explorer</h2>
-          <p class="sub">Select a platform, model, and workload to inspect measured vs. simulated performance.</p>
-        </div>
         <div class="steps" id="steps"></div>
         <p class="notice" id="notice" role="status"></p>
         <div id="results"></div>
       </div>
+    </section>
+  </div>
+
+  <div id="view-accuracy" data-panel="accuracy" hidden>
+    <section class="hero status-hero">
+      <div class="wrap status-head">
+        <div>
+          <h1>Simulation Accuracy &amp; Validated Cases</h1>
+          <p class="lead">Hardware validation error across all measured points, plus end-to-end optimization gains.</p>
+        </div>
+      </div>
+      <div class="wrap"><div class="stats" id="stats"></div></div>
     </section>
 
     <section class="wrap" id="accuracy">
@@ -66,13 +74,33 @@
   </div>
 
   <div id="view-guide" data-panel="guide" hidden>
+    <section class="wrap" id="agent">
+      <div class="agent-box">
+        <div class="agent-head">
+          <h2>Ask Compass Agent <span class="badge simulated-only">Roadmap preview</span></h2>
+          <p class="sub">Describe your hardware, model, and traffic in plain language. Planned integration with FDE Assistant to reuse existing simulations and trigger new runs on demand.</p>
+        </div>
+        <div class="agent-examples">
+          <span>Try an example:</span>
+          <button type="button" class="chip" data-prompt="I have 64 MI355X GPUs and want to deploy DeepSeek-V4.1-Flash for coding-agent traffic. What P/D ratio and parallelism should I use?">64× MI355X · DeepSeek-V4.1-Flash</button>
+          <button type="button" class="chip" data-prompt="For MiniMax-M3.1-Flash on MI355X at concurrency 240, what is the current bottleneck and best layout?">MI355X · MiniMax-M3.1-Flash c240</button>
+        </div>
+        <form id="agent-form" class="agent-form">
+          <label class="sr" for="agent-input">Describe your deployment scenario</label>
+          <textarea id="agent-input" rows="2" placeholder="e.g., I have 64 MI355X GPUs and want to deploy DeepSeek-V4.1-Flash for coding-agent traffic. What configuration should I use?"></textarea>
+          <button type="submit" class="btn primary">Preview Agent Flow</button>
+        </form>
+        <div id="agent-reply" class="agent-reply" hidden></div>
+      </div>
+    </section>
+
     <section class="hero" id="overview">
       <div class="wrap herogrid">
         <div>
           <h1>Optimize LLM Serving Before Deployment</h1>
           <p class="lead">Simulate workloads, explore deployment configurations, and discover better performance with fewer GPU experiments.</p>
           <p class="actions">
-            <button type="button" class="btn primary" data-view="status">Open Performance Status</button>
+            <button type="button" class="btn primary" data-view="status">Open Performance Explorer</button>
             <a class="btn" href="#quickstart">How to Run</a>
           </p>
         </div>
@@ -106,7 +134,7 @@
 <dialog id="detail" aria-labelledby="dtitle"></dialog>
 
 <script src="data.js"></script>
-<script src="logic.js"></script>
-<script src="app.js"></script>
+<script src="logic.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

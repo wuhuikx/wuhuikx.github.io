@@ -65,11 +65,17 @@
   // ---- explorer
   let state = L.parse(D, location.hash), shown = [], note = '';
   function steps() {
-    const chip = (key, id, name, sub) => '<button type="button" data-pick="' + key + '" data-value="' + esc(id) + '" aria-pressed="' + (state[key] === id) + '">' + esc(name) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</button>';
-    const step = (n, title, body) => '<div class="step" role="group" aria-label="' + title + '"><h3><i>' + n + '</i>' + title + '</h3><div>' + (body || '<p class="sub">Nothing published</p>') + '</div></div>';
-    $('steps').innerHTML = step(1, 'GPU platform', D.platforms.map((p) => chip('platform', p.id, p.name.replace('AMD Instinct ', ''), L.modelsOf(D, p.id).length ? '' : 'No results yet')).join(''))
-      + step(2, 'Model', L.modelsOf(D, state.platform).map((m) => chip('model', m.id, m.name)).join(''))
-      + step(3, 'Workload', state.model ? L.loadsOf(D, state.model).map((w) => chip('workload', w.id, w.name)).join('') : '');
+    const sel = (n, key, title, opts) => {
+      const id = 'pick-' + key;
+      const body = opts.length
+        ? '<select id="' + id + '" data-pick="' + key + '">' + opts.map((o) => '<option value="' + esc(o.id) + '"' + (state[key] === o.id ? ' selected' : '') + '>' + esc(o.label) + '</option>').join('') + '</select>'
+        : '<select id="' + id + '" disabled><option>No results published</option></select>';
+      return '<div class="step"><label for="' + id + '"><i>' + n + '</i>' + title + '</label>' + body + '</div>';
+    };
+    const plats = D.platforms.map((p) => ({id: p.id, label: p.name.replace('AMD Instinct ', '') + (L.modelsOf(D, p.id).length ? '' : ' (No results yet)')}));
+    const mods = L.modelsOf(D, state.platform).map((m) => ({id: m.id, label: m.name}));
+    const loads = state.model ? L.loadsOf(D, state.model).map((w) => ({id: w.id, label: w.name})) : [];
+    $('steps').innerHTML = sel(1, 'platform', 'GPU platform', plats) + sel(2, 'model', 'Model', mods) + sel(3, 'workload', 'Workload', loads);
   }
   const ticks = (hi) => { const p = Math.pow(10, Math.floor(Math.log10(hi))), s = [.1, .2, .5, 1, 2, 5].map((m) => m * p).find((x) => hi / x <= 5), a = []; for (let v = 0; v <= hi * 1.0001; v += s) a.push(v); return a; };
   const short = (v) => (v >= 1000 ? fmt(v / 1000, v % 1000 ? 1 : 0) + 'k' : String(+v.toPrecision(2)));
@@ -190,17 +196,33 @@
     if (focus) { const el = [...document.querySelectorAll('button[data-pick="' + focus + '"]')].find((x) => x.dataset.value === state[focus]); if (el) el.focus({preventScroll: true}); }
   }
   function setView(v) {
-    const k = v === 'guide' ? 'guide' : 'status';
+    const k = v === 'guide' || v === 'accuracy' ? v : 'status';
     $('view-status').hidden = k !== 'status';
+    $('view-accuracy').hidden = k !== 'accuracy';
     $('view-guide').hidden = k !== 'guide';
     document.querySelectorAll('[role="tab"][data-view]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === k)));
   }
+  document.addEventListener('change', (ev) => {
+    const s = ev.target.closest('select[data-pick]');
+    if (!s) return;
+    const c = L.choose(D, state, s.dataset.pick, s.value);
+    go(c.state, c.note, s.dataset.pick);
+  });
+  document.addEventListener('submit', (ev) => {
+    if (ev.target.id !== 'agent-form') return;
+    ev.preventDefault();
+    const q = ($('agent-input').value || '').trim();
+    const r = $('agent-reply');
+    r.hidden = false;
+    r.innerHTML = '<b>Preview only (not connected to live backend yet):</b> ' + (q ? 'Compass Agent would parse “' + esc(q) + '”, check calibrated simulations first, run any missing CPU simulations, and return ranked configurations.' : 'Enter a scenario or click an example above.');
+  });
   document.addEventListener('click', (ev) => {
     if (ev.target === $('detail')) { $('detail').close(); return; }
-    const t = ev.target.closest('[data-case],[data-row],[data-close],[data-stat],[data-pick],[data-metric],[data-reset],[data-view]'), d = t && t.dataset;
-    if (!t) return;
+    const t = ev.target.closest('[data-case],[data-row],[data-close],[data-stat],[data-pick],[data-metric],[data-reset],[data-view],[data-prompt]'), d = t && t.dataset;
+    if (!t || t.tagName === 'SELECT') return;
     if ('close' in d) $('detail').close();
     else if (d.view) { setView(d.view); history.replaceState(null, '', '#' + d.view); window.scrollTo({top: 0}); }
+    else if (d.prompt) { $('agent-input').value = d.prompt; $('agent-form').dispatchEvent(new Event('submit', {cancelable: true, bubbles: true})); }
     else if (d.case) caseView(byId(D.cases, d.case));
     else if (d.row) pointView(shown[+d.row]);
     else if (d.stat) statView(d.stat);
@@ -210,7 +232,8 @@
   });
   function route() {
     const h = location.hash;
-    if (h === '#guide' || h === '#overview' || h === '#capabilities' || h === '#quickstart') { setView('guide'); return; }
+    if (h === '#guide' || h === '#overview' || h === '#capabilities' || h === '#quickstart' || h === '#agent') { setView('guide'); return; }
+    if (h === '#accuracy' || h === '#cases') { setView('accuracy'); return; }
     setView('status');
     if (!h.startsWith('#explore?')) return;
     state = L.parse(D, h); note = '';
@@ -219,7 +242,7 @@
   }
   window.addEventListener('hashchange', route);
 
-  $('status-meta').textContent = 'Updated ' + S.source.asOf + ' · commit ' + S.source.commit.slice(0, 8);
+  if ($('status-meta')) $('status-meta').textContent = 'Updated ' + S.source.asOf + ' · commit ' + S.source.commit.slice(0, 8);
   $('legend').innerHTML = Object.keys(L.LABELS).map((k) => '<div><dt>' + badge(k) + '</dt><dd>' + esc(L.LABELS[k]) + '</dd></div>').join('');
   $('foot').innerHTML = '<p>Results as of ' + esc(S.source.asOf) + '. Generated from <a href="../index.html">the technical dashboard</a>, commit ' + esc(S.source.commit.slice(0, 12)) + '. Loads are AgentX multi-turn agentic traffic.</p>';
   hero(); stats(); cases(); parity(); results(); route();
