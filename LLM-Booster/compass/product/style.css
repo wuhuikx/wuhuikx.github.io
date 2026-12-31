@@ -130,7 +130,17 @@ dialog::backdrop { background: rgb(10 25 30 / .55); } dialog h3 { margin-top: 20
 .agent-examples .chip:hover { border-color: var(--accent); color: var(--accent); }
 .agent-form { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
 .agent-form textarea { flex: 1 1 360px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: .95rem; resize: vertical; background: #fff; color: var(--ink); }
-.agent-reply { margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: #fff; border: 1px solid var(--line); font-size: .93rem; }
+.agent-reply { margin-top: 14px; padding: 14px 16px; border-radius: 8px; background: #fff; border: 1px solid var(--line); font-size: .93rem; }
+.agent-reply p { margin: 6px 0; }
+.agent-reply .agent-h { font-weight: 700; margin-top: 14px; color: var(--deep); }
+.agent-reply ul.detected { list-style: none; padding: 0; margin: 8px 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.agent-reply ul.detected li { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; background: var(--soft); }
+.agent-reply ul.detected span { display: block; color: var(--muted); font-size: .8rem; }
+.agent-reply ul.detected em { color: var(--muted); font-style: normal; font-weight: 400; }
+.agent-reply ol.flow { margin: 8px 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 6px; }
+.agent-reply ol.flow li { counter-increment: s; display: flex; gap: 10px; align-items: baseline; }
+.agent-reply ol.flow li::before { content: counter(s); flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--deep); color: #fff; font-size: .78rem; font-weight: 600; display: grid; place-items: center; }
+@media (max-width: 960px) { .agent-reply ul.detected { grid-template-columns: 1fr 1fr; } }
 .status-hero { padding: 28px 0 40px; }
 .status-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
 .status-head h1 { font-size: clamp(1.7rem, 3vw, 2.3rem); margin-bottom: 6px; }

@@ -252,13 +252,48 @@
     const c = L.choose(D, state, s.dataset.pick, s.value);
     go(c.state, c.note, s.dataset.pick);
   });
+  // Preview of the agent flow. It reads the request with simple keyword rules and checks the published data. It does not run anything.
+  const FLOW = [
+    'Read the request: GPU platform, model, GPU count, workload',
+    'Look up calibrated simulations for that model and platform',
+    'Run any missing CPU simulations (many at once, no GPU needed)',
+    'Rank candidate layouts (parallelism, P/D ratio, concurrency) by throughput per GPU and P90 latency',
+    'Return the top options, each with its validation status'];
+  function readRequest(q) {
+    const t = q.toLowerCase(), o = {};
+    o.platform = D.platforms.find((p) => t.includes(p.id.toLowerCase())) || null;
+    o.model = D.models.find((m) => t.includes(m.name.toLowerCase())) || null;
+    // "64 MI355X GPUs" or "64 GPUs" or "64卡". The number must not be part of a name like MI355X.
+    const n = t.match(/(?<![a-z\d.])(\d+)\s*(?:x|×|\*)?\s*(?:[a-z\d.-]+\s+)?(?:gpus?|卡)/);
+    o.gpus = n ? n[1] : null;
+    o.workload = /disaggregat|p\/d|pd分离|pd 分离|prefill|decode/.test(t) ? D.workloads.find((w) => w.id === 'pd') : null;
+    return o;
+  }
+  function flowHtml(q) {
+    const o = readRequest(q), li = (k, v) => '<li><span>' + k + '</span><b>' + (v ? esc(v) : '<em>not stated</em>') + '</b></li>';
+    let note = '';
+    if (o.model) {
+      const n = D.configs.filter((c) => c.model === o.model.id).length;
+      const on = o.platform ? o.model.platform === o.platform.id : true;
+      note = on
+        ? '<p class="sub">' + esc(o.model.name) + ' has ' + n + ' configuration' + (n === 1 ? '' : 's') + ' on the published dashboard, so the agent would start from those.</p>'
+        : '<p class="sub">' + esc(o.model.name) + ' has no published results on ' + esc(o.platform.name) + ' yet. The agent would say so and offer simulation-only layouts instead.</p>';
+    } else if (o.platform || o.gpus) {
+      note = '<p class="sub">No model matched a published model name. Use the name as listed in the Performance page.</p>';
+    }
+    return '<p class="agent-h">What the agent reads from your request</p>'
+      + '<ul class="detected">' + li('GPU platform', o.platform && o.platform.name) + li('Model', o.model && o.model.name) + li('GPUs', o.gpus) + li('Workload', o.workload && o.workload.name) + '</ul>'
+      + note
+      + '<p class="agent-h">Flow</p><ol class="flow">' + FLOW.map((s) => '<li>' + esc(s) + '</li>').join('') + '</ol>'
+      + '<p class="sub">Preview only. Steps are shown but nothing runs yet; the live backend is not connected.</p>';
+  }
   document.addEventListener('submit', (ev) => {
     if (ev.target.id !== 'agent-form') return;
     ev.preventDefault();
     const q = ($('agent-input').value || '').trim();
     const r = $('agent-reply');
     r.hidden = false;
-    r.innerHTML = '<b>Preview only (not connected to live backend yet):</b> ' + (q ? 'Compass Agent would parse “' + esc(q) + '”, check calibrated simulations first, run any missing CPU simulations, and return ranked configurations.' : 'Enter a scenario or click an example above.');
+    r.innerHTML = q ? flowHtml(q) : '<b>Enter a request or click an example above.</b>';
   });
   document.addEventListener('click', (ev) => {
     if (ev.target === $('detail')) { $('detail').close(); return; }
