@@ -122,6 +122,7 @@ dialog::backdrop { background: rgb(10 25 30 / .55); } dialog h3 { margin-top: 20
 .step select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .step label { display: block; font-size: .9rem; font-weight: 600; margin-bottom: 6px; color: var(--ink); }
 .step label i { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--deep); color: #fff; font-style: normal; font-size: .78rem; margin-right: 6px; }
+.acc-steps { margin: 16px 0 18px; }
 .agent-box { border: 1px solid var(--line); border-radius: 12px; padding: 24px; background: var(--soft); margin-bottom: 32px; }
 .agent-head h2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
 .agent-examples { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0 12px; font-size: .9rem; color: var(--muted); }

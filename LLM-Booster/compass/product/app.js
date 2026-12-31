@@ -49,6 +49,13 @@
   }
 
   // ---- cases
+  const acc = {platform: '', model: '', workload: ''};
+  function matchCase(c) {
+    if (acc.platform && c.platform !== acc.platform) return false;
+    if (acc.model) { const m = byId(D.models, acc.model); if (!m || c.model !== m.name) return false; }
+    if (acc.workload) { const w = byId(D.workloads, acc.workload); if (!w || c.workload !== w.name) return false; }
+    return true;
+  }
   function cases() {
     const card = (c) => {
       const max = Math.max(c.before.thr, c.after.thr), bar = (n, s, k) => '<div class="tbar ' + k + '"><span>' + n + ' · ' + (s.text || s.gpus + ' GPUs') + '</span><i style="width:' + (s.thr / max * 100).toFixed(1) + '%"></i><b>' + fmt(s.thr, 0) + '</b></div>';
@@ -58,8 +65,10 @@
         + '<div class="bars">' + bar('Before', c.before, 'b') + bar('After', c.after, 'a') + '<small>Tokens per second per GPU</small></div>'
         + '<p class="cond">' + esc(c.short) + '</p><button type="button" class="btn small" data-case="' + esc(c.id) + '" aria-label="Explore case: ' + esc(c.model) + '">Explore case</button></article>';
     };
-    $('validated').innerHTML = D.cases.filter((c) => c.gain !== null).map(card).join('');
-    $('opportunities').innerHTML = D.cases.filter((c) => c.gain === null).map(card).join('');
+    const val = D.cases.filter((c) => c.gain !== null && matchCase(c));
+    const opp = D.cases.filter((c) => c.gain === null && matchCase(c));
+    $('validated').innerHTML = val.length ? val.map(card).join('') : '<p class="sub">No validated cases match the current filter.</p>';
+    $('opportunities').innerHTML = opp.length ? opp.map(card).join('') : '<p class="sub">No optimization opportunities match the current filter.</p>';
   }
 
   // ---- explorer
@@ -144,9 +153,34 @@
   // ---- accuracy
   const METRICS = {thr: ['Throughput', 'tokens/s per GPU'], ttft90: ['P90 TTFT', 's'], tpot90: ['P90 TPOT', 'ms']};
   let metric = 'thr';
+  function accSteps() {
+    const sel = (n, key, title, opts) => {
+      const id = 'acc-' + key;
+      return '<div class="step"><label for="' + id + '"><i>' + n + '</i>' + title + '</label><select id="' + id + '" data-acc="' + key + '">'
+        + opts.map((o) => '<option value="' + esc(o.id) + '"' + (acc[key] === o.id ? ' selected' : '') + '>' + esc(o.label) + '</option>').join('')
+        + '</select></div>';
+    };
+    const plats = [{id: '', label: 'All platforms'}].concat(D.platforms.map((p) => ({id: p.id, label: p.name.replace('AMD Instinct ', '') + (L.modelsOf(D, p.id).length ? '' : ' (No results yet)')})));
+    const rawMods = acc.platform ? L.modelsOf(D, acc.platform) : D.models;
+    const mods = [{id: '', label: 'All models'}].concat(rawMods.map((m) => ({id: m.id, label: m.name})));
+    const rawLoads = acc.model ? L.loadsOf(D, acc.model) : D.workloads;
+    const loads = [{id: '', label: 'All workloads'}].concat(rawLoads.map((w) => ({id: w.id, label: w.name})));
+    $('acc-steps').innerHTML = sel(1, 'platform', 'GPU platform', plats) + sel(2, 'model', 'Model', mods) + sel(3, 'workload', 'Workload', loads);
+  }
   function parity() {
+    accSteps();
     $('metric').innerHTML = Object.keys(METRICS).map((k) => '<button type="button" data-metric="' + k + '" aria-pressed="' + (k === metric) + '">' + METRICS[k][0] + '</button>').join('');
-    const pts = S.configs.flatMap((c) => c.points.filter((p) => p.real).map((p) => ({c, p, x: p.real[metric], y: p.sim[metric]})));
+    const cfgs = S.configs.filter((c) => {
+      if (acc.platform && ((byId(S.models, c.model) || {}).platform !== acc.platform)) return false;
+      if (acc.model && c.model !== acc.model) return false;
+      if (acc.workload && !c.workloads.includes(acc.workload)) return false;
+      return true;
+    });
+    const pts = cfgs.flatMap((c) => c.points.filter((p) => p.real).map((p) => ({c, p, x: p.real[metric], y: p.sim[metric]})));
+    if (!pts.length) {
+      $('parity').innerHTML = '<div class="empty">' + badge('Data Unavailable') + '<p>No measured hardware points match the current filter.</p><button type="button" class="btn small" data-acc-reset>Show all measured points</button></div>';
+      return;
+    }
     const W = 860, H = 420, l = 64, b = 46, t = 10, r = 16, all = pts.flatMap((p) => [p.x, p.y]);
     const lo = Math.log10(Math.min(...all) * .8), hi = Math.log10(Math.max(...all) * 1.25), X = (v) => l + (Math.log10(v) - lo) / (hi - lo) * (W - l - r), Y = (v) => H - b - (Math.log10(v) - lo) / (hi - lo) * (H - b - t);
     const A = Math.pow(10, lo), B = Math.pow(10, hi), cl = (v) => Math.min(B, Math.max(A, v));
@@ -154,7 +188,7 @@
     for (let e = Math.ceil(lo); e <= hi; e++) { const v = Math.pow(10, e); g += '<line class="gl" x1="' + l + '" x2="' + (W - r) + '" y1="' + Y(v) + '" y2="' + Y(v) + '"/><text x="' + (l - 8) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + short(v) + '</text><text x="' + X(v) + '" y="' + (H - b + 18) + '" text-anchor="middle">' + short(v) + '</text>'; }
     let near = 0;
     pts.forEach((p) => { const ok = Math.abs(p.y / p.x - 1) <= .1; near += ok; g += '<circle class="' + (ok ? 'real' : 'miss') + '" cx="' + X(p.x).toFixed(1) + '" cy="' + Y(p.y).toFixed(1) + '" r="5"><title>' + esc(byId(S.models, p.c.model).name + ', ' + p.c.name + ', concurrency ' + p.p.c + ': simulated ' + fmt(p.y, 2) + ', measured ' + fmt(p.x, 2)) + '</title></circle>'; });
-    const u = METRICS[metric], hidden = S.stats.measured - pts.length;
+    const u = METRICS[metric], filtered = acc.platform || acc.model || acc.workload, hidden = filtered ? 0 : S.stats.measured - pts.length;
     $('parity').innerHTML = '<p class="verdict">' + near + ' of ' + pts.length + ' points are within 10% on ' + u[0] + '.</p><figure class="chart"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Simulated against measured ' + u[0] + '">' + g
       + '<text class="ax" x="' + (W + l) / 2 + '" y="' + (H - 6) + '" text-anchor="middle">Measured on hardware (' + u[1] + ', log scale)</text><text class="ax" transform="translate(13 ' + (H - b) / 2 + ') rotate(-90)" text-anchor="middle">Simulated</text></svg></figure>'
       + '<p class="sub">' + (hidden ? hidden + ' more measured point (GLM-5.3-Flash TP2, concurrency 32) was rejected with a P90 TTFT error of 29.1%. The dashboard does not publish its measured values, so it is not drawn. ' : '') + (metric === 'thr' ? 'MiniMax-M3.1 1P1D and 1P2D are output tokens; all others are input plus output.' : '') + '</p>';
@@ -203,6 +237,15 @@
     document.querySelectorAll('[role="tab"][data-view]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === k)));
   }
   document.addEventListener('change', (ev) => {
+    const a = ev.target.closest('select[data-acc]');
+    if (a) {
+      const k = a.dataset.acc;
+      acc[k] = a.value;
+      if (k === 'platform' && acc.model && !L.modelsOf(D, acc.platform).some((m) => m.id === acc.model)) { acc.model = ''; acc.workload = ''; }
+      if (k !== 'workload' && acc.model && acc.workload && !L.loadsOf(D, acc.model).some((w) => w.id === acc.workload)) { acc.workload = ''; }
+      parity(); cases();
+      return;
+    }
     const s = ev.target.closest('select[data-pick]');
     if (!s) return;
     const c = L.choose(D, state, s.dataset.pick, s.value);
@@ -218,7 +261,7 @@
   });
   document.addEventListener('click', (ev) => {
     if (ev.target === $('detail')) { $('detail').close(); return; }
-    const t = ev.target.closest('[data-case],[data-row],[data-close],[data-stat],[data-pick],[data-metric],[data-reset],[data-view],[data-prompt]'), d = t && t.dataset;
+    const t = ev.target.closest('[data-case],[data-row],[data-close],[data-stat],[data-pick],[data-metric],[data-reset],[data-acc-reset],[data-view],[data-prompt]'), d = t && t.dataset;
     if (!t || t.tagName === 'SELECT') return;
     if ('close' in d) $('detail').close();
     else if (d.view) { setView(d.view); history.replaceState(null, '', '#' + d.view); window.scrollTo({top: 0}); }
@@ -227,6 +270,7 @@
     else if (d.row) pointView(shown[+d.row]);
     else if (d.stat) statView(d.stat);
     else if (d.metric) { metric = d.metric; parity(); document.querySelector('[data-metric="' + metric + '"]').focus({preventScroll: true}); }
+    else if ('accReset' in d) { acc.platform = ''; acc.model = ''; acc.workload = ''; parity(); cases(); }
     else if ('reset' in d) go(Object.assign({}, L.DEFAULT));
     else if (d.pick) { const c = L.choose(D, state, d.pick, d.value); go(c.state, c.note, d.pick); }
   });

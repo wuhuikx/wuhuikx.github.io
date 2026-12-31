@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Compass Performance Explorer</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -59,6 +59,7 @@
     <section class="wrap" id="accuracy">
       <h2>Simulation vs. Hardware Accuracy</h2>
       <p class="sub">Each dot is one deployment at one concurrency. On the line, simulation equals measurement; the band is ±10%.</p>
+      <div class="steps acc-steps" id="acc-steps"></div>
       <div class="toggle" id="metric" role="group" aria-label="Metric"></div>
       <div id="parity"></div>
     </section>
@@ -134,7 +135,7 @@
 <dialog id="detail" aria-labelledby="dtitle"></dialog>
 
 <script src="data.js"></script>
-<script src="logic.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="logic.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
