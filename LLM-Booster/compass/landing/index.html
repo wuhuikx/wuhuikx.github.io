@@ -109,6 +109,7 @@ html[lang="zh-CN"] .pitch .lead { font-size: 1.1rem; line-height: 1.8; }
 .models::-webkit-scrollbar { display: none; }
 .models button { flex: none; border: 0; background: none; padding: 8px 0 7px; font-size: .97rem; color: var(--ink-2); border-bottom: 3px solid transparent; }
 .models button:hover { color: var(--ink); } .models button[aria-pressed="true"] { color: var(--ink); font-weight: 700; border-color: var(--rose); }
+.read { margin: 10px 0 12px; font-size: .97rem; line-height: 1.45; }
 #map { position: relative; } #map svg { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; cursor: crosshair; }
 #map text { font-family: var(--f-text); fill: var(--ink-2); font-size: 12.5px; }
 #map .sector { touch-action: none; cursor: grab; } #map.steering svg, #map.steering .sector { cursor: grabbing; }
@@ -243,13 +244,14 @@ dialog::backdrop { background: rgb(8 22 30 / .6); } dialog header { display: fle
       <dl>
         <dt class="snd">173</dt><dd><span class="en">A simulated setup. The number is its throughput per GPU in thousands of tokens per second, input and output together. A small dot is a setup whose number did not fit.</span><span class="zh">一种仿真过的方案。数字是每卡吞吐，单位千 token/秒，输入和输出合计。小圆点是放不下数字的方案。</span></dd>
         <dt class="snd hw">173</dt><dd><span class="en">Measured on hardware as well.</span><span class="zh">真机上也测过。</span></dd>
-        <dt><svg viewBox="0 0 34 12" width="34" height="12" aria-hidden="true"><path d="M0 6h34" stroke="var(--ink)" stroke-width="1.6"/><circle cx="17" cy="6" r="4.2" fill="var(--ink)" stroke="var(--paper)" stroke-width="1.5"/></svg></dt><dd><span class="en">The shoreline. No setup gets past it and still answers within 5&nbsp;s.</span><span class="zh">岸线。越过它的方案，首 token 都超过 5 秒。</span></dd>
+        <dt><svg viewBox="0 0 34 12" width="34" height="12" aria-hidden="true"><path d="M0 6h34" stroke="var(--ink)" stroke-width="1.6"/><circle cx="17" cy="6" r="4.2" fill="var(--ink)" stroke="var(--paper)" stroke-width="1.5"/></svg></dt><dd><span class="en">The shoreline. Water is within reach. On land, no setup answers within 5&nbsp;s.</span><span class="zh">岸线。水面是做得到的；陆地上，没有方案能在 5 秒内给出首 token。</span></dd>
         <dt class="snd hw">+</dt><dd><span class="en">Too slow to answer. More than one request in ten waits over 5&nbsp;s for its first token.</span><span class="zh">响应太慢。超过一成的请求要等 5 秒以上才出首 token。</span></dd>
       </dl>
     </div>
   </div>
   <div class="sheet">
     <div class="models" id="models" role="group" aria-label="Model"></div>
+    <p class="read"><span class="en">Up is more from each GPU, right is faster for each user. Turn the needle to your trade-off.</span><span class="zh">越往上，每张卡产出越多；越往右，每个用户越快。转动指针，看那个方向上最好的部署方案。</span></p>
     <div id="map"><noscript><p class="note"><span class="en">This chart needs JavaScript. The same numbers are on the <a href="../index.html">technical dashboard</a>.</span><span class="zh">这张图需要 JavaScript。同样的数字在<a href="../index.html">技术看板</a>上。</span></p></noscript></div>
     <div class="helm">
       <div class="steer"><span class="more-gpu" id="pole-a"></span><input type="range" id="bearing" min="0" max="1" step="1" value="0"><span id="pole-b"></span></div>
@@ -418,7 +420,7 @@ function coast(P) {
 }
 function drawMap() {
   const box = $('map'), W = Math.max(300, Math.round(box.clientWidth)), slim = W < 560;
-  const H = slim ? Math.round(W * 1.02) : Math.round(Math.max(400, Math.min(W * .645, Math.max(innerHeight, 700) - 366)));
+  const H = slim ? Math.round(W * 1.02) : Math.round(Math.max(400, Math.min(W * .645, Math.max(innerHeight, 700) - 400)));
   const M = {l: slim ? 40 : 52, t: 26, r: slim ? 4 : 8, b: 44}, PW = W - M.l - M.r, PH = H - M.t - M.b, OX = M.l, OY = M.t + PH;
   const pts = ptsOf(map.model), F = frontier(pts);
   const xm = Math.max(...pts.map((p) => p.s[0])) * 1.17, ym = Math.max(...pts.map((p) => p.s[1])) * 1.1;
