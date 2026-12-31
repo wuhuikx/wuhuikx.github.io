@@ -45,6 +45,7 @@
         file: S.source.file, experiment: 'All points in constants CURVES and ROOF_LAYOUTS', commit: null, metric: def}));
   }
   function stats() {
+    if (!$('stats')) return;
     $('stats').innerHTML = STATS.map((i) => '<button type="button" data-stat="' + i.id + '"><b>' + i.n() + '</b><span>' + esc(i.t) + '</span></button>').join('');
   }
 
