@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compass cases</title>
+<meta name="description" content="What Compass has found in simulation, what each case gains and costs, and whether hardware has confirmed it.">
+<meta property="og:title" content="Compass cases">
+<meta property="og:description" content="Optimize LLM serving without a GPU.">
+<!-- Draft for review: remove the next line when the page goes live. -->
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230f2733'/%3E%3Cpath d='M23 9l-4.6 9.4L9 23l4.6-9.4z' fill='%23fff'/%3E%3Cpath d='M23 9l-4.6 9.4-4.8-4.8z' fill='%23f06ab4'/%3E%3C/svg%3E">
+<script>
+/* Language: English by default. ?lang=zh or #lang=zh wins, then the choice kept by the Compass dashboard (same key). */
+(function () {
+  var ok = function (v) { return v === 'en' || v === 'zh' ? v : null; }, kept = null;
+  try { kept = localStorage.getItem('compass-lang'); } catch (e) { /* no storage */ }
+  var l = ok(new URLSearchParams(location.search).get('lang')) || ok(new URLSearchParams(location.hash.slice(1)).get('lang')) || ok(kept) || 'en';
+  document.documentElement.lang = l === 'zh' ? 'zh-CN' : 'en';
+})();
+</script>
+<link rel="stylesheet" href="base.css?v=1231">
+<style>
+/* ---------- opening */
+.open { padding-block: clamp(34px, 4.4vw, 64px) 34px; } .open .lead { margin-top: 20px; max-width: 44em; font-size: 1.16rem; line-height: 1.58; } html[lang="zh-CN"] .open .lead { font-size: 1.1rem; line-height: 1.8; }
+.sift { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 40px; margin-top: 34px; }
+.picks { display: flex; flex-wrap: wrap; gap: 6px; } .picks button { border: 1px solid var(--edge); background: none; border-radius: 3px; padding: 5px 13px; font-size: .97rem; line-height: 1.4; } .picks button:hover { border-color: var(--rose); } .picks button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); font-weight: 600; } .picks small { font-size: .9rem; opacity: .8; margin-left: 6px; font-variant-numeric: tabular-nums; }
+.jump { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: .97rem; }
+.keys { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 20px; font-size: .92rem; line-height: 1.5; color: var(--ink-2); } .keys span { display: inline-flex; align-items: center; } .keys b { width: 12px; height: 12px; border-radius: 2px; margin-right: 8px; } .keys .p { background: var(--prefill); } .keys .d { background: var(--decode); } .keys .o { background: var(--ink-2); }
+
+/* ---------- one group per goal, one ruled row per case */
+.goal { padding-block: clamp(48px, 5.4vw, 80px); } .goal > .wrap > header { margin-bottom: 30px; } .goal > .wrap > header p { margin-top: 10px; color: var(--ink-2); font-size: 1.08rem; }
+.case { display: grid; grid-template-columns: minmax(0, 5.2fr) minmax(0, 4.4fr) minmax(0, 4.6fr); gap: 22px clamp(28px, 3.8vw, 60px); border-top: 1px solid var(--edge); padding-block: 30px 38px; scroll-margin-top: 8px; } .case.pair { grid-template-columns: minmax(0, 5.2fr) minmax(0, 9fr); } .case:target { box-shadow: inset 0 3px 0 var(--rose); }
+.case .state { font-size: .95rem; line-height: 1.5; color: var(--ink-2); } .case h3 { font: 700 1.5rem/1.22 var(--f-display); margin-top: 6px; letter-spacing: -.004em; } html[lang="zh-CN"] .case h3 { font-size: 1.4rem; line-height: 1.35; letter-spacing: 0; }
+.case .meta { margin-top: 7px; font-size: .97rem; line-height: 1.5; color: var(--ink-2); } .case .say { margin-top: 13px; } .case .say + .say { margin-top: 10px; } .case .to { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 15px; font-size: .97rem; }
+.swap { display: grid; gap: 7px; margin-top: 16px; font-size: .92rem; line-height: 1.35; color: var(--ink-2); } .swap > div { display: grid; grid-template-columns: 4.2em minmax(0, 1fr); align-items: baseline; } .swap .gpus { display: flex; flex-wrap: wrap; gap: 4px 9px; font-size: inherit; align-items: center; } .swap .gpus em { font-style: normal; margin-left: 4px; }
+
+.fig figcaption { font-size: .95rem; line-height: 1.4; color: var(--ink-2); margin-bottom: 10px; } .fig svg { display: block; width: 100%; height: auto; overflow: visible; } .fig svg text { font-family: var(--f-text); font-size: 12.5px; fill: var(--ink-2); font-variant-numeric: tabular-nums; } .fig svg .b { font-weight: 700; font-size: 13.5px; fill: var(--ink); } .fig svg .sea { font-family: var(--f-slant); font-size: 14px; }
+/* bars: predicted above, measured below, both from zero */
+.bars { display: grid; grid-template-columns: fit-content(13.5em) minmax(0, 1fr); gap: 10px 14px; align-items: center; font-size: .95rem; line-height: 1.25; } .bars > div { display: contents; } .bars > div > span { color: var(--ink-2); } .bars > div.on > span { color: var(--ink); font-weight: 600; } .bars p { display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; } .bars p + p { margin-top: 3px; } .bars i { height: 12px; min-width: 2px; border-radius: 0 3px 3px 0; background: var(--ink); width: calc((100% - 5.2em) * var(--v)); flex: none; } .bars .sim i { background: var(--rose); } .bars .lim i { background: none; border: 2px dotted var(--ink-2); border-left: 0; }
+.nums { width: 100%; border-collapse: collapse; font-size: .97rem; line-height: 1.35; align-self: start; font-variant-numeric: tabular-nums; } .nums th { font-weight: 400; color: var(--ink-2); text-align: left; padding: 7px 0; white-space: nowrap; } .nums thead th { font-size: .9rem; text-align: right; padding: 0 0 7px 10px; vertical-align: bottom; } .nums td { text-align: right; padding: 7px 0 7px 10px; white-space: nowrap; } .nums tbody tr { border-top: 1px solid var(--rule); } .nums tbody tr.sub th { padding: 11px 0 2px; color: var(--ink); font-weight: 600; } .nums tbody tr.sub + tr { border-top: 0; } .nums .hw td { font-weight: 700; }
+.case .note { margin-top: 10px; font-size: .9rem; line-height: 1.5; color: var(--ink-2); }
+
+/* the first case is the large one */
+.case.first { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); padding-block: 34px 52px; } .case.first h3 { font-size: clamp(1.85rem, 1.3rem + 1.7vw, 2.75rem); line-height: 1.1; letter-spacing: -.01em; margin-top: 10px; } html[lang="zh-CN"] .case.first h3 { font-size: clamp(1.7rem, 1.25rem + 1.35vw, 2.4rem); line-height: 1.3; } .case.first .say { font-size: 1.12rem; } html[lang="zh-CN"] .case.first .say { font-size: 1.07rem; } .case.first .nums { margin-top: 22px; }
+.end h2 { max-width: 18em; } .end p { margin: 16px 0 28px; font-size: 1.12rem; }
+
+@media (max-width: 1180px) { .case, .case.pair, .case.first { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .case > .text { grid-column: 1 / -1; max-width: 46em; } .case.pair > .fig, .case.first > .fig { grid-column: 1 / -1; } }
+@media (max-width: 720px) { .case, .case.pair, .case.first { grid-template-columns: minmax(0, 1fr); } .bars { grid-template-columns: fit-content(8.6em) minmax(0, 1fr); } .jump { gap: 4px 18px; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main"><span class="en">Skip to content</span><span class="zh">跳到正文</span></a>
+
+<header class="top"><div class="wrap">
+  <a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M23.4 8.6l-5 9.8-9.8 5 5-9.8z" fill="currentColor"/><path d="M23.4 8.6l-5 9.8-4.8-4.8z" fill="var(--rose)"/></svg>Compass</a>
+  <nav class="pages"><a href="index.html"><span class="en">Overview</span><span class="zh">介绍</span></a><a href="performance.html"><span class="en">Performance</span><span class="zh">性能</span></a><a href="cases.html" aria-current="page"><span class="en">Cases</span><span class="zh">案例</span></a><a href="start.html"><span class="en">How to use</span><span class="zh">如何使用</span></a></nav>
+  <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="zh" lang="zh-CN">中文</button></div>
+</div></header>
+
+<main id="main">
+<div class="open"><div class="wrap">
+  <h1><span class="en">What Compass has found</span><span class="zh">Compass 找到过什么</span></h1>
+  <p class="lead en">Sixteen questions about real deployments, answered in simulation. Each case says what changed, what it gained and what it cost. Where hardware ran the same setups, you see the measured numbers next to the predicted ones.</p>
+  <p class="lead zh">16 个关于真实部署的问题，都在仿真里给出了答案。每个案例写清改了什么、赚了什么、付出了什么；真机跑过同样方案的，实测数字就放在预测旁边。</p>
+  <div class="sift"><div class="picks" id="state" role="group"></div><nav class="jump" id="jump"></nav></div>
+  <p class="keys" id="keys"></p>
+</div></div>
+<div id="list"><noscript><div class="wrap"><p><span class="en">This page needs JavaScript. The same numbers are on the <a href="../index.html">technical dashboard</a>.</span><span class="zh">这个页面需要 JavaScript。同样的数字在<a href="../index.html">技术看板</a>上。</span></p></div></noscript></div>
+<section class="ashore end"><div class="wrap">
+  <h2><span class="en">Your deployment could be the next case</span><span class="zh">下一个案例可以是你的部署</span></h2>
+  <p class="en">Tell your agent how you run it on hardware and what you want to improve. The search needs no GPU.</p>
+  <p class="zh">告诉你的 agent 真机上怎么跑、想优化什么，寻优不需要 GPU。</p>
+  <a class="btn" href="start.html"><span class="en">Start an optimization</span><span class="zh">开始一次优化</span></a>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <p><span class="en">Results are from the public Compass dashboard as of 27 December 2026, for AgentX coding-agent traffic on AMD Instinct MI355X.</span><span class="zh">结果取自公开的 Compass 看板，截至 2026 年 12 月 27 日；负载是 AgentX 编程 agent 流量，硬件是 AMD Instinct MI355X。</span></p>
+  <nav><a href="../index.html"><span class="en">Technical dashboard</span><span class="zh">技术看板</span></a><a href="https://github.com/jgong5/ATOM/tree/feature/atomcompass_new/scripts/compass"><span class="en">Source and guides</span><span class="zh">源码与说明</span></a></nav>
+</div></footer>
+
+<div id="tip" hidden></div>
+
+<script src="data.js?v=1231"></script>
+<script src="search.js?v=1231"></script>
+<script src="base.js?v=1231"></script>
+<script>
+(() => {
+'use strict';
+const CP = window.CP, D = window.COMPASS, Q = window.COMPASS_SEARCH, {$, tr, fixed, kilo, speed, secs, pct, sessions, gpus, comma, setup, layout, squares, tip} = CP;
+
+/* ---------- every number on this page comes from data.js and search.js: a point is {u: setup, c: sessions, s: simulated or limit, r: measured} */
+const from = (id, i, c) => { const q = Q.find((z) => z.id === id), p = q.set[i].pts.find((v) => !c || v.c === c); return {u: q.set[i], c: p.c, s: p.s || p.o, r: p.r || null, lim: !p.s}; };
+const board = (m, name, c) => { const p = D.pts.find((v) => D.cfg[v.k].m === m && v.c === c && layout(CP.shape(D.cfg[v.k])) === name); return {u: CP.shape(D.cfg[p.k]), c, s: p.s, r: p.r || null}; };
+const chg = (a, b, k, i) => CP.change(b, a, k, i), whole = (v) => fixed(Math.abs(v), 0) + '%', total = (p, k) => (p[k] ? p[k][1] * p.u.g : null);
+const loads = (cs, a, b) => cs.map((c) => [a(c), b(c)]);
+
+/* state: hw = both setups measured, sim = predicted only, lim = roofline. fig: map (change of both axes) or bars. pairs = [before, after] at one load each. */
+function book() {
+  const few = [32, 64].map((c) => [from('v41-few-' + c, 0), from('v41-few-' + c, 1)]), half = [board('dsv41', 'DPA4', 64), board('dsv41', 'DEPA2', 64)], quick = [half[0], board('dsv41', 'TP4', 64)], eight = [board('glm', 'TP8', 32), board('glm', 'TP4 + TP4', 32)];
+  const qwen = [8, 32, 64].map((c) => [board('qwen', 'TP1', c), board('qwen', 'TP2 + EP2', c)]), price = [[from('v41-few-64', 0), from('v41-few-64', 13)], [from('v41-ratio-512', 1), from('v41-ratio-512', 3)], [from('v41-ratio-1280', 1), from('v41-ratio-1280', 3)]];
+  const cliff = [board('m31', 'TP4', 32), board('m31', 'TP4', 64)], now = from('m31-store', 0, 240), over = from('m31-store', 0, 280), fixedUp = from('m31-store', 4, 280), keep = [from('v41-ratio-512', 1), from('v41-ratio-512', 0)], cp = [cliff[0], board('m31', 'TP4 + indexer CP4', 32)];
+  const level = [from('v41-ratio-1280', 1), from('v41-ratio-1280', 0)], shapes = [1, 2, 0, 3, 4, 5].map((i) => from('v41-ratio-768', i)), wide = [1, 16, 64, 128, 256, 512, 1024].map((c) => [from('dsv41-roof', 3, c), from('dsv41-roof', 2, c)]), kimi = [16, 32, 64].map((c) => [from('kimi-roof', 0, c), from('kimi-roof', 1, c)]);   // the first of a pair is always the one before
+  const g32 = from('glm-roof', 0, 32), g64 = from('glm-roof', 0, 64), g8 = from('glm-roof', 3, 64), dec = [16, 32, 64, 140].map((c) => [from('m31-decode', 1, c), from('m31-decode', 0, c)]), r = (p, i) => chg(p[0], p[1], 'r', i), s = (p, i) => chg(p[0], p[1], 's', i), few64 = Q.find((z) => z.id === 'v41-few-64').set;
+  const span = (list, i, k = 's') => { const v = list.map((p) => Math.abs(chg(p[0], p[1], k, i))); return [Math.min(...v), Math.max(...v)].map((x) => fixed(x, 0)); }, say = ([a, b]) => tr(a + ' to ' + b + '%', a + '% 到 ' + b + '%'), n = Q.filter((z) => z.kind === 'few').reduce((k, z) => k + z.set.length, 0);
+  const G = [
+    {id: 'gpu', name: tr('More from each GPU', '每张卡产出更多'), line: tr('The same work on fewer GPUs, or more work on the same ones.', '同样的活用更少的卡，或者同样的卡干更多的活。'), list: [
+      {id: 'two-gpus', first: true, state: 'hw', title: tr("It found two GPUs that weren't needed", '它找出了两张用不着的卡'), on: few, pairs: few, to: 'tab=search&q=few&qc=32',
+        say: [tr('The public recipe gives prefill 4 GPUs, and the timeline showed them idle more than 90% of the time. Compass compared ' + n + ' setups at 32 and 64 sessions, and running prefill on 2 GPUs won at both. Each GPU now does ' + whole(s(few[0], 1)) + ' more. The first token comes ' + say(span(few, 2, 'r')) + ' later.', '公开的 recipe 给 prefill 用 4 张卡，时间线显示它们 90% 以上的时间是空闲的。Compass 在 32 和 64 个会话下比较了 ' + n + ' 种方案，两种负载都是 prefill 只用 2 张卡最好。每张卡多产出 ' + whole(s(few[0], 1)) + '，首 token 晚 ' + say(span(few, 2, 'r')) + '。'),
+          tr('Then the recipe and the winner ran on the same servers, back to back.', '随后 recipe 和胜出的方案在同样的服务器上先后各跑了一次。')]},
+      {id: 'half-the-gpus', state: 'hw', title: tr('Half the GPUs do ' + fixed(total(half[1], 'r') / total(half[0], 'r') * 100, 0) + '% of the work', '一半的卡，干九成的活'), on: [half], pairs: [half], fig: 'map', to: 'm=dsv41',
+        say: [tr('One server on 2 GPUs (DEPA2) turns out ' + fixed(total(half[1], 'r') / total(half[0], 'r') * 100, 0) + '% of the tokens that the 4-GPU server (DPA4) does. Each user is ' + whole(r(half, 0)) + ' slower, so it fits work that nobody is waiting for.', '2 张卡的服务（DEPA2）能产出 4 张卡（DPA4）的 ' + fixed(total(half[1], 'r') / total(half[0], 'r') * 100, 0) + '%。每个用户慢 ' + whole(r(half, 0)) + '，适合没人盯着等的任务。')]},
+      {id: 'decode-layout', state: 'hw', word: tr('Throughput confirmed on hardware', '吞吐已在真机上验证'), title: tr('Same GPUs, a better split for decode', '同样的卡，decode 换个分法'), on: dec, swap: false, to: 'tab=search&m=m31&q=decode', bars: {name: tr('Throughput per GPU, TP4 + indexer CP4 against DEP4', '每卡吞吐，TP4 + indexer CP4 对 DEP4'), f: (v) => pct(v), rows: dec.map((p) => ({t: sessions(p[0].c), s: s(p, 1), r: r(p, 1)}))},
+        say: [tr('The recipe offers two ways to run decode on its 4 GPUs. Compass put TP4 with indexer CP4 ahead of DEP4 at every load, and hardware agreed at the four loads it ran. Up to 64 sessions the simulation also showed an earlier first token. The hardware runs recorded only throughput.', 'recipe 给这 4 张 decode 卡两种分法。Compass 算出每种负载下都是 TP4 加 indexer CP4 更好，真机跑过的四种负载也都如此。64 个会话以内，仿真里首 token 也更早；这几次真机只记录了吞吐。')]},
+      {id: 'second-gpu', state: 'hw', word: tr('Confirmed on hardware at 64 sessions', '64 个会话已在真机上验证'), title: tr('When a second GPU starts to pay', '第二张卡，什么时候才值'), on: qwen, pairs: [qwen[2]], cols: 'total', to: 'm=qwen', bars: {name: tr('Total throughput in simulation, tokens/s', '仿真的总吞吐，token/秒'), f: kilo, rows: qwen.flatMap((p) => p.map((x, i) => ({t: sessions(x.c) + comma() + gpus(x.u.g), s: total(x, 's'), on: i})))},
+        say: [tr('At 8 sessions a second GPU adds nothing to the total. At 64 a single GPU is overrun, and two together turn out ' + fixed(total(qwen[2][1], 'r') / total(qwen[2][0], 'r'), 1) + ' times as much. The first token still takes ' + secs(qwen[2][1].r[2]) + ', so this load wants more than two.', '8 个会话时，加第二张卡总产出并不增加。64 个会话时一张卡已经撑不住，两张卡的总产出是它的 ' + fixed(total(qwen[2][1], 'r') / total(qwen[2][0], 'r'), 1) + ' 倍。首 token 仍要 ' + secs(qwen[2][1].r[2]) + '，这个负载两张卡还不够。')]}]},
+    {id: 'user', name: tr('Faster for each user', '每个用户更快'), line: tr('What it takes to make answers start sooner or run quicker.', '想让回答来得更早、出得更快，要付出什么。'), list: [
+      {id: 'first-token', state: 'hw', title: tr('The first token after ' + secs(quick[1].r[2]) + ' instead of ' + secs(quick[0].r[2]), '首 token 从 ' + secs(quick[0].r[2]) + '降到 ' + secs(quick[1].r[2])), on: [quick], pairs: [quick], swap: false, to: 'm=dsv41', bars: {name: tr('First token (P90)', '首 token（P90）'), f: secs, rows: quick.map((p, i) => ({t: layout(p.u), s: p.s[2], r: p.r[2], on: i}))},
+        say: [tr('Same 4 GPUs, same 64 sessions, another way to spread the model over them. TP4 all but removes the wait that DPA4 has, and each GPU gives ' + whole(r(quick, 1)) + ' more. Once an answer is running, it comes ' + whole(r(quick, 0)) + ' slower.', '同样 4 张卡、同样 64 个会话，只是把模型换一种方式铺开。用 TP4 代替 DPA4，等待几乎没有了，每卡产出还多 ' + whole(r(quick, 1)) + '。开始输出以后，每个用户慢 ' + whole(r(quick, 0)) + '。')]},
+      {id: 'eight-gpus', state: 'hw', title: tr('Eight GPUs work better as four and four', '八张卡，分成四加四更好'), on: [eight], pairs: [eight], fig: 'map', to: 'm=glm',
+        say: [tr('Eight GPUs can form one large server. Split into 4 for prefill and 4 for decode, they make every user ' + whole(r(eight, 0)) + ' faster, and each GPU gives ' + whole(r(eight, 1)) + ' more. The first token takes ' + secs(eight[1].r[2]) + ' instead of ' + secs(eight[0].r[2]) + '.', '8 张卡可以开成一个大服务。分成 4 张做 prefill、4 张做 decode，每个用户快 ' + whole(r(eight, 0)) + '，每卡多产出 ' + whole(r(eight, 1)) + '。首 token 从 ' + secs(eight[0].r[2]) + '变成 ' + secs(eight[1].r[2]) + '。')]},
+      {id: 'price-of-speed', state: 'sim', title: tr('What a second decode server buys', '再加一个 decode，换来什么'), on: price, cards: tr('12 to 24 GPUs', '12 到 24 张卡'), pairs: price, fig: 'map', swap: [price[0]], to: 'tab=search&q=ratio&qc=512',
+        say: [tr('If users need more speed, Compass can price it. At 64 sessions a second decode server makes each user ' + whole(few64[13].dx) + ' faster and takes ' + whole(few64[13].dy) + ' off each GPU. At 512 sessions it buys only ' + whole(s(price[1], 0)) + '.', '用户想要更快，Compass 可以算出价钱。64 个会话时再加一个 decode，每个用户快 ' + whole(few64[13].dx) + '，每卡少产出 ' + whole(few64[13].dy) + '。512 个会话时只能快 ' + whole(s(price[1], 0)) + '。')]}]},
+    {id: 'load', name: tr('More users', '带更多用户'), line: tr('How many people one deployment can serve, and what stops it.', '一套部署能带多少人，又是什么拦住了它。'), list: [
+      {id: 'more-sessions', state: 'sim', title: tr('It tested two fixes before anyone wrote them', '修复还没写，先看到了效果'), on: [[now, fixedUp]], pairs: [[now, fixedUp]], swap: false, to: 'tab=search&m=m31&q=store', bars: {name: tr('Throughput per GPU, tokens/s', '每卡吞吐，token/秒'), f: kilo, rows: [{t: tr('Today, 240 sessions', '现在，240 个会话'), s: now.s[1], r: now.r[1]}, {t: tr('Today, 280 sessions', '现在，280 个会话'), s: over.s[1]}, {t: tr('With both fixes, 280', '两处修好，280 个'), s: fixedUp.s[1], on: 1}]},
+        say: [tr('This deployment peaks at 240 sessions today and collapses at 280. Compass asked what would happen without two software bottlenecks, one in the shared KV store and one in sending KV from prefill to decode, and with a store of 4.5 TiB. Then 280 sessions run with the first token at ' + secs(fixedUp.s[2]) + ', and each GPU gives ' + whole(s([now, fixedUp], 1)) + ' more. Each user is ' + whole(s([now, fixedUp], 0)) + ' slower.', '这套部署现在到 240 个会话就是顶点，280 个会崩溃。Compass 假设消除两处软件瓶颈（一处在共享 KV 存储，一处在 prefill 向 decode 发送 KV），再把存储加到 4.5 TiB：280 个会话就能跑稳，首 token ' + secs(fixedUp.s[2]) + '，每卡多产出 ' + whole(s([now, fixedUp], 1)) + '，每个用户慢 ' + whole(s([now, fixedUp], 0)) + '。')]},
+      {id: 'one-server-limit', state: 'hw', title: tr('The load one server cannot carry', '一台服务撑不住的负载'), on: [cliff], pairs: [cliff], swap: false, to: 'm=m31', bars: {name: tr('First token (P90)', '首 token（P90）'), f: secs, rows: cliff.map((p, i) => ({t: sessions(p.c), s: p.s[2], r: p.r[2], on: i}))},
+        say: [tr('At 32 sessions the first token comes after ' + secs(cliff[0].r[2]) + '. At 64 the KV cache no longer fits, cache hits fall from 97% to under 50%, and users wait more than a minute. The simulation shows the same cliff and the reason for it.', '32 个会话时首 token ' + secs(cliff[0].r[2]) + '。到 64 个会话，KV 缓存装不下了，命中率从 97% 掉到 50% 以下，用户要等一分多钟。仿真算出了同样的断崖，也看得到原因。')]}]},
+    {id: 'keep', name: tr('What to leave alone', '哪些不该动'), line: tr('A clear no saves a hardware run as well.', '明确说不行，也省下一次真机。'), list: [
+      {id: 'keep-prefill', state: 'hw', title: tr('A cut that would have cost users 10 seconds', '一次会让用户多等 10 秒的缩减'), on: [keep], pairs: [keep], to: 'tab=search&q=ratio&qc=512', bars: {name: tr('First token (P90)', '首 token（P90）'), f: secs, rows: keep.map((p, i) => ({t: gpus(p.u.g) + comma() + tr(p.u.p[0] + ' prefill', p.u.p[0] + ' 个 prefill'), s: p.s[2], r: p.r[2], on: i}))},
+        say: [tr('At 64 sessions prefill could give up two GPUs. At 512 the same idea fails. Each GPU gives ' + whole(r(keep, 1)) + ' more, and the first token takes ' + secs(keep[1].r[2]) + ' instead of ' + secs(keep[0].r[2]) + '.', '64 个会话时，prefill 可以让出 2 张卡；512 个会话时就不行了。每卡只多产出 ' + whole(r(keep, 1)) + '，首 token 却从 ' + secs(keep[0].r[2]) + '变成 ' + secs(keep[1].r[2]) + '。')]},
+      {id: 'one-server-cp', state: 'hw', title: tr('Good for decode, bad for a single server', '对 decode 有用，对单个服务有害'), on: [cp], pairs: [cp], fig: 'map', swap: false, to: 'm=m31',
+        say: [tr('Spreading the indexer over the cards (CP4) wins on a decode server. On a server that does prefill and decode together it costs a tenth of the throughput and over a quarter of the speed. Compass tells the two apart.', '把 indexer 分到各张卡上（CP4），用在 decode 上是赢的。用在 prefill 和 decode 一起做的服务上，每卡吞吐少一成，速度慢四分之一以上。Compass 能分清这两种情况。')]},
+      {id: 'recipe-stays', state: 'sim', word: tr('Predicted, only the recipe ran on hardware', '预测结果，真机只跑过 recipe'), title: tr('Sometimes the recipe is already right', '有时 recipe 已经是最好的'), on: [[shapes[0], shapes[0]]], swap: false, to: 'tab=search&q=ratio&qc=768', bars: {name: tr('Throughput per GPU at 768 sessions, tokens/s', '768 个会话时的每卡吞吐，token/秒'), f: kilo, rows: shapes.map((p, i) => ({t: setup(p.u) + (i ? '' : tr(' (recipe)', '（recipe）')), s: p.s[1], r: p.r ? p.r[1] : 0, on: !i}))},
+        say: [tr('Compass tried five other splits of prefill and decode at 768 sessions. None gives more per GPU than the public recipe. At 1,280 sessions one comes out level, but its first token takes ' + secs(level[1].s[2]) + ' where the recipe takes ' + secs(level[0].s[2]) + '.', '768 个会话时，Compass 试了另外五种 prefill 与 decode 的配比，没有一种的每卡产出超过公开 recipe。1,280 个会话时有一种打平，但首 token 要 ' + secs(level[1].s[2]) + '，recipe 只要 ' + secs(level[0].s[2]) + '。')]},
+      {id: 'router-settings', state: 'sim', title: tr('Four settings to leave alone', '四个不用动的设置'), on: [[from('v41-few-64', 0), from('v41-few-64', 0)]], swap: false, to: 'tab=search&q=few&qc=64', note: tr('Simulated once each.', '每种只仿真了一次。'), bars: {name: tr('Speed for each user, recipe = 100', '每个用户的速度，recipe = 100'), f: (v) => fixed(v, 0), rows: [[0, 'recipe'], [9, 'least_tokens'], [8, tr('early hand-over', '提前交接')], [10, 'round_robin'], [11, 'prefix_spread']].map(([i, t]) => ({t, s: 100 + few64[i].dx, on: !i}))},
+        say: [tr('Three other ways to balance requests, and one option that hands them to decode earlier, all tried on the public recipe. None makes users faster, and two make them much slower.', '三种别的负载均衡方式，加一个提前把请求交给 decode 的选项，都在公开 recipe 上试过。没有一种让用户更快，有两种明显更慢。')]}]},
+    {id: 'limit', name: tr('What the hardware limit says', '硬件上限告诉你什么'), line: tr('The roofline shows how far these GPUs could go if every kernel ran at the limit of the hardware. It tells you where a search is worth starting.', 'Roofline 算的是：每个 kernel 都跑到硬件极限时，这些卡能到哪里。它告诉你从哪里开始找最值得。'), list: [
+      {id: 'headroom', state: 'lim', title: tr('Which layout has more headroom', '哪种布局的上限更高'), on: wide, swap: [wide[2]], to: 'tab=search&q=roof', bars: {name: tr('Limit on speed for each user, DEP8 decode against two DEP4', '每个用户的速度上限，一个 DEP8 对两个 DEP4'), f: (v) => pct(v, 0), rows: wide.map((p) => ({t: sessions(p[0].c), s: s(p, 0)})), lim: true},
+        say: [tr('On the same 12 GPUs, one 8-GPU DEP decode server could make each user ' + say(span(wide, 0)) + ' faster than two 4-GPU ones, and from 16 sessions on the lead grows with the load. The public recipe uses the 8-GPU decode as well.', '同样 12 张卡，一个 8 卡 DEP decode 给每个用户的速度上限，比两个 4 卡的高 ' + say(span(wide, 0)) + '，从 16 个会话起，负载越大差得越多。公开 recipe 用的也是 8 卡 decode。')]},
+      {id: 'kimi-decode', state: 'lim', title: tr('What a second decode could add for Kimi-K3', 'Kimi-K3 再加一个 decode，上限多高'), on: kimi, pairs: kimi, fig: 'map', swap: [kimi[0]], to: 'tab=search&m=kimi&q=roof',
+        say: [tr('From 16 to 64 sessions, a second decode server lifts the limit on speed by ' + say(span(kimi, 0)) + '. The limit on throughput per GPU falls by ' + say(span(kimi, 1)) + '.', '16 到 64 个会话时，再加一个 decode，每个用户的速度上限高 ' + say(span(kimi, 0)) + '，每卡吞吐的上限低 ' + say(span(kimi, 1)) + '。')]},
+      {id: 'no-tuning', state: 'lim', title: tr('Faster kernels would not save this one', '这种方案，kernel 再快也救不回来'), on: [[g64, g8]], swap: [[g64, g8]], to: 'tab=search&m=glm&q=roof', bars: {name: tr('First token at the hardware limit (P90)', '硬件极限下的首 token（P90）'), f: secs, rows: [[g32, 0], [g64, 0], [g8, 1]].map(([p, on]) => ({t: sessions(p.c) + comma() + gpus(p.u.g), s: p.s[2], on})), lim: true},
+        say: [tr('One 4-GPU prefill server is enough for 32 sessions. At 64 the first token takes ' + fixed(g64.s[2], 0) + ' s even with every kernel at the limit, so tuning kernels cannot help. With 8 GPUs on each side it takes ' + secs(g8.s[2]) + '.', '一个 4 卡的 prefill，32 个会话够用。到 64 个会话，就算每个 kernel 都跑到极限，首 token 也要 ' + fixed(g64.s[2], 0) + ' 秒，优化 kernel 没有用。两边各用 8 张卡，就是 ' + secs(g8.s[2]) + '。')]}]}];
+  return G;
+}
+
+/* ---------- the parts of a case */
+const WORD = {hw: () => tr('Confirmed on hardware', '真机已验证'), sim: () => tr('Predicted, not run on hardware yet', '只有预测，还没上真机'), lim: () => tr('Hardware-limit estimate', '硬件上限估算')}, MK = {hw: 'mk', sim: 'mk sim', lim: 'mk lim'};
+const how = (u) => (u.p && u.p[2] === u.d[2] && u.p[2].includes('+') ? tr(u.p[2] + ' on both sides', '两边都是 ' + u.p[2]) : layout(u));
+const line = (label, p, freed) => '<div><span>' + label + '</span>' + squares(p.u, freed, true).replace(/<\/?p>/g, '').replace(/<\/div>$/, '<em>' + gpus(p.u.g) + comma() + how(p.u) + '</em></div>') + '</div>';
+const swap = ([a, b]) => '<div class="swap">' + line(tr('Before', '原来'), a, 0) + line(tr('After', '改成'), b, b.u.p && a.u.p && a.u.g > b.u.g ? a.u.p[0] * a.u.p[1] - b.u.p[0] * b.u.p[1] : 0) + '</div>';
+function nums(k) {
+  const all = k.cols === 'total', cell = (p, v) => { const t = all ? (total(p[1], v) / total(p[0], v) - 1) * 100 : chg(p[0], p[1], v, 1); return '<td>' + pct(t) + '</td><td>' + pct(chg(p[0], p[1], v, 0)) + '</td><td>' + secs(p[0][v][2]).replace(/ ?(s|秒)$/, '') + ' → ' + secs(p[1][v][2]) + '</td>'; };
+  const row = (p, v) => '<tr' + (v === 'r' ? ' class="hw"' : '') + '><th><i class="' + (p[0].lim ? MK.lim : v === 'r' ? MK.hw : MK.sim) + '"></i>' + (p[0].lim ? tr('Limit', '上限') : v === 'r' ? tr('Measured', '实测') : tr('Predicted', '预测')) + '</th>' + cell(p, v) + '</tr>';
+  return '<table class="nums"><thead><tr><th></th><th>' + (all ? tr('Total', '总吞吐') : tr('Per GPU', '每卡吞吐')) + '</th><th>' + tr('Per user', '用户速度') + '</th><th>' + tr('First token', '首 token') + '</th></tr></thead><tbody>' + k.pairs.map((p) => (k.pairs.length > 1 ? '<tr class="sub"><th colspan="4">' + sessions(p[0].c) + '</th></tr>' : '') + row(p, 's') + (p[0].r && p[1].r ? row(p, 'r') : '')).join('') + '</tbody></table>';
+}
+function bars(b) {
+  const top = Math.max(...b.rows.flatMap((r) => [r.s, r.r || 0])), one = (v, cls) => '<p class="' + cls + '"><i style="--v:' + (v / top).toFixed(4) + '"></i>' + b.f(v) + '</p>';
+  return '<figure class="fig"><figcaption>' + b.name + '</figcaption><div class="bars">' + b.rows.map((r) => '<div' + (r.on ? ' class="on"' : '') + '><span>' + r.t + '</span><div>' + one(r.s, b.lim ? 'lim' : 'sim') + (r.r ? one(r.r, 'hw') : '') + '</div></div>').join('') + '</div></figure>';
+}
+const about = (k) => { const a = k.on[0][0], cs = k.on.map((p) => p[0].c), one = k.on[0][1], c = k.id === 'more-sessions' ? [240, 280] : k.id === 'one-server-limit' ? [32, 64] : cs, list = c.length > 2 ? tr(fixed(c[0], 0) + ' to ' + sessions(c[c.length - 1]), fixed(c[0], 0) + ' 到 ' + sessions(c[c.length - 1])) : c.map((v) => fixed(v, 0)).slice(0, -1).concat(sessions(c[c.length - 1])).join(k.id === 'more-sessions' || k.id === 'one-server-limit' ? ' → ' : tr(' and ', ' 和 '));
+  return '<b>' + CP.model(k.m) + '</b>' + comma() + list + comma() + (k.cards || (a.u.g === one.u.g ? gpus(a.u.g) : a.u.g + ' → ' + gpus(one.u.g))); };
+
+/* the change a setup makes, drawn from its starting point: up = more from each GPU, right = faster for each user, both on the same logarithmic scale */
+function map(box, k) {
+  const W = Math.max(240, box.clientWidth), H = Math.round(Math.min(230, W * .66)), lg = (v) => Math.log(1 + v / 100), P = k.pairs.flatMap((p) => ['s', 'r'].map((v) => ({v, c: p[0].c, x: chg(p[0], p[1], v, 0), y: chg(p[0], p[1], v, 1)})).filter((z) => z.x !== null && z.y !== null));
+  const pad = {l: 60, r: 60, t: 30, b: 30}, xs = [0, ...P.map((p) => lg(p.x))], ys = [0, ...P.map((p) => lg(p.y))], x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), u = Math.min((W - pad.l - pad.r) / Math.max(x1 - x0, .02), (H - pad.t - pad.b) / Math.max(y1 - y0, .02)), ox = W / 2 - (x0 + x1) / 2 * u, oy = H / 2 + (y0 + y1) / 2 * u, X = (v) => ox + lg(v) * u, Y = (v) => oy - lg(v) * u, f = (v) => v.toFixed(1);
+  const steps = (lo, hi, far) => { const all = [-90, -80, -70, -60, -50, -40, -30, -20, -10, -5, 5, 10, 20, 30, 40, 50, 60, 80, 100, 150, 200, 300], out = []; for (const sign of [1, -1]) { let last = 0; all.filter((v) => v * sign > 0).sort((a, b) => Math.abs(a) - Math.abs(b)).forEach((v) => { const at = lg(v) * u; if (at > hi || at < lo) return; if (Math.abs(at - last) >= far) { out.push(v); last = at; } }); } return out; };
+  let s = '<rect width="' + W + '" height="' + H + '" fill="var(--water)" stroke="var(--rule)"/><rect x="' + f(ox) + '" width="' + f(W - ox) + '" height="' + f(oy) + '" fill="var(--found)" opacity=".55"/><path d="M' + f(ox) + ' 0V' + H + 'M0 ' + f(oy) + 'H' + W + '" stroke="var(--edge)"/>';
+  /* the scale stands on the sides the change does not take */
+  const back = P.reduce((a, p) => a + lg(p.x), 0) < 0, down = P.reduce((a, p) => a + lg(p.y), 0) < 0;
+  steps(-ox + 26, W - ox - 24, 44).forEach((v) => { if (down && (back ? v > 0 : v < 0)) return; s += '<path d="M' + f(X(v)) + ' ' + f(oy - 3) + 'v6" stroke="var(--edge)"/><text x="' + f(X(v)) + '" y="' + f(oy + (down ? -8 : 17)) + '" text-anchor="middle">' + pct(v, 0) + '</text>'; });
+  steps(oy - H + 14, oy - 26, 28).forEach((v) => { s += '<path d="M' + f(ox - 3) + ' ' + f(Y(v)) + 'h6" stroke="var(--edge)"/><text x="' + f(ox + (back ? 8 : -8)) + '" y="' + f(Y(v) + 4) + '" text-anchor="' + (back ? 'start' : 'end') + '">' + pct(v, 0) + '</text>'; });
+  P.sort((a, b) => (a.v > b.v ? 1 : -1)).forEach((p) => { const x = X(p.x), y = Y(p.y), lim = k.state === 'lim', sim = p.v === 's', L = Math.hypot(x - ox, y - oy), cut = (L - (sim ? 4.5 : 0)) / L; s += '<path d="M' + f(ox) + ' ' + f(oy) + 'L' + f(ox + (x - ox) * cut) + ' ' + f(oy + (y - oy) * cut) + '" stroke="var(--' + (lim ? 'ink-2' : sim ? 'rose' : 'ink') + ')" stroke-width="' + (sim ? 2.6 : 1.8) + '" fill="none"' + (lim ? ' stroke-dasharray=".1 5" stroke-linecap="round"' : '') + '/><circle cx="' + f(x) + '" cy="' + f(y) + '" r="4.6" fill="' + (sim ? 'var(--paper)' : 'var(--ink)') + '" stroke="var(--' + (lim ? 'ink-2' : sim ? 'rose' : 'ink') + ')" stroke-width="2.2"/>'; });
+  if (k.pairs.length > 1) { const tips = P.filter((p) => p.v === 's').map((p) => ({x: X(p.x), y: Y(p.y), t: fixed(p.c, 0)})), laid = [], crosses = (b, p) => { for (let i = 0; i <= 40; i++) { const x = ox + (p.x - ox) * i / 40, y = oy + (p.y - oy) * i / 40; if (x > b[0] && x < b[2] && y > b[1] && y < b[3]) return 1; } return 0; };
+    tips.forEach((p) => { const w = p.t.length * 7.4, spots = [[10, 5], [-w - 10, 5], [-w / 2, 21], [-w / 2, -11], [8, 18], [-w - 8, 18]].map(([dx, dy]) => [p.x + dx, p.y + dy]), bad = ([x, y]) => { const b = [x - 3, y - 13, x + w + 3, y + 4]; return (b[0] < 2 || b[2] > W - 2 || b[3] > H - 2 ? 9 : 0) + tips.reduce((a, q) => a + 3 * crosses(b, q), 0) + laid.filter((q) => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]).length * 5; }, best = spots.reduce((a, c) => (bad(c) < bad(a) ? c : a)); laid.push([best[0], best[1] - 11, best[0] + w, best[1] + 2]); s += '<text class="b" x="' + f(best[0]) + '" y="' + f(best[1]) + '">' + p.t + '</text>'; }); }
+  box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + tr('Change of speed and throughput. The table has the numbers.', '速度和吞吐的变化，数字见表格。') + '">' + s + '<text x="' + f(ox + (back ? 7 : -7)) + '" y="14" text-anchor="' + (back ? 'start' : 'end') + '">' + tr('per GPU', '每卡吞吐') + '</text><text x="' + (W - 6) + '" y="' + f(down ? oy + 17 : oy - 8) + '" text-anchor="end">' + tr('per user', '用户速度') + '</text></svg>';
+}
+/* the first case: every setup that was tried, as a change against the recipe */
+function field(box) {
+  const sets = Q.filter((z) => z.kind === 'few'), W = Math.max(300, box.clientWidth), slim = W < 560, H = slim ? 320 : Math.round(Math.min(400, W * .52)), M = {l: slim ? 42 : 50, r: 2, t: 28, b: 42}, lg = (v) => Math.log(1 + v / 100), x0 = lg(-36), x1 = lg(78), y0 = lg(-43), y1 = lg(33), X = (v) => M.l + (W - M.l - M.r) * (lg(v) - x0) / (x1 - x0), Y = (v) => H - M.b - (H - M.t - M.b) * (lg(v) - y0) / (y1 - y0), f = (v) => v.toFixed(1), R = W - M.r, B = H - M.b, hit = [];
+  let s = '<rect x="' + M.l + '" y="' + M.t + '" width="' + (R - M.l) + '" height="' + (B - M.t) + '" fill="var(--water)" stroke="var(--rule)"/><rect x="' + f(X(0)) + '" y="' + M.t + '" width="' + f(R - X(0)) + '" height="' + f(Y(0) - M.t) + '" fill="var(--found)" opacity=".55"/>';
+  (slim ? [-30, 0, 30, 60] : [-30, -20, -10, 0, 10, 20, 30, 40, 50, 60, 70]).forEach((v) => { s += '<path d="M' + f(X(v)) + ' ' + M.t + 'V' + B + '" stroke="var(--' + (v ? 'rule' : 'edge') + ')"/><text x="' + f(X(v)) + '" y="' + (B + 18) + '" text-anchor="middle">' + pct(v, 0) + '</text>'; });
+  [-40, -30, -20, -10, 0, 10, 20, 30].forEach((v) => { s += '<path d="M' + M.l + ' ' + f(Y(v)) + 'H' + R + '" stroke="var(--' + (v ? 'rule' : 'edge') + ')"/><text x="' + (M.l - 8) + '" y="' + f(Y(v) + 4) + '" text-anchor="end">' + pct(v, 0) + '</text>'; });
+  s += '<text x="' + M.l + '" y="' + (M.t - 11) + '">' + tr('Throughput per GPU against the recipe', '每卡吞吐，与 recipe 相比') + '</text><text x="' + R + '" y="' + (B + 36) + '" text-anchor="end">' + tr('Speed for each user against the recipe', '每个用户的速度，与 recipe 相比') + '</text>';
+  const dots = sets.flatMap((q) => q.set.map((u, i) => ({q, u, i, p: u.pts[0], b: q.set[q.base].pts[0]}))), pick = (d) => d.i === d.q.pick;
+  dots.filter((d) => !pick(d)).concat(dots.filter(pick)).forEach((d) => { const x = X(d.u.dx), y = Y(d.u.dy); hit.push({x, y, d}); s += '<circle cx="' + f(x) + '" cy="' + f(y) + '" r="' + (pick(d) ? 6.5 : 4.6) + '" fill="' + (pick(d) ? 'var(--rose)' : 'var(--paper)') + '" stroke="' + (pick(d) ? 'var(--paper)' : 'var(--rose)') + '" stroke-width="' + (pick(d) ? 1.5 : 2.1) + '"/>'; });
+  dots.filter((d) => d.p.r && d.i !== d.q.base).forEach((d) => { const x = X((d.p.r[0] / d.b.r[0] - 1) * 100), y = Y((d.p.r[1] / d.b.r[1] - 1) * 100); hit.push({x, y, d}); s += '<circle cx="' + f(x) + '" cy="' + f(y) + '" r="5" fill="var(--ink)" stroke="var(--paper)" stroke-width="1.5"/>'; });
+  const name = (x, y, a, b, end) => '<text class="b" x="' + f(x) + '" y="' + f(y) + '"' + (end ? ' text-anchor="end"' : '') + '>' + a + '</text>' + (b ? '<text x="' + f(x) + '" y="' + f(y + 17) + '"' + (end ? ' text-anchor="end"' : '') + '>' + b + '</text>' : '');
+  s += name(X(4.6), Y(20) - 3, tr('10 GPUs, prefill on 2', '10 张卡，prefill 用 2 张'), tr('Picked at both loads', '两种负载都选中')) + name(X(4.6), Y(0) - (slim ? 8 : 9), tr('12 GPUs, like the recipe', '12 张卡，和 recipe 一样')) + name(X(65.5) - 12, Y(-37.9) - 5, tr('20 GPUs', '20 张卡'), tr('A second decode', '再加一个 decode'), true);
+  box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + tr('All setups that were tried, as a change against the recipe', '试过的全部方案，与 recipe 相比的变化') + '">' + s + '</svg>';
+  box.onpointermove = (e) => { if (e.pointerType !== 'mouse') return; const g = box.firstElementChild.getBoundingClientRect(), k = W / g.width, q = [(e.clientX - g.left) * k, (e.clientY - g.top) * k], h = hit.map((z) => [Math.hypot(z.x - q[0], z.y - q[1]), z]).sort((a, b) => a[0] - b[0])[0]; if (h[0] > 16) return tip(null);
+    const d = h[1].d, o = d.u.o && CP.ROUTER[d.u.o], hw = d.p.r && d.b.r; tip('<b>' + setup(d.u) + '</b><br>' + layout(d.u) + (o ? comma() + tr(...o) : '') + '<br>' + gpus(d.u.g) + comma() + sessions(d.q.c) + '<table><tr><td></td><th>' + tr('Predicted', '预测') + '</th>' + (hw ? '<th>' + tr('Measured', '实测') + '</th>' : '') + '</tr><tr><td>' + tr('Per GPU', '每卡吞吐') + '</td><td>' + pct(d.u.dy) + '</td>' + (hw ? '<td>' + pct((d.p.r[1] / d.b.r[1] - 1) * 100) + '</td>' : '') + '</tr><tr><td>' + tr('Per user', '用户速度') + '</td><td>' + pct(d.u.dx) + '</td>' + (hw ? '<td>' + pct((d.p.r[0] / d.b.r[0] - 1) * 100) + '</td>' : '') + '</tr><tr><td>' + tr('First token', '首 token') + '</td><td>' + secs(d.p.s[2]) + '</td>' + (hw ? '<td>' + secs(d.p.r[2]) + '</td>' : '') + '</tr></table>', e); };
+  box.onpointerleave = () => tip(null);
+}
+
+/* ---------- the page */
+let show = 'all', G = [];
+const OWN = {'two-gpus': 'dsv41', 'half-the-gpus': 'dsv41', 'decode-layout': 'm31', 'second-gpu': 'qwen', 'first-token': 'dsv41', 'eight-gpus': 'glm', 'price-of-speed': 'dsv41', 'more-sessions': 'm31', 'one-server-limit': 'm31', 'keep-prefill': 'dsv41', 'one-server-cp': 'm31', 'recipe-stays': 'dsv41', 'router-settings': 'dsv41', headroom: 'dsv41', 'kimi-decode': 'kimi', 'no-tuning': 'glm'};
+function page(why) {
+  if (why === 'fonts') return draw();
+  if (why !== 'size') {
+    G = book(); const all = G.flatMap((g) => g.list); all.forEach((k) => { k.m = OWN[k.id]; });
+    const count = (s) => all.filter((k) => s === 'all' || k.state === s).length, name = {all: tr('All cases', '全部案例'), hw: tr('Confirmed on hardware', '真机已验证'), sim: tr('Predicted only', '只有预测'), lim: tr('Hardware-limit estimates', '硬件上限估算')};
+    $('state').setAttribute('aria-label', tr('Show cases by evidence', '按证据筛选案例')); $('state').innerHTML = Object.keys(name).map((s) => '<button type="button" data-s="' + s + '" aria-pressed="' + (s === show) + '">' + name[s] + '<small>' + count(s) + '</small></button>').join('');
+    $('keys').innerHTML = '<span><i class="mk sim"></i>' + tr('Predicted in simulation', '仿真预测') + '</span><span><i class="mk"></i>' + tr('Measured on hardware', '真机实测') + '</span><span><i class="mk lim"></i>' + tr('Hardware limit (roofline)', '硬件上限（roofline）') + '</span><span><b class="p"></b>' + tr('Prefill GPU', 'prefill 用的卡') + '</span><span><b class="d"></b>' + tr('Decode GPU', 'decode 用的卡') + '</span><span><b class="o"></b>' + tr('GPU in a single server', '单个服务的卡') + '</span>';
+    $('list').innerHTML = G.map((g, i) => '<section class="goal' + (i % 2 ? ' shoal' : '') + '" id="' + g.id + '"><div class="wrap"><header><h2>' + g.name + '</h2><p>' + g.line + '</p></header>' + g.list.map((k) => {
+      const text = '<div class="text"><p class="state"><i class="' + MK[k.state] + '"></i>' + (k.word || WORD[k.state]()) + '</p><h3>' + k.title + '</h3><p class="meta">' + about(k) + '</p>' + k.say.map((t) => '<p class="say">' + t + '</p>').join('') + (k.swap === false ? '' : swap((k.swap || k.on)[0])) + '<p class="to"><a href="performance.html#' + k.to + '">' + (k.state === 'lim' ? tr('See every limit for this model', '看这个模型的全部上限') : k.to.startsWith('tab') ? tr('Open the full search', '看完整的寻优') : tr('All results for this model', '看这个模型的全部结果')) + '</a></p></div>';
+      const fig = k.first ? '<figure class="fig"><div data-field></div>' + nums(k) + '</figure>' : k.fig ? '<figure class="fig"><figcaption>' + tr('Change against before', '与原来相比的变化') + '</figcaption><div data-map="' + k.id + '"></div></figure>' : bars(k.bars);
+      return '<article class="case' + (k.first ? ' first' : k.pairs ? '' : ' pair') + '" id="' + k.id + '" data-s="' + k.state + '">' + text + fig + (k.first || !k.pairs ? '' : '<div>' + nums(k) + (k.note ? '<p class="note">' + k.note + '</p>' : '') + '</div>') + '</article>'; }).join('') + '</div></section>').join('');
+    all.filter((k) => k.note && !k.pairs).forEach((k) => $(k.id).querySelector('.fig').insertAdjacentHTML('beforeend', '<p class="note">' + k.note + '</p>'));
+  }
+  sift(); draw();
+}
+function sift() {
+  document.querySelectorAll('.case').forEach((el) => { el.hidden = show !== 'all' && el.dataset.s !== show; }); document.querySelectorAll('.goal').forEach((el) => { el.hidden = !el.querySelector('.case:not([hidden])'); });
+  $('state').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.s === show))); $('jump').innerHTML = G.filter((g) => !$(g.id).hidden).map((g) => '<a href="#' + g.id + '">' + g.name + '</a>').join('');
+}
+function draw() { const all = G.flatMap((g) => g.list), f = document.querySelector('[data-field]'); if (f && f.clientWidth) field(f); document.querySelectorAll('[data-map]').forEach((el) => { if (el.clientWidth) map(el, all.find((k) => k.id === el.dataset.map)); }); }
+$('state').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; show = b.dataset.s; sift(); draw(); });
+const go = () => { const el = location.hash.length > 1 && $(decodeURIComponent(location.hash.slice(1))); if (el && el.hidden) { show = 'all'; sift(); draw(); } if (el) el.scrollIntoView(); };
+addEventListener('hashchange', go); CP.start((why) => { page(why); if (why === 'first') go(); });
+})();
+</script>
+</body>
+</html>

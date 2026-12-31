@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compass performance</title>
+<meta name="description" content="Predicted and measured performance of LLM deployments on AMD Instinct MI355X: set your limits and see the best setup, or see how a better one was found.">
+<!-- Draft for review: remove the next line when the page goes live. -->
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230f2733'/%3E%3Cpath d='M23 9l-4.6 9.4L9 23l4.6-9.4z' fill='%23fff'/%3E%3Cpath d='M23 9l-4.6 9.4-4.8-4.8z' fill='%23f283bf'/%3E%3C/svg%3E">
+<script>
+/* Language: English by default. ?lang=zh or #lang=zh wins, then the choice kept by the Compass dashboard (same key). */
+(function () {
+  var ok = function (v) { return v === 'en' || v === 'zh' ? v : null; }, kept = null;
+  try { kept = localStorage.getItem('compass-lang'); } catch (e) { /* no storage */ }
+  var l = ok(new URLSearchParams(location.search).get('lang')) || ok(new URLSearchParams(location.hash.slice(1)).get('lang')) || ok(kept) || 'en';
+  document.documentElement.lang = l === 'zh' ? 'zh-CN' : 'en';
+})();
+</script>
+<style>
+/* Data: data.js (build_data.pl) and search.js (build_search.pl), both from the public dashboard. Fonts, colours and wording are those of index.html.
+   Layout: one screen. A row of filters, one chart, and beside it the setup that answers the question. Two tabs share that frame. */
+@font-face { font-family: "Commissioner Display"; src: url(fonts/commissioner-display.woff2) format("woff2"); font-weight: 600 800; font-display: swap; }
+@font-face { font-family: "Commissioner Text"; src: url(fonts/commissioner-text.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "Commissioner Slant"; src: url(fonts/commissioner-slant.woff2) format("woff2"); font-weight: 400 600; font-display: swap; }
+:root {
+  --paper: #ffffff; --ink: #0f2733; --ink-2: #48616d; --rule: #c9d8df; --edge: #7a919d;
+  --water: #f4f9fb; --shoal-1: #e0ecf2; --shoal-2: #c6dce7; --land: #f7eecf;
+  --rose: #a3126b; --on-rose: #ffffff; --prefill: #b4851c; --decode: #1f76a3; --ctx: #7a919d; --ctx-line: #c3d2da;
+  --cjk: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "Source Han Sans SC";
+  --f-display: "Commissioner Display", var(--cjk), system-ui, sans-serif;
+  --f-text: "Commissioner Text", var(--cjk), system-ui, sans-serif;
+  --f-slant: "Commissioner Slant", "Commissioner Text", var(--cjk), system-ui, sans-serif;
+  --gut: max(20px, min(4.2vw, 60px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  color-scheme: dark;
+  --paper: #0a171e; --ink: #dfe9ee; --ink-2: #9db2bd; --rule: #27424f; --edge: #5f7c8a;
+  --water: #0e222c; --shoal-1: #14313e; --shoal-2: #1f4a5d; --land: #2b2718;
+  --rose: #f283bf; --on-rose: #2b0a1d; --prefill: #c4922c; --decode: #3d9bd1; --ctx: #6d8997; --ctx-line: #2f4a57;
+} }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0a171e; --ink: #dfe9ee; --ink-2: #9db2bd; --rule: #27424f; --edge: #5f7c8a;
+  --water: #0e222c; --shoal-1: #14313e; --shoal-2: #1f4a5d; --land: #2b2718;
+  --rose: #f283bf; --on-rose: #2b0a1d; --prefill: #c4922c; --decode: #3d9bd1; --ctx: #6d8997; --ctx-line: #2f4a57;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1rem/1.5 var(--f-text); }
+html[lang="en"] .zh, html[lang="zh-CN"] .en { display: none; }
+html[lang="zh-CN"] body { line-height: 1.6; }
+[hidden] { display: none !important; }
+h1, h2, h3, p, figure, table, dl, dd, ol { margin: 0; }
+p { text-wrap: pretty; }
+a { color: inherit; text-decoration-color: var(--rose); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+a:hover { color: var(--rose); }
+button, select, input { font: inherit; color: inherit; } button, select, label { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; border-radius: 2px; }
+.wrap { max-width: 1500px; margin-inline: auto; padding-inline: var(--gut); }
+.skip { position: absolute; left: -999px; } .skip:focus { left: 12px; top: 12px; z-index: 9; background: var(--paper); padding: 8px 12px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.dim { color: var(--ink-2); }
+.linkish { border: 0; background: none; padding: 0; text-align: left; text-decoration: underline; text-decoration-color: var(--rose); text-decoration-thickness: 2px; text-underline-offset: 4px; } .linkish:hover { color: var(--rose); }
+
+/* ---------- top bar, the same on all four pages */
+.top .wrap { display: flex; align-items: center; gap: 10px 34px; min-height: 60px; flex-wrap: wrap; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font: 700 1.35rem/1 var(--f-display); text-decoration: none; } .brand:hover { color: inherit; } .brand svg { width: 30px; height: 30px; }
+.pages { display: flex; gap: 24px; margin-right: auto; font-size: 1rem; line-height: 1.5; } .pages a { text-decoration: none; padding: 4px 0; border-bottom: 2px solid transparent; color: var(--ink-2); white-space: nowrap; } .pages a:hover { color: var(--ink); } .pages a[aria-current] { color: var(--ink); font-weight: 600; border-color: var(--rose); }
+.lang { display: flex; border: 1px solid var(--rule); border-radius: 99px; padding: 2px; } .lang button { border: 0; background: none; border-radius: 99px; padding: 3px 12px; font-size: .87rem; line-height: 1.5; color: var(--ink-2); } .lang button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+/* ---------- tabs and filters */
+.tabs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 30px; padding-top: 6px; } .tabs > div { display: flex; gap: 30px; }
+.tabs button { border: 0; background: none; padding: 4px 0 10px; font: 700 1.5rem/1.2 var(--f-display); letter-spacing: -.005em; color: var(--ink-2); border-bottom: 3px solid transparent; } .tabs button:hover { color: var(--ink); } .tabs button[aria-selected="true"] { color: var(--ink); border-color: var(--rose); }
+html[lang="zh-CN"] .tabs button { font-size: 1.38rem; letter-spacing: 0; } .tabs p { margin-left: auto; font-size: .92rem; color: var(--ink-2); }
+.bar { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: flex-start; background: var(--water); border-block: 1px solid var(--rule); padding: 10px 18px 12px; margin-inline: -18px; }
+.f { display: grid; gap: 3px; } .f label, .f .lb { font-size: .84rem; line-height: 1.3; color: var(--ink-2); } .f b { font-weight: 600; font-size: .97rem; line-height: 1.3; padding: 7px 0; white-space: nowrap; }
+.sel { position: relative; display: inline-block; max-width: 100%; } .sel::after { content: ""; position: absolute; right: 12px; top: 50%; width: 7px; height: 7px; margin-top: -6px; border: solid var(--ink-2); border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
+.sel select { -webkit-appearance: none; appearance: none; width: 100%; max-width: 100%; font-weight: 600; font-size: .97rem; line-height: 1.3; background: var(--paper); border: 1px solid var(--edge); border-radius: 3px; padding: 6px 32px 6px 10px; text-overflow: ellipsis; } .sel select:hover { border-color: var(--ink); } .sel option { font-weight: 400; background: var(--paper); color: var(--ink); }
+.bar .split { align-self: stretch; width: 1px; background: var(--rule); margin-block: 2px; }
+
+/* ---------- the chart and the answer beside it */
+.desk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(356px, 27.5%); gap: 0 38px; padding-top: 14px; }
+.fig { min-width: 0; }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; } .axes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-right: auto; } .axes b { font-weight: 600; }
+.chk { display: inline-flex; align-items: center; gap: 7px; font-size: .92rem; } .chk input { width: 16px; height: 16px; margin: 0; accent-color: var(--rose); }
+.seg { display: flex; border: 1px solid var(--edge); border-radius: 3px; overflow: hidden; } .seg button { border: 0; background: none; padding: 5px 14px; font-size: .92rem; } .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); } .seg button:focus-visible { outline-offset: -3px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 17px; margin-top: 9px; font-size: .9rem; line-height: 1.4; } .legend > * { display: inline-flex; align-items: center; gap: 7px; } .legend svg { flex: none; }
+.legend button { border: 0; background: none; padding: 1px 0; } .legend button:hover { text-decoration: underline; text-decoration-color: var(--rose); text-underline-offset: 3px; } .legend button[aria-pressed="false"] { color: var(--ink-2); text-decoration: line-through; } .legend button[aria-pressed="false"] svg { opacity: .3; } .legend .how { color: var(--ink-2); }
+.plot { position: relative; margin-top: 4px; } .plot svg { display: block; width: 100%; user-select: none; -webkit-user-select: none; } .plot.pick svg { cursor: pointer; }
+.plot text { font-family: var(--f-text); font-size: 12.5px; fill: var(--ink-2); font-variant-numeric: tabular-nums; } .plot .t { paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; fill: var(--ink); } .plot .b { font-weight: 700; font-size: 13.5px; } .plot .q { fill: var(--ink-2); } .plot .sl { font-family: var(--f-slant); }
+.plot .ctx path { stroke: var(--ctx-line); stroke-width: 1.4; fill: none; } .plot .ring { fill: var(--paper); stroke: var(--ctx); stroke-width: 1.6; } .plot .dot { fill: var(--ctx); stroke: var(--paper); stroke-width: 1.2; } .plot .out { opacity: .32; }
+.plot .ctx.hot path { stroke: var(--ink-2); stroke-width: 2; } .plot .ctx.hot .ring { stroke: var(--ink-2); } .plot .ctx.hot .dot { fill: var(--ink-2); } .plot .ctx.hot.out, .plot .ctx.hot .out { opacity: 1; }
+.plot .sim { stroke: var(--rose); stroke-width: 2.2; fill: none; stroke-dasharray: 7 5; } .plot .hw { stroke: var(--ink); stroke-width: 2.2; fill: none; } .plot .roof { stroke: var(--ink-2); stroke-width: 2; fill: none; stroke-dasharray: .1 5; stroke-linecap: round; }
+.plot .rs { fill: var(--paper); stroke: var(--rose); stroke-width: 2.2; } .plot .rh { fill: var(--ink); stroke: var(--paper); stroke-width: 1.4; } .plot .rr { fill: var(--paper); stroke: var(--ink-2); stroke-width: 1.6; } .plot .rb { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
+.plot .halo { fill: none; stroke: var(--rose); stroke-width: 2.4; } .plot .peek { fill: none; stroke: var(--ink); stroke-width: 1.8; }
+.sheet { position: relative; overflow: auto; margin-top: 10px; border-top: 1px solid var(--rule); } .sheet table { border-collapse: collapse; width: 100%; font-size: .9rem; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.sheet th { position: sticky; top: 0; z-index: 1; background: var(--paper); text-align: right; font-weight: 600; vertical-align: bottom; padding: 8px 7px 7px; box-shadow: inset 0 -1px var(--rule); white-space: nowrap; } .sheet td { text-align: right; padding: 6px 7px; border-bottom: 1px solid var(--rule); white-space: nowrap; } .sheet th:first-child, .sheet td:first-child, .sheet .tx { text-align: left; } .pin td:first-child, .pin tr:first-child th:first-child { position: sticky; left: 0; background: var(--paper); } .pin tr:first-child th:first-child { z-index: 2; } .sheet .mk { position: absolute; font-style: normal; font-weight: 700; margin-left: 1px; }
+.sheet .g { border-left: 1px solid var(--rule); } .sheet th[colspan] { text-align: left; } .sheet tr.off td { color: var(--ink-2); } .sheet tr.cur td { background: var(--shoal-1); } .sheet td .linkish { font-weight: 600; text-decoration-color: transparent; } .sheet tr:hover .linkish { text-decoration-color: var(--rose); } .sheet small { font-weight: 400; color: var(--ink-2); font-size: .92em; }
+
+.side { border-left: 1px solid var(--rule); padding-left: 30px; min-width: 0; } .side > * + * { margin-top: 12px; }
+.side .f .sel { display: block; } .side .one { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; } .side h2 { font: 700 1.55rem/1.2 var(--f-display); text-wrap: balance; } html[lang="zh-CN"] .side h2 { font-size: 1.4rem; line-height: 1.3; } .side h2 + p { margin-top: 5px; }
+.side p { font-size: .97rem; line-height: 1.5; } .side .small { font-size: .9rem; line-height: 1.45; }
+.gpus { display: grid; gap: 5px; font-size: .9rem; line-height: 1.3; color: var(--ink-2); } .gpus p { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 12px; font-size: inherit; line-height: inherit; } .gpus .set { display: flex; flex-wrap: wrap; gap: 4px 8px; } .gpus .set span { display: flex; gap: 2px; }
+.gpus i { width: 12px; height: 12px; border-radius: 2px; background: var(--decode); } .gpus .p i { background: var(--prefill); } .gpus .one i { background: var(--ink-2); } .gpus .gone i { background: none; border: 1.5px dashed var(--ink-2); }
+.nums { width: 100%; border-collapse: collapse; font-size: .95rem; line-height: 1.3; font-variant-numeric: tabular-nums; } .nums th { font-weight: 400; text-align: left; padding: 5px 0; } .nums td { text-align: right; padding: 5px 0 5px 10px; white-space: nowrap; }
+.nums thead th { text-align: right; font-size: .86rem; padding: 0 0 5px 10px; white-space: nowrap; vertical-align: bottom; } .nums thead .hd { text-align: left; padding-left: 0; } .nums tbody tr { border-top: 1px solid var(--rule); } .nums td b { font-size: 1.1rem; font-weight: 700; } .nums td small { display: block; font-size: .84rem; color: var(--ink-2); } .nums .off, .nums .rf { color: var(--ink-2); font-size: .9rem; } .nums .none { color: var(--ink-2); white-space: normal; text-align: right; } .nums th small { display: block; font-size: .84rem; color: var(--ink-2); } .nums thead th { color: var(--ink-2); } .four td, .four thead th { padding-left: 6px; } .four td b { font-size: 1rem; } .cmp td { font-weight: 600; } .cmp td.dim { font-weight: 400; }
+.key { display: block; margin: 0 0 3px auto; width: 22px; height: 6px; overflow: visible; }
+.at { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 3px; font-size: .9rem; } .at span { margin-right: 5px; color: var(--ink-2); } .at button { border: 1px solid transparent; background: none; border-radius: 3px; padding: 1px 5px; font-variant-numeric: tabular-nums; } .at button:hover { border-color: var(--edge); } .at button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.step { display: flex; gap: 10px; } .step button, .relax button { flex: 1; border: 1px solid var(--edge); background: none; border-radius: 3px; padding: 7px 10px; font-size: .92rem; line-height: 1.3; } .step button:hover:not(:disabled), .relax button:hover { border-color: var(--rose); color: var(--rose); } .step button:disabled { opacity: .45; cursor: default; }
+.relax { display: grid; gap: 8px; }
+.warn { border: 1px solid var(--edge); border-radius: 3px; background: var(--land); padding: 8px 12px; }
+.steps { border-top: 1px solid var(--rule); padding-top: 11px; margin-top: 2px; } .steps h3 { font: 700 .97rem/1.3 var(--f-text); } .steps ol { padding: 0; margin-top: 7px; list-style: none; counter-reset: s; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px 26px; font-size: .92rem; line-height: 1.42; } .steps li { counter-increment: s; display: grid; grid-template-columns: 1.35em 1fr; } .steps li::before { content: counter(s); font-weight: 700; color: var(--rose); }
+
+#tip { position: fixed; z-index: 20; pointer-events: none; background: var(--ink); color: var(--paper); padding: 9px 13px 10px; border-radius: 3px; font-size: .88rem; line-height: 1.45; max-width: 330px; } #tip b { font-size: .97rem; } #tip table { border-collapse: collapse; margin-top: 4px; font-variant-numeric: tabular-nums; } #tip th { font-weight: 400; text-align: right; opacity: .8; padding: 0 0 0 14px; } #tip td { padding: 1px 0 1px 14px; text-align: right; font-weight: 700; white-space: nowrap; } #tip td:first-child { padding-left: 0; text-align: left; font-weight: 400; } #tip p { margin-top: 4px; }
+
+.words { border-top: 1px solid var(--rule); margin-top: 34px; padding-block: 30px 44px; } .words h2 { font: 700 1.3rem/1.3 var(--f-display); } .words dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px clamp(26px, 3.4vw, 54px); margin-top: 16px; } .words dt { font-weight: 700; } .words dd { margin-top: 2px; font-size: .95rem; color: var(--ink-2); }
+footer { padding-bottom: 40px; font-size: .93rem; color: var(--ink-2); } footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 40px; } footer p { max-width: 52em; } footer nav { display: flex; flex-wrap: wrap; gap: 8px 26px; }
+
+@media (max-width: 1380px) { .bar { column-gap: 14px; } .head { column-gap: 14px; } .legend { column-gap: 14px; } }
+@media (max-width: 1239px) { .desk { grid-template-columns: minmax(0, 1fr) 346px; gap: 0 26px; } .side { padding-left: 22px; } .bar .split { display: none; } }
+@media (max-width: 1000px) { .desk { grid-template-columns: minmax(0, 1fr); } .side { border-left: 0; padding-left: 0; border-top: 1px solid var(--rule); margin-top: 18px; padding-top: 18px; } .words dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tabs p { margin-left: 0; width: 100%; order: 3; padding-bottom: 8px; } }
+@media (max-width: 640px) {
+  .top .wrap { gap: 0 20px; padding-block: 10px 4px; } .pages { order: 3; width: 100%; gap: 19px; overflow-x: auto; scrollbar-width: none; } .brand { margin-right: auto; }
+  .tabs > div { gap: 18px; } .tabs button { font-size: clamp(.88rem, 4.15vw, 1.22rem); white-space: nowrap; } html[lang="zh-CN"] .tabs button { font-size: 1.2rem; }
+  .bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; margin-inline: calc(-1 * var(--gut)); padding-inline: var(--gut); } .bar .sel { display: block; } .bar .f { align-content: end; min-width: 0; } .bar .f b { white-space: normal; padding: 3px 0; } .bar .f { order: 2; } .bar .f-0 { order: 0; } .bar .f-m, .bar .f-q { order: 1; grid-column: 1 / -1; }
+  .words dl { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main"><span class="en">Skip to content</span><span class="zh">跳到正文</span></a>
+
+<header class="top"><div class="wrap">
+  <a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M23.4 8.6l-5 9.8-9.8 5 5-9.8z" fill="currentColor"/><path d="M23.4 8.6l-5 9.8-4.8-4.8z" fill="var(--rose)"/></svg>Compass</a>
+  <nav class="pages"><a href="index.html"><span class="en">Overview</span><span class="zh">介绍</span></a><a href="performance.html" aria-current="page"><span class="en">Performance</span><span class="zh">性能</span></a><a href="cases.html"><span class="en">Cases</span><span class="zh">案例</span></a><a href="start.html"><span class="en">How to use</span><span class="zh">如何使用</span></a></nav>
+  <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en">EN</button><button type="button" data-lang="zh" lang="zh-CN">中文</button></div>
+</div></header>
+
+<main id="main"><div class="wrap">
+  <h1 class="vh"><span class="en">Compass performance results</span><span class="zh">Compass 性能结果</span></h1>
+  <div class="tabs">
+    <div role="tablist"><button type="button" role="tab" id="t-perf" aria-controls="panel"><span class="en">Inference performance</span><span class="zh">推理性能</span></button><button type="button" role="tab" id="t-search" aria-controls="panel"><span class="en">Configuration search</span><span class="zh">配置寻优</span></button></div>
+    <p id="lead"></p>
+  </div>
+  <div id="panel" role="tabpanel">
+    <div class="bar" id="bar"></div>
+    <div class="desk">
+      <figure class="fig">
+        <div class="head">
+          <div class="axes" id="axes"></div>
+          <label class="chk" id="log-l"><input type="checkbox" id="log"><span class="en">Log scale</span><span class="zh">对数坐标</span></label>
+          <div class="seg" role="group" id="view"><button type="button" data-view="chart"><span class="en">Chart</span><span class="zh">图</span></button><button type="button" data-view="table"><span class="en">Table</span><span class="zh">表格</span></button></div>
+        </div>
+        <div class="legend" id="legend"></div>
+        <div class="plot" id="plot" role="group"><noscript><p><span class="en">This page needs JavaScript. The same numbers are on the <a href="../index.html">technical dashboard</a>.</span><span class="zh">本页需要 JavaScript。同样的数字在<a href="../index.html">技术看板</a>上。</span></p></noscript></div>
+        <div class="sheet" id="sheet" tabindex="0" hidden></div>
+        <div class="steps" id="steps" hidden></div>
+      </figure>
+      <aside class="side" id="side" aria-live="polite"></aside>
+    </div>
+  </div>
+</div></main>
+
+<section class="words"><div class="wrap">
+  <h2><span class="en">What the words mean</span><span class="zh">名词说明</span></h2>
+  <dl>
+    <div><dt>Compass</dt><dd><span class="en">Predicted. ATOM's own server code ran on CPUs, and only the GPU steps were simulated.</span><span class="zh">预测值。在 CPU 上运行 ATOM 自己的服务代码，只有 GPU 的每一步是仿真的。</span></dd></div>
+    <div><dt><span class="en">Hardware</span><span class="zh">真机</span></dt><dd><span class="en">Measured on MI355X servers under the same traffic.</span><span class="zh">在 MI355X 服务器上用同样的负载实测。</span></dd></div>
+    <div><dt><span class="en">Roofline</span><span class="zh">Roofline（硬件上限）</span></dt><dd><span class="en">The same simulation with every GPU step at the hardware's limit. It shows how much room is left. It does not predict a result, and in an overloaded server a single number can even come out worse than measured.</span><span class="zh">同样的仿真，但 GPU 每一步都按硬件上限计时。它说明还剩多少空间，不是对结果的预测；服务过载时，个别数字甚至会比实测差。</span></dd></div>
+    <div><dt><span class="en">Best trade-offs</span><span class="zh">最优折中（帕累托前沿）</span></dt><dd><span class="en">The Pareto frontier: no other setup within your limits gives more per GPU and is as fast for each user.</span><span class="zh">在你的条件之内，没有别的方案能在每卡产出更多的同时，让每个用户也一样快。</span></dd></div>
+    <div><dt>P90</dt><dd><span class="en">Nine requests in ten do at least this well.</span><span class="zh">十个请求里有九个不差于这个值。</span></dd></div>
+    <div><dt><span class="en">How the best setup is chosen</span><span class="zh">最好的方案怎么选</span></dt><dd><span class="en">The highest predicted throughput per GPU among the setups that meet your limits. If a setup was also measured, the measurement has to meet them too.</span><span class="zh">在满足条件的方案里，取预测每卡吞吐最高的。如果这个方案也在真机上测过，实测值同样要满足条件。</span></dd></div>
+  </dl>
+</div></section>
+
+<footer><div class="wrap">
+  <p><span class="en">Public Compass results as of 27 December 2026.</span><span class="zh">公开的 Compass 结果，截至 2026 年 12 月 27 日。</span></p>
+  <nav><a href="../index.html"><span class="en">Technical dashboard</span><span class="zh">技术看板</span></a><a href="https://github.com/jgong5/ATOM/tree/feature/atomcompass_new/scripts/compass"><span class="en">Source and guides</span><span class="zh">源码与说明</span></a></nav>
+</div></footer>
+<div id="tip" hidden></div>
+
+<!-- The number after ?v= changes with every push, so that a browser never mixes an old file with a new one. -->
+<script src="data.js?v=1231"></script>
+<script src="search.js?v=1231"></script>
+<script src="performance.js?v=1231"></script>
+</body>
+</html>
