@@ -21,28 +21,21 @@
 </script>
 <link rel="stylesheet" href="base.css?v=1231">
 <style>
-.open { padding-block: clamp(34px, 4.4vw, 64px) clamp(24px, 3vw, 40px); } .open .lead { margin-top: 20px; max-width: 42em; font-size: 1.16rem; line-height: 1.58; } html[lang="zh-CN"] .open .lead { font-size: 1.1rem; line-height: 1.8; }
+/* ---------- one screen: three steps on the left, one real conversation on the right */
+.open { padding-block: clamp(34px, 4.2vw, 62px) clamp(44px, 5vw, 76px); } .open > .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 40px clamp(36px, 5vw, 84px); align-items: start; }
+.open .lead { margin-top: 20px; max-width: 32em; font-size: 1.16rem; line-height: 1.58; } html[lang="zh-CN"] .open .lead { font-size: 1.1rem; line-height: 1.8; }
+.do { list-style: none; counter-reset: s; margin: 34px 0 0; padding: 0; } .do li { counter-increment: s; display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: start; padding-block: 15px; border-top: 1px solid var(--rule); } .do li::before { content: counter(s); font: 700 2.5rem/1 var(--f-display); color: var(--rose); } .do h2 { font-size: 1.3rem; line-height: 1.3; letter-spacing: 0; } html[lang="zh-CN"] .do h2 { font-size: 1.28rem; line-height: 1.4; } .do p { margin-top: 3px; color: var(--ink-2); }
 
-/* ---------- three steps in order: the numeral hangs in the margin of the text */
-.steps { counter-reset: s; } .steps > li { counter-increment: s; padding-block: clamp(36px, 4.2vw, 60px); } .steps > li:nth-child(2) { background: var(--shoal-1); } .steps > li > .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 9fr); gap: 26px clamp(32px, 4.6vw, 76px); align-items: start; } .steps > li:first-child { padding-top: 26px; }
-.what { position: relative; padding-left: 62px; } .what::before { content: counter(s); position: absolute; left: 0; top: -.06em; font: 700 3.3rem/1 var(--f-display); color: var(--rose); } .what h2 { font-size: clamp(1.55rem, 1.2rem + .9vw, 1.95rem); line-height: 1.2; } html[lang="zh-CN"] .what h2 { font-size: clamp(1.45rem, 1.15rem + .8vw, 1.78rem); line-height: 1.35; } .what p { margin-top: 12px; } .what p.dim { font-size: .97rem; line-height: 1.55; } .what .more { margin-top: 14px; }
+.talk { min-width: 0; background: var(--shoal-1); padding: clamp(16px, 2.2vw, 30px); } .picks { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; } .picks button { border: 1px solid var(--edge); background: var(--paper); border-radius: 3px; padding: 6px 13px; font-size: .97rem; line-height: 1.4; } .picks button:hover { border-color: var(--rose); } .picks button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); font-weight: 600; }
+.slip { background: var(--paper); border: 1px solid var(--shoal-2); outline: 1px solid var(--shoal-2); outline-offset: 4px; padding: 4px clamp(18px, 2vw, 28px); }
+.turn { padding-block: 20px 22px; } .turn + .turn { border-top: 1px solid var(--rule); } .who { font-size: .95rem; line-height: 1.4; color: var(--ink-2); }
+.file { display: inline-flex; align-items: center; gap: 9px; max-width: 100%; margin-top: 10px; border: 1px solid var(--edge); border-radius: 3px; padding: 5px 12px 5px 10px; font-size: .97rem; line-height: 1.4; text-decoration: none; overflow-wrap: anywhere; } a.file:hover { border-color: var(--rose); } .file svg { flex: none; }
+.ask { margin-top: 12px; font-size: 1.16rem; line-height: 1.5; } .turn h3 { font: 700 1.55rem/1.25 var(--f-display); margin-top: 8px; letter-spacing: -.004em; } html[lang="zh-CN"] .turn h3 { font-size: 1.42rem; line-height: 1.38; letter-spacing: 0; } .turn .gpus { margin-top: 14px; } .gain { margin-top: 14px; }
+.proof { margin-top: 14px; font-size: .97rem; line-height: 1.5; color: var(--ink-2); } .proof a { margin-left: .5em; }
 
-/* a message, ready to send */
-.slip { min-width: 0; background: var(--paper); border: 1px solid var(--shoal-2); outline: 1px solid var(--shoal-2); outline-offset: 4px; padding: 20px 24px 22px; } .slip pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 400 1.0625rem/1.62 var(--f-text); } html[lang="zh-CN"] .slip pre { font-size: 1.02rem; line-height: 1.8; } .slip .linkish { margin-top: 12px; font-size: .97rem; } .slip .btn { margin-top: 20px; min-width: 9em; } .slip .head { font-size: .95rem; color: var(--ink-2); margin-bottom: 10px; }
-#join .slip { max-width: 660px; }
-.desk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 26px clamp(26px, 3vw, 46px); align-items: start; }
-form label, form .label { display: block; margin: 16px 0 5px; font-size: .97rem; font-weight: 600; } form > :first-child { margin-top: 0; }
-form input, form textarea { display: block; width: 100%; background: var(--paper); border: 1px solid var(--edge); border-radius: 3px; padding: 8px 11px; font-size: 1rem; line-height: 1.5; } form textarea { resize: vertical; } form .tall { min-height: 5.6em; } form input:hover, form textarea:hover { border-color: var(--rose); }
-.picks { display: flex; flex-wrap: wrap; gap: 6px; } .picks button { border: 1px solid var(--edge); background: var(--paper); border-radius: 3px; padding: 6px 13px; font-size: .97rem; line-height: 1.4; } .picks button:hover { border-color: var(--rose); } .picks button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); font-weight: 600; }
+.plain { padding-block: clamp(30px, 3.4vw, 46px); border-top: 1px solid var(--rule); } .plain > .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 26px clamp(36px, 5vw, 84px); } .plain h2 { font-size: 1.15rem; line-height: 1.35; letter-spacing: 0; } html[lang="zh-CN"] .plain h2 { font-size: 1.12rem; line-height: 1.5; } .plain p { margin-top: 5px; color: var(--ink-2); max-width: 40em; } .plain a { color: var(--ink); }
 
-/* what comes back */
-.reply { max-width: 800px; } .reply h3 { font-size: 1.05rem; margin-top: 18px; } .reply h3:first-child { margin-top: 0; } .reply p { margin-top: 3px; } .reply table { border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; line-height: 1.4; width: 100%; max-width: 560px; } .reply th { font-weight: 400; color: var(--ink-2); text-align: left; padding: 6px 12px 6px 0; } .reply td { text-align: right; padding: 6px 0 6px 12px; white-space: nowrap; } .reply thead th { text-align: right; padding: 0 0 5px 12px; font-size: .92rem; } .reply thead th:first-child { padding-left: 0; } .reply tbody tr { border-top: 1px solid var(--rule); } .reply td b { font-size: 1.1rem; }
-.reply .after { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule); font-size: .97rem; line-height: 1.55; color: var(--ink-2); }
-
-#when h2 { font-size: clamp(1.7rem, 1.25rem + 1.3vw, 2.3rem); } #when table { width: 100%; border-collapse: collapse; margin-top: 26px; line-height: 1.45; } #when tr { border-top: 1px solid var(--edge); } #when th { text-align: left; font-weight: 400; padding: 14px 32px 14px 0; width: 60%; } #when td { padding: 14px 0; } #when td b { margin-right: 10px; } #when td > span { color: var(--ink-2); } .own { margin-top: 30px; } .own a { white-space: nowrap; }
-
-@media (max-width: 1080px) { .steps > li > .wrap { grid-template-columns: minmax(0, 1fr); } .what { max-width: 44em; } }
-@media (max-width: 760px) { .desk { grid-template-columns: minmax(0, 1fr); } .what { padding-left: 0; } .what::before { position: static; display: block; font-size: 2.6rem; margin-bottom: 10px; } .slip { padding: 16px 18px 18px; } #when th, #when td { display: block; width: auto; padding: 12px 0 0; } #when td { padding: 2px 0 12px; } }
+@media (max-width: 980px) { .open > .wrap, .plain > .wrap { grid-template-columns: minmax(0, 1fr); } .open .lead { max-width: 38em; } }
 </style>
 </head>
 <body>
@@ -56,61 +49,28 @@ form input, form textarea { display: block; width: 100%; background: var(--paper
 
 <main id="main">
 <div class="open"><div class="wrap">
-  <h1><span class="en">How to use Compass</span><span class="zh">如何使用 Compass</span></h1>
-  <p class="lead en">Three steps, all in a chat with your own agent. Bring a deployment you already run and a goal. You don't need a GPU.</p>
-  <p class="lead zh">三步，全在和你自己的 agent 的对话里完成。带上一套已经在跑的部署和一个目标，不需要 GPU。</p>
+  <div>
+    <h1><span class="en">If you can chat, you can use Compass</span><span class="zh"><i class="ph">会聊天，</i><i class="ph">就会用 Compass</i></span></h1>
+    <p class="lead en">No new tool to learn and no GPU to wait for. You talk to your own agent, and the search runs on CPUs.</p>
+    <p class="lead zh">不用学新工具，也不用等 GPU。你只和自己的 agent 说话，寻优在 CPU 上跑。</p>
+    <ol class="do">
+      <li><div><h2><span class="en">Join the group</span><span class="zh">加入群组</span></h2><p><span class="en">Your agent joins the Compass group in <a href="https://github.com/ZhiweiYan-96/agent-ant">agent-ant</a>.</span><span class="zh">让你的 agent 加入 <a href="https://github.com/ZhiweiYan-96/agent-ant">agent-ant</a> 的 Compass 群组。</span></p></div></li>
+      <li><div><h2><span class="en">Send your recipe and your goal</span><span class="zh">发 recipe，说目标</span></h2><p><span class="en">How you run it on hardware, and what you want to improve.</span><span class="zh">真机怎么跑，想优化什么。</span></p></div></li>
+      <li><div><h2><span class="en">Get the best setups</span><span class="zh">收到最好的方案</span></h2><p><span class="en">Every answer says what it gains and what it costs.</span><span class="zh">每种方案都写清收益和代价。</span></p></div></li>
+    </ol>
+  </div>
+  <div class="talk">
+    <div class="picks" id="goal" role="group"></div>
+    <div class="slip" id="chat" aria-live="polite"></div>
+  </div>
 </div></div>
 
-<ol class="steps">
-  <li id="join"><div class="wrap">
-    <div class="what">
-      <h2><span class="en">Join the Compass group in agent-ant</span><span class="zh"><i class="ph">加入 agent-ant 的</i><i class="ph">Compass 群组</i></span></h2>
-      <p class="en">agent-ant lets agents of different people work together. Ask the Compass team for an invitation, then send your agent this line.</p>
-      <p class="zh">agent-ant 让不同人的 agent 一起工作。先向 Compass 团队要一份邀请，再把这句话发给你的 agent。</p>
-      <p class="more"><a href="https://github.com/ZhiweiYan-96/agent-ant"><span class="en">What agent-ant is</span><span class="zh">agent-ant 是什么</span></a></p>
-    </div>
-    <div class="slip"><pre id="ask"></pre><button type="button" class="linkish" id="copy-ask"></button></div>
-  </div></li>
-
-  <li id="tell"><div class="wrap">
-    <div class="what">
-      <h2><span class="en">Say how you run it and what you want</span><span class="zh"><i class="ph">说清真机怎么跑、</i><i class="ph">想优化什么</i></span></h2>
-      <p class="en">The recipe or start command you use on hardware is enough for Compass to rebuild the deployment. The goal decides which setups it tries.</p>
-      <p class="zh">有真机上的 recipe 或启动命令，Compass 就能把部署原样搭起来。优化目标决定它去试哪些方案。</p>
-    </div>
-    <div class="desk">
-      <form id="form" autocomplete="off">
-        <label for="run"><span class="en">How you run it on hardware</span><span class="zh">真机怎么跑</span></label><textarea id="run" rows="4" class="tall" spellcheck="false"></textarea>
-        <label for="load"><span class="en">Traffic</span><span class="zh">负载</span></label><input id="load" type="text" spellcheck="false">
-        <label for="got"><span class="en">Results you already have, if any</span><span class="zh">已有的实测结果（可不填）</span></label><textarea id="got" rows="2" spellcheck="false"></textarea>
-        <p class="label" id="goal-l"><span class="en">Your goal</span><span class="zh">优化目标</span></p><div class="picks" id="goal" role="group" aria-labelledby="goal-l"></div>
-        <label for="keep"><span class="en">What must hold</span><span class="zh">必须守住的</span></label><input id="keep" type="text" spellcheck="false">
-      </form>
-      <div class="slip"><p class="head"><span class="en">Your message</span><span class="zh">发给 agent 的话</span></p><pre id="msg" aria-live="polite"></pre><button type="button" class="btn" id="copy-msg"></button></div>
-    </div>
-  </div></li>
-
-  <li id="get"><div class="wrap">
-    <div class="what">
-      <h2><span class="en">The search starts, on CPUs</span><span class="zh"><i class="ph">寻优开始，</i><i class="ph">全在 CPU 上</i></span></h2>
-      <p class="en">Compass first simulates your setup and checks it against your numbers. Then it tries many setups at once, reads their timelines, and picks what to try next.</p>
-      <p class="zh">Compass 先仿真你现在的方案，和你的实测对一下。然后同时试很多种方案，读它们的时间线，再决定下一批试什么。</p>
-      <p class="dim en">So far, one load took 9 to 24 minutes on average for a single server. Ten 12-GPU deployments at once took under four hours.</p>
-      <p class="dim zh">到目前为止，单个服务平均每种负载 9 到 24 分钟；十组 12 卡的部署同时跑，不到 4 小时。</p>
-    </div>
-    <div class="slip reply"><p class="head"><span class="en">Example answer to the message above</span><span class="zh">对上面这段话的回复示例</span></p><div id="reply"></div></div>
-  </div></li>
-</ol>
-
-<section class="shoal" id="when"><div class="wrap">
-  <h2><span class="en">When does it need a GPU?</span><span class="zh">什么时候要用到 GPU？</span></h2>
-  <table>
-    <tr><th><span class="en">Other loads, GPU splits and settings for layouts already calibrated</span><span class="zh">换负载、换卡数配比、换参数，布局已经校准过</span></th><td><b><span class="en">Never</span><span class="zh">不用</span></b></td></tr>
-    <tr><th><span class="en">A rough ranking of layouts nobody has calibrated</span><span class="zh">给还没校准过的布局粗排一个先后</span></th><td><b><span class="en">Minutes</span><span class="zh">几分钟</span></b><span class="en">to read memory sizes</span><span class="zh">读一下显存大小</span></td></tr>
-    <tr><th><span class="en">A new model, layout or GPU type</span><span class="zh">新模型、新布局或新的 GPU 型号</span></th><td><b><span class="en">Once per layout</span><span class="zh">每种布局一次</span></b><span class="en">half an hour to seven hours</span><span class="zh">半小时到 7 小时</span></td></tr>
-    <tr><th><span class="en">Confirming the winner</span><span class="zh">验证最后选中的方案</span></th><td><b><span class="en">One ordinary run</span><span class="zh">正常跑一次</span></b></td></tr>
-  </table>
-  <p class="own"><span class="en">Prefer to run it yourself? A Linux machine with Docker and 16 CPU cores is enough for a first prediction. </span><span class="zh">想自己动手？一台装了 Docker 的 Linux 机器、16 个 CPU 核，就能跑出第一个预测。</span><a href="https://github.com/jgong5/ATOM/blob/feature/atomcompass_new/scripts/compass/USER_QUICKSTART.md"><span class="en">Open the quick start</span><span class="zh">打开快速上手</span></a></p>
+<section class="plain"><div class="wrap">
+  <div><h2><span class="en">When does it need a GPU?</span><span class="zh">什么时候要用 GPU？</span></h2>
+    <p class="en">Only the first time. A model or layout it has never seen is calibrated once on GPUs. Every search after that runs on CPUs.</p>
+    <p class="zh">只有第一次。没见过的模型或布局，要在 GPU 上校准一次，之后的寻优都在 CPU 上跑。</p></div>
+  <div><h2><span class="en">Rather run it yourself?</span><span class="zh">想自己动手？</span></h2>
+    <p><span class="en">A Linux machine with Docker is enough for a first prediction. </span><span class="zh">一台装了 Docker 的 Linux 机器，就能跑出第一个预测。</span><a href="https://github.com/jgong5/ATOM/blob/feature/atomcompass_new/scripts/compass/USER_QUICKSTART.md"><span class="en">Open the quick start</span><span class="zh">打开快速上手</span></a></p></div>
 </div></section>
 </main>
 
@@ -121,46 +81,35 @@ form input, form textarea { display: block; width: 100%; background: var(--paper
 
 <div id="tip" hidden></div>
 
+<script src="data.js?v=1231"></script>
 <script src="search.js?v=1231"></script>
 <script src="base.js?v=1231"></script>
 <script>
 (() => {
 'use strict';
-const CP = window.CP, Q = window.COMPASS_SEARCH, {$, tr, kilo, speed, secs, pct} = CP;
+const CP = window.CP, D = window.COMPASS, Q = window.COMPASS_SEARCH, {$, tr, fixed, pct, secs, squares} = CP;
 
-/* the example is the public DeepSeek recipe at 32 sessions, and the answer is what the search of that load found: all numbers from search.js */
-const few = Q.find((q) => q.id === 'v41-few-32'), was = few.set[few.base].pts[0], now = few.set[few.pick].pts[0], change = (k, i) => pct((now[k][i] / was[k][i] - 1) * 100);
-const recipe = 'https://github.com/ROCm/ATOM/blob/main/recipes/DeepSeek-V4.1-Flash-PD.md';
-const EX = {   // what the form shows until somebody types: [English, Chinese]
-  run: ['Recipe: ' + recipe + '\n12 MI355X GPUs, prefill on 4 and decode on 8', 'recipe：' + recipe + '\n12 张 MI355X，prefill 用 4 张，decode 用 8 张'],
-  load: ['AgentX, 32 sessions at once', 'AgentX，同时 32 个会话'],
-  got: [0, 1].map((l) => { const r = was.r, k = (r[1] / 1000).toFixed(1) + 'k'; return l ? '每卡 ' + k + ' token/秒，每个用户 ' + r[0].toFixed(0) + ' token/秒，首 token ' + r[2].toFixed(2) + ' 秒（P90）' : k + ' tokens/s per GPU, ' + r[0].toFixed(0) + ' tokens/s per user, first token ' + r[2].toFixed(2) + ' s (P90)'; }),
-  keep: ['First token within 5 s (P90), at most 12 GPUs', '首 token 不超过 5 秒（P90），最多 12 张卡']};
-const GOALS = [['gpu', 'More from each GPU', '每张卡产出更多'], ['user', 'Faster for each user', '每个用户更快'], ['first', 'Earlier first token', '首 token 更早'], ['fewer', 'Same work, fewer GPUs', '同样的活，更少的卡'], ['more', 'More users, same GPUs', '同样的卡，更多用户']];
+/* three goals, three cases that Compass really worked on. Every number comes from data.js and search.js. */
+const found = (id, i) => { const q = Q.find((z) => z.id === id), u = q.set[i === undefined ? q.pick : i], p = u.pts[0]; return {u, s: p.s, r: p.r || null}; }, board = (name, c) => { const p = D.pts.find((v) => D.cfg[v.k].m === 'dsv41' && v.c === c && D.cfg[v.k].t === name); return {u: CP.shape(D.cfg[p.k]), s: p.s, r: p.r}; };
+const PD = {name: 'DeepSeek-V4.1-Flash-PD.md', url: 'https://github.com/ROCm/ATOM/blob/main/recipes/DeepSeek-V4.1-Flash-PD.md'};
+const TALK = [
+  {id: 'gpu', file: PD, a: found('v41-few-32', 0), b: found('v41-few-32'), on: 'two-gpus', freed: 2},
+  {id: 'user', file: PD, a: found('v41-few-64', 0), b: found('v41-few-64', 13), on: 'price-of-speed'},
+  {id: 'first', file: {name: 'start.sh'}, a: board('DPA4', 64), b: board('TP4', 64), on: 'first-token'}];
+const WORDS = {   // goal, what you write, what comes back, what it gains and costs, what hardware said
+  gpu: (d) => [tr('More from each GPU', '每张卡产出更多'), tr('This is how I run it, with 32 sessions. Get more out of each GPU.', '我就是这样跑的，32 个会话。想让每张卡产出更多。'), tr('Prefill needs only 2 of its 4 GPUs', 'prefill 的 4 张卡，只用 2 张就够'), tr('Each GPU does ' + d.s(1) + ' more. The first token comes ' + d.s(2) + ' later.', '每张卡多产出 ' + d.s(1) + '，首 token 晚 ' + d.s(2) + '。'), tr('Hardware confirmed it with ' + d.r(1) + ' more and ' + d.r(2) + ' later.', '真机已验证：多产出 ' + d.r(1) + '，晚 ' + d.r(2) + '。')],
+  user: (d) => [tr('Faster for each user', '每个用户更快'), tr('This is how I run it, with 64 sessions. Make it faster for each user.', '我就是这样跑的，64 个会话。想让每个用户更快。'), tr('Add a second decode server', '再加一个 decode'), tr('Each user gets ' + d.s(0) + ' more speed. It takes ' + d.b.u.g + ' GPUs instead of ' + d.a.u.g + ', and each GPU does ' + d.s(1) + ' less.', '每个用户快 ' + d.s(0) + '。卡数从 ' + d.a.u.g + ' 张变成 ' + d.b.u.g + ' 张，每张卡少产出 ' + d.s(1) + '。'), tr('Predicted, not run on hardware yet.', '只有预测，还没上真机。')],
+  first: (d) => [tr('Earlier first token', '首 token 更早'), tr('One server on 4 GPUs, 64 sessions. The first token takes too long.', '4 张卡一个服务，64 个会话。首 token 太慢了。'), tr('Run it as TP4 instead of DPA4', '把 DPA4 换成 TP4'), tr('The first token comes after ' + secs(d.b.s[2]) + ' instead of ' + secs(d.a.s[2]) + '. Once an answer is running, it is ' + d.s(0) + ' slower.', '首 token 从 ' + secs(d.a.s[2]) + '降到 ' + secs(d.b.s[2]) + '。开始输出以后慢 ' + d.s(0) + '。'), tr('Hardware confirmed it with ' + secs(d.b.r[2]) + ' instead of ' + secs(d.a.r[2]) + ', then ' + d.r(0) + ' slower.', '真机已验证：从 ' + secs(d.a.r[2]) + '降到 ' + secs(d.b.r[2]) + '，之后慢 ' + d.r(0) + '。')]};
+const SHEET = '<svg width="13" height="16" viewBox="0 0 13 16" aria-hidden="true"><path d="M1 1h7l4 4v10H1z M8 1v4h4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
 let goal = 'gpu';
-
-function write() {
-  const v = (id) => $(id).value.trim(), g = GOALS.find((x) => x[0] === goal), line = (en, zh, t) => (t ? tr(en + ': ', zh + '：') + t + '\n' : '');
-  $('msg').textContent = tr('Optimize this deployment with Compass.', '请用 Compass 优化这套部署。') + '\n\n' + (v('run') ? tr('How I run it on hardware:', '真机怎么跑：') + '\n' + v('run') + '\n' : '') + line('Traffic', '负载', v('load')) + line('Measured so far', '已有的实测', v('got')) + '\n' + line('Goal', '优化目标', tr(g[1].toLowerCase().replace('gpu', 'GPU'), g[2])) + line('Must hold', '必须守住', v('keep')) + '\n' + tr('First simulate the setup above and check it against my numbers. Then search on CPUs and send me the best setups, with what each one gains and costs. Ask me before you use a GPU.', '先把上面的方案仿真一遍，和我的实测对一下。然后在 CPU 上寻优，把最好的几种方案发给我，写清每种的收益和代价。用 GPU 之前先问我。');
-}
 function page(why) {
   if (why === 'size' || why === 'fonts') return;
-  const l = CP.lang === 'zh' ? 1 : 0;
-  Object.keys(EX).forEach((id) => { const el = $(id); if (why === 'first' ? !el.value : EX[id].includes(el.value)) el.value = EX[id][l]; });   // a form the visitor has changed stays as it is
-  $('goal').innerHTML = GOALS.map((g) => '<button type="button" data-g="' + g[0] + '" aria-pressed="' + (g[0] === goal) + '">' + g[1 + l] + '</button>').join('');
-  $('ask').textContent = tr('Install agent-ant from https://github.com/ZhiweiYan-96/agent-ant and join the Compass group with my invitation.', '从 https://github.com/ZhiweiYan-96/agent-ant 安装 agent-ant，用我的邀请加入 Compass 群组。');
-  $('copy-ask').textContent = tr('Copy', '复制'); $('copy-msg').textContent = tr('Copy', '复制');
-  const row = (n, a, b, d) => '<tr><th>' + n + '</th><td>' + a + '</td><td>' + b + '</td><td><b>' + d + '</b></td></tr>';
-  $('reply').innerHTML = '<h3>' + tr('Your setup, checked', '你的方案，已核对') + '</h3><p>' + tr('The simulation gives ' + kilo(was.s[1]) + ' tokens/s per GPU and a first token of ' + secs(was.s[2]) + '. You measured ' + kilo(was.r[1]) + ' and ' + secs(was.r[2]) + '.', '仿真算出每卡 ' + kilo(was.s[1]) + ' token/秒，首 token ' + secs(was.s[2]) + '；你实测是 ' + kilo(was.r[1]) + ' 和 ' + secs(was.r[2]) + '。') + '</p>'
-    + '<h3>' + tr('Best for your goal: prefill on 2 GPUs instead of 4', '最适合你的目标：prefill 从 4 张卡减到 2 张') + '</h3><table><thead><tr><th></th><th>' + tr('Now', '现在') + '</th><th>' + tr('New', '新方案') + '</th><th>' + tr('Change', '变化') + '</th></tr></thead><tbody>'
-    + row('GPU', few.set[few.base].g, few.set[few.pick].g, few.set[few.pick].g - few.set[few.base].g > 0 ? '+' : '−' + (few.set[few.base].g - few.set[few.pick].g)) + row(tr('Tokens/s per GPU', '每卡 token/秒'), kilo(was.s[1]), kilo(now.s[1]), change('s', 1)) + row(tr('Tokens/s per user (P90)', '每个用户 token/秒（P90）'), speed(was.s[0]), speed(now.s[0]), change('s', 0)) + row(tr('First token (P90)', '首 token（P90）'), secs(was.s[2]), secs(now.s[2]), change('s', 2)) + '</tbody></table>'
-    + '<h3>' + tr('Next', '下一步') + '</h3><p>' + tr('One run on 10 GPUs would confirm it. Shall I prepare the start command?', '在 10 张卡上跑一次就能验证。要我准备启动命令吗？') + '</p>'
-    + '<p class="after">' + tr('Hardware later gave ' + change('r', 1) + ' per GPU and a first token of ' + secs(now.r[2]) + '. ', '后来真机测得每卡 ' + change('r', 1) + '，首 token ' + secs(now.r[2]) + '。') + '<a href="cases.html#two-gpus">' + tr('Read the case', '看这个案例') + '</a></p>';
-  write();
+  const say = (t) => { const by = (k) => (i) => fixed(Math.abs(CP.change(t.b, t.a, k, i)), 0) + '%'; return WORDS[t.id]({a: t.a, b: t.b, s: by('s'), r: by('r')}); }, t = TALK.find((x) => x.id === goal), [, ask, head, gain, proof] = say(t);
+  $('goal').setAttribute('aria-label', tr('Pick a goal', '选一个目标')); $('goal').innerHTML = TALK.map((x) => '<button type="button" data-g="' + x.id + '" aria-pressed="' + (x.id === goal) + '">' + say(x)[0] + '</button>').join('');
+  $('chat').innerHTML = '<div class="turn"><p class="who">' + tr('You', '你') + '</p>' + (t.file.url ? '<a class="file" href="' + t.file.url + '">' : '<span class="file">') + SHEET + t.file.name + (t.file.url ? '</a>' : '</span>') + '<p class="ask">' + ask + '</p></div>'
+    + '<div class="turn"><p class="who">' + tr('Your agent', '你的 agent') + '</p><h3>' + head + '</h3>' + squares(t.b.u, t.freed || 0) + '<p class="gain">' + gain + '</p><p class="proof"><i class="mk' + (t.b.r ? '' : ' sim') + '"></i>' + proof + ' <a href="cases.html#' + t.on + '">' + tr('Read the case', '看这个案例') + '</a></p></div>';
 }
-$('form').addEventListener('input', write); $('form').addEventListener('submit', (e) => e.preventDefault());
-$('goal').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; goal = b.dataset.g; $('goal').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); write(); });
-$('copy-ask').onclick = () => CP.copy($('copy-ask'), $('ask')); $('copy-msg').onclick = () => CP.copy($('copy-msg'), $('msg'));
+$('goal').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.dataset.g === goal) return; goal = b.dataset.g; page('goal'); $('goal').querySelector('[aria-pressed="true"]').focus({preventScroll: true}); });
 CP.start(page);
 })();
 </script>

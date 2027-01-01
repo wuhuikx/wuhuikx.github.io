@@ -239,20 +239,20 @@ dialog { width: min(980px, calc(100vw - 32px)); max-height: 86vh; border: 0; bor
     <p class="zh">大号数字是真机实测，仿真算出的几乎一样。</p>
   </div>
   <div class="three" id="three"></div>
-  <p class="more"><a href="cases.html"><span class="en">See all 16 cases</span><span class="zh">看全部 16 个案例</span></a></p>
+  <p class="more"><a href="cases.html"><span class="en">See all 18 cases</span><span class="zh">看全部 18 个案例</span></a></p>
 </div></section>
 
 <section class="ashore" id="start"><div class="wrap">
-  <h2><span class="en">Three steps to your own search</span><span class="zh">三步开始你自己的寻优</span></h2>
+  <h2><span class="en">It starts with one message</span><span class="zh">发一条消息就能开始</span></h2>
   <ol class="way">
-    <li><h3><span class="en">Join the Compass group in agent-ant</span><span class="zh">加入 agent-ant 的 Compass 群组</span></h3>
-      <p class="en">Your own agent joins, and it talks to the Compass agents for you.</p><p class="zh">加入的是你自己的 agent，由它替你和 Compass 的 agent 沟通。</p></li>
-    <li><h3><span class="en">Say how you run it and what you want</span><span class="zh">说清怎么跑、想要什么</span></h3>
-      <p class="en">Give the recipe or start command you use on hardware, the traffic, and your goal.</p><p class="zh">给出真机上的 recipe 或启动命令、负载，以及你的优化目标。</p></li>
-    <li><h3><span class="en">The search starts, on CPUs</span><span class="zh">寻优开始，全在 CPU 上</span></h3>
-      <p class="en">You get the best setups for your goal, with what each one gains and costs.</p><p class="zh">你会拿到最适合目标的几种方案，每种的收益和代价都写清楚。</p></li>
+    <li><h3><span class="en">Join the group</span><span class="zh">加入群组</span></h3>
+      <p class="en">Your agent joins the Compass group in agent-ant.</p><p class="zh">让你的 agent 加入 agent-ant 的 Compass 群组。</p></li>
+    <li><h3><span class="en">Send your recipe and your goal</span><span class="zh">发 recipe，说目标</span></h3>
+      <p class="en">How you run it on hardware, and what you want to improve.</p><p class="zh">真机怎么跑，想优化什么。</p></li>
+    <li><h3><span class="en">Get the best setups</span><span class="zh">收到最好的方案</span></h3>
+      <p class="en">The search runs on CPUs by itself. Every answer says what it gains and what it costs.</p><p class="zh">寻优在 CPU 上自动跑，每种方案都写清收益和代价。</p></li>
   </ol>
-  <a class="btn" href="start.html"><span class="en">Write your message</span><span class="zh">写一段你自己的</span></a>
+  <a class="btn" href="start.html"><span class="en">See an example</span><span class="zh">看一个例子</span></a>
 </div></section>
 </main>
 
@@ -314,10 +314,10 @@ function draw(why) {
   /* names: the lines at their left end, the grounds in the open. Water in italics and land upright, as on a sea chart. */
   if (!slim) {
     const at = (x, y, t, c, a) => '<text class="' + c + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '"' + (a ? ' text-anchor="' + a + '"' : '') + '>' + t + '</text>', b0 = K.best[0], h0 = K.meas[0], r1 = K.roof[0], n = K.all.length, m = K.all.filter((p) => p.measured).length;
-    s += '<g id="names">' + at(OX + 12, Y(b0.s[1]) - 9, tr('Optimized in simulation', '仿真优化'), 'line-name') + at(OX + 12, Y(h0.r[1]) + 19, tr('Measured on hardware', '真机实测'), 'line-name') + (V.open ? at(edge + 10, Y(r1.s[1]) - 9, tr('Roofline, the hardware limit', 'Roofline，硬件上限'), 'line-name') : at(OX + 12, Y(r1.s[1]) - 9, tr('Roofline, the hardware limit', 'Roofline，硬件上限'), 'line-name'));
+    s += '<g id="names">' + at(OX + 12, Y(b0.s[1]) - 9, tr('Optimized in simulation', '仿真优化'), 'line-name') + at(OX + 12, Y(h0.r[1]) + 19, tr('Measured on hardware', '真机实测'), 'line-name') + (V.open ? at(edge + 10, Y(r1.s[1]) - 9, tr('Roofline, the limit of these layouts', 'Roofline，这些布局的硬件上限'), 'line-name') : at(OX + 12, Y(r1.s[1]) - 9, tr('Roofline, the limit of these layouts', 'Roofline，这些布局的硬件上限'), 'line-name'));
     s += at(R - 20, M.t + 38, CP.model(hero.model), 'name', 'end') + at(R - 20, M.t + 60, tr(n + ' experiments in simulation', '仿真实验 ' + n + ' 组'), 'cart', 'end') + at(R - 20, M.t + 78, tr(m + ' of them also on hardware', '其中 ' + m + ' 组也上了真机'), 'cart', 'end');
-    if (V.open) s += at(X(58), Y(8.6e3), tr('No roofline yet for more than 128 sessions', '超过 128 个会话的 roofline 还没有算'), 'sea'); else s += at(X(263), Y(1.16e5), tr('Found without', '没用 GPU'), 'line-name') + at(X(263), Y(1.16e5) + 17, tr('a GPU', '就找到的'), 'line-name') + '<path d="M' + (X(263) - 5) + ' ' + (Y(1.16e5) + 4) + 'H' + X(241) + '" stroke="var(--ink)" fill="none"/>' + at(X(268), Y(3.1e5), tr('Room up to', '离上限'), 'sea') + at(X(268), Y(3.1e5) + 18, tr('the limit', '还有空间'), 'sea');
-    s += at(R - 20, Y(V.open ? 4.6e4 : 1.9e5), tr('Beyond the hardware', '硬件做不到'), 'ground', 'end') + '</g>';
+    if (V.open) s += at(X(58), Y(8.6e3), tr('No roofline yet for more than 128 sessions', '超过 128 个会话的 roofline 还没有算'), 'sea'); else s += at(X(263), Y(1.16e5), tr('Found without', '没用 GPU'), 'line-name') + at(X(263), Y(1.16e5) + 17, tr('a GPU', '就找到的'), 'line-name') + '<path d="M' + (X(263) - 5) + ' ' + (Y(1.16e5) + 4) + 'H' + X(241) + '" stroke="var(--ink)" fill="none"/>' + tr(W < 720 ? ['Room', 'up to', 'the limit'] : ['Room up to', 'the limit'], ['离上限', '还有空间']).map((t, i) => at(X(268), Y(3.1e5) + 18 * i, t, 'sea')).join('');
+    s += at(R - 20, Y(V.open ? 4.6e4 : 1.9e5), tr('Beyond the roofline', '超出 roofline'), 'ground', 'end') + '</g>';
   }
   s += '<g id="mark" pointer-events="none"></g>';
   box.innerHTML = '<svg class="' + (why === 'first' || why === 'model' ? 'enter' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + CP.model(hero.model) + tr(': measured, optimized in simulation, and roofline. The table below the chart has the same numbers.', '：真机实测、仿真优化和 roofline 三条曲线。图下方的表格有同样的数字。') + '">' + s + '</svg>';
