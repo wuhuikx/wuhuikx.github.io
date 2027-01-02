@@ -1,0 +1,145 @@
+{
+  "model": {
+    "dsv41": {
+      "hw": "MI355X",
+      "load": "AgentX agentic 多轮",
+      "prec": "KV FP8",
+      "tprec": "KV FP8"
+    },
+    "m31": {
+      "hw": "MI355X",
+      "load": "AgentX agentic 多轮",
+      "prec": "KV NVFP4",
+      "tprec": "KV NVFP4"
+    },
+    "glm": {
+      "hw": "MI355X",
+      "load": "AgentX agentic 多轮",
+      "prec": "KV FP8",
+      "tprec": "KV FP8"
+    },
+    "qwen": {
+      "hw": "MI355X",
+      "load": "AgentX agentic 多轮",
+      "prec": "KV FP8",
+      "tprec": "KV FP8"
+    },
+    "kimi": {
+      "hw": "MI355X",
+      "load": "AgentX agentic 多轮",
+      "prec": "权重 MXFP4 · KV FP8",
+      "tprec": "MXFP4 · KV FP8"
+    }
+  },
+  "cfg": {
+    "dsv41.dpa4": {
+      "par": "attention DP4 + MoE TP4",
+      "spec": "MTP 5",
+      "link": "cellA_v2_dpa4_dashboard.html"
+    },
+    "dsv41.depa2": {
+      "par": "attention DP2 + EP2",
+      "spec": "MTP 5",
+      "link": "cellA_v2_depa2_dashboard.html"
+    },
+    "dsv41.1p1d": {
+      "par": "P DEPA2 + D DPA4",
+      "spec": "MTP 5",
+      "link": "cellB_dashboard.html"
+    },
+    "dsv41.2p1d": {
+      "par": "2 × P DEPA2 + D DPA4",
+      "spec": "MTP 5",
+      "link": "cellB_dashboard.html"
+    },
+    "dsv41.2p2d": {
+      "par": "两机 2 × P DEPA2 + 2 × D DPA4",
+      "spec": "MTP 5",
+      "link": "cellC_2p2d_test_dashboard.html"
+    },
+    "m31.tp4": {
+      "par": "TP4",
+      "spec": "DSpark 7",
+      "link": "m31_cellA_dashboard.html"
+    },
+    "m31.1p1d": {
+      "par": "P PP4 + D TP4",
+      "spec": "DSpark 7",
+      "link": "m31_1p1d_k2_prom.html"
+    },
+    "m31.1p2d": {
+      "par": "两机 P PP4 + 2 × D TP4",
+      "spec": "DSpark 7"
+    },
+    "glm.tp4": {
+      "par": "TP4",
+      "spec": "MTP 3",
+      "link": "glm53_cellA_dashboard.html"
+    },
+    "glm.1p1d": {
+      "par": "P TP4 + D TP4",
+      "link": "glm53_cellB_dashboard.html"
+    },
+    "qwen.tp1": {
+      "par": "TP1",
+      "spec": "MTP 2",
+      "link": "qwen38_cellA_dashboard.html"
+    },
+    "kimi.k3a": {
+      "par": "TP8 + DCP8",
+      "link": "kimik3_cellA_dashboard.html"
+    },
+    "dsv41.l1p1d": {
+      "par": "P DEP2 + D DEP8"
+    },
+    "dsv41.l2p1d": {
+      "par": "2 × P DEP2 + D DEP8"
+    },
+    "dsv41.l3p1d": {
+      "par": "3 × P DEP2 + D DEP8"
+    },
+    "dsv41.l4p1d": {
+      "par": "4 × P DEP2 + D DEP8"
+    },
+    "dsv41.l3p2d": {
+      "par": "3 × P DEP2 + 2 × D DEP8"
+    },
+    "dsv41.l4p2d": {
+      "par": "4 × P DEP2 + 2 × D DEP8"
+    },
+    "dsv41.l5p2d": {
+      "par": "5 × P DEP2 + 2 × D DEP8"
+    },
+    "dsv41.l6p2d": {
+      "par": "6 × P DEP2 + 2 × D DEP8"
+    },
+    "dsv41.tp4": {
+      "par": "TP4（MoE TP4，不开 DP attention）",
+      "spec": "MTP 5"
+    },
+    "dsv41.dep4": {
+      "par": "DP attention 4 + EP4（标准 MoE + MoRI）",
+      "spec": "MTP 5"
+    },
+    "m31.icp4": {
+      "par": "TP4 + indexer CP4",
+      "spec": "DSpark 7"
+    },
+    "m31.dep4": {
+      "par": "DP attention 4 + EP4",
+      "spec": "DSpark 7"
+    },
+    "glm.tp8": {
+      "par": "TP8",
+      "spec": "MTP 3"
+    },
+    "glm.tp2": {
+      "par": "TP2",
+      "spec": "MTP 3"
+    },
+    "qwen.tp2ep2": {
+      "par": "TP2 + EP2",
+      "spec": "MTP 2"
+    }
+  }
+}

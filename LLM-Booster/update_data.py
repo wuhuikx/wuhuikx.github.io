@@ -37,7 +37,7 @@ PRECISION_RE = re.compile(r"_(fp\d+)_")
 SLURM_PREFIX = ""  # SLURM run_ids look like "0421_..." (digits)
 EXTERNAL_PREFIXES = ("infx_", "atom_vllm_", "atom_sglang_")  # per-source prefixes update_data.py must NOT touch
 DATA_SUBDIRS = {"mesh", "mesh-workbook", "vllm-atom", "sglang-atom"}
-EXCLUDED_ROOT_SUBDIRS = {"kernel-breakdown"}
+EXCLUDED_ROOT_SUBDIRS = {"kernel-breakdown", "compass"}  # compass: the hub pages' data rows, not runs
 AGGREGATED_DIR = "aggregated"
 AGGREGATED_CHUNK_SIZE = 80
 
